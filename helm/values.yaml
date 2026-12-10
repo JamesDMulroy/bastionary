@@ -1,0 +1,25 @@
+# Define the values for the Helm chart
+image: "bastionary:latest"
+replicaCount: 1
+resources:
+  limits:
+    cpu: 100m
+    memory: 100Mi
+  requests:
+    cpu: 100m
+    memory: 100Mi
+ingress:
+  enabled: true
+  annotations:
+    ingress.kubernetes.io/termination: 'true'
+  hosts:
+    - bastionary.bastionary
+  tls:
+    - bastionary.bastionary
+env:
+  BASTIONARY_DATABASE_HOST: bastionary
+  BASTIONARY_DATABASE_USER: admin
+  BASTIONARY_DATABASE_PASSWORD: "password"
+  BASTIONARY_DATABASE_NAME: bastionary
+  BASTIONARY_DATABASE_HOSTNAME: "bastionary:5432"
+  BASTIONARY_DATABASE_SSLmode: "disable"

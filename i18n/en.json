@@ -1,0 +1,14 @@
+{
+ "welcome": "Welcome to Bastionary!",
+ "save": "Save",
+ "cancel": "Cancel",
+ "error_generic": "An error occurred.",
+ "login": "Login",
+ "logout": "Logout",
+ "settings": "Settings",
+ "search": "Search",
+ "loading": "Loading",
+ "success": "Success",
+ "retry": "Retry",
+ "help": "Help"
+}

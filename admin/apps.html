@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bastionary Admin — Applications</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h2>Applications</h2>
+                    <div class="subtitle">Registered applications and integrations</div>
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">+ Register App</button>
+            </div>
+
+            <div class="toolbar">
+                <button class="btn btn-secondary" onclick="loadApps()">Refresh</button>
+            </div>
+
+            <div id="apps-grid" class="stats-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));">
+                <div class="loading" style="grid-column: 1/-1;"><div class="spinner"></div></div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3>All Applications</h3>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Slug</th>
+                                <th>Identifier</th>
+                                <th>Description</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="apps-table">
+                            <tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- App Detail Panel -->
+            <div id="app-detail" class="detail-panel" style="display:none;"></div>
+        </main>
+    </div>
+
+    <!-- Register App Modal -->
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal">
+            <h3>Register Application</h3>
+            <form id="create-form">
+                <div class="form-group">
+                    <label for="app-name">App Name</label>
+                    <input type="text" id="app-name" class="form-control" required placeholder="My Application">
+                </div>
+                <div class="form-group">
+                    <label for="app-slug">Slug</label>
+                    <input type="text" id="app-slug" class="form-control" required placeholder="my-application" pattern="[a-z0-9\-]+">
+                </div>
+                <div class="form-group">
+                    <label for="app-desc">Description (optional)</label>
+                    <textarea id="app-desc" class="form-control" rows="3" placeholder="Brief description of the application"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register App</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+    <script>
+        // Auto-generate slug
+        document.getElementById('app-name').addEventListener('input', (e) => {
+            const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            document.getElementById('app-slug').value = slug;
+        });
+
+        async function loadApps() {
+            const grid = document.getElementById('apps-grid');
+            const tbody = document.getElementById('apps-table');
+            grid.innerHTML = '<div class="loading" style="grid-column:1/-1;"><div class="spinner"></div></div>';
+            tbody.innerHTML = '<tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr>';
+
+            try {
+                const resp = await api.listApps();
+                const apps = resp.data?.items ?? [];
+
+                if (apps.length === 0) {
+                    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>No applications registered</h3><p>Register an app to get started.</p></div>';
+                    tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state">No apps</div></td></tr>';
+                    return;
+                }
+
+                // Cards
+                let cardsHtml = '';
+                for (const app of apps) {
+                    cardsHtml += `
+                        <div class="stat-card" style="cursor:pointer" onclick="viewApp('${app.id}')">
+                            <div class="stat-label">${escapeHtml(app.slug || app.name)}</div>
+                            <div style="font-size:1.1rem; font-weight:600; margin-bottom:6px;">${escapeHtml(app.name)}</div>
+                            <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">${escapeHtml(app.description || 'No description')}</div>
+                            <div style="font-size:0.7rem; color:var(--text-muted);">Created ${formatDate(app.created_at)}</div>
+                        </div>
+                    `;
+                }
+                grid.innerHTML = cardsHtml;
+
+                // Table
+                let tableHtml = '';
+                for (const app of apps) {
+                    tableHtml += `<tr>
+                        <td class="primary">${escapeHtml(app.name)}</td>
+                        <td class="mono">${escapeHtml(app.slug)}</td>
+                        <td class="mono">${escapeHtml(app.identifier || '—')}</td>
+                        <td><span class="truncate">${escapeHtml(app.description || '—')}</span></td>
+                        <td>${formatDate(app.created_at)}</td>
+                        <td>
+                            <button class="btn btn-xs btn-secondary" onclick="viewApp('${app.id}')">Details</button>
+                        </td>
+                    </tr>`;
+                }
+                tbody.innerHTML = tableHtml;
+            } catch (err) {
+                grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><p class="text-danger">${escapeHtml(err.message)}</p></div>`;
+                tbody.innerHTML = `<tr><td colspan="6"><p class="text-danger">${escapeHtml(err.message)}</p></td></tr>`;
+            }
+        }
+
+        async function viewApp(appId) {
+            const panel = document.getElementById('app-detail');
+            panel.style.display = 'block';
+            panel.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            panel.scrollIntoView({ behavior: 'smooth' });
+
+            try {
+                const resp = await api.getApp(appId);
+                const app = resp.data || {};
+
+                panel.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 style="margin:0">Application Details</h3>
+                        <button class="btn btn-xs btn-secondary" onclick="document.getElementById('app-detail').style.display='none'">Close</button>
+                    </div>
+                    <div class="detail-row"><div class="detail-label">ID</div><div class="detail-value mono">${escapeHtml(app.id)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Name</div><div class="detail-value">${escapeHtml(app.name)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Slug</div><div class="detail-value mono">${escapeHtml(app.slug)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Description</div><div class="detail-value">${escapeHtml(app.description || '—')}</div></div>
+                    <div class="detail-row"><div class="detail-label">Redirect URLs</div><div class="detail-value">${app.redirect_urls ? escapeHtml(JSON.stringify(app.redirect_urls)) : '—'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Created</div><div class="detail-value">${formatDate(app.created_at)}</div></div>
+                `;
+            } catch (err) {
+                panel.innerHTML = `<p class="text-danger">${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.add('active');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.remove('active');
+            document.getElementById('create-form').reset();
+        }
+
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('app-name').value.trim();
+            const slug = document.getElementById('app-slug').value.trim();
+            const desc = document.getElementById('app-desc').value.trim();
+
+            try {
+                const resp = await api.registerApp(name, slug, desc);
+                const apiKey = resp.data?.api_key;
+                if (apiKey) {
+                    showToast('App registered! API key: ' + apiKey.substring(0, 16) + '...', 'success');
+                } else {
+                    showToast('App registered successfully', 'success');
+                }
+                closeCreateModal();
+                loadApps();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        });
+
+        document.getElementById('create-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeCreateModal();
+        });
+
+        loadApps();
+    </script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+import os
+from pathlib import Path
+from pydantic_settings import BaseSettings
+from functools import lru_cache
+
+_APP_DIR = Path(os.path.dirname(os.path.abspath(__file__)))
+_DEFAULT_DB = f"sqlite+aiosqlite:///{(_APP_DIR / 'bastion.db').as_posix()}"
+
+
+class Settings(BaseSettings):
+    app_name: str = "Bastionary"
+    app_version: str = "0.5.1"
+    debug: bool = False
+
+    # License-key prefix — set per deployment to brand issued keys (e.g. ACME -> ACME-XXXX-...).
+    license_key_prefix: str = "SF"
+
+    # Database
+    database_url: str = _DEFAULT_DB
+
+    # JWT
+    jwt_secret: str = "CHANGE-ME-IN-PRODUCTION-use-openssl-rand-hex-32"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 30
+    refresh_token_sliding_window: bool = False
+    refresh_token_sliding_window_days: int = 30
+
+    # API
+    api_prefix: str = "/api/v1"
+    app_url: str = "http://localhost:8000"
+    # NOTE: Do NOT use ["*"] with allow_credentials=True — browsers reject it.
+    # Default to localhost dev origins. Override via BASTION_CORS_ORIGINS env var.
+    cors_origins: list[str] = [
+        "http://localhost:1420",
+        "http://localhost:1421",
+        "http://localhost:1422",
+        "http://localhost:1423",
+        "http://localhost:1424",
+        "http://localhost:1425",
+        "http://localhost:1426",
+        "http://localhost:1427",
+        "http://localhost:8400",
+        "http://127.0.0.1:8400",
+        "https://tauri.localhost",
+    ]
+
+    # SAML post-SSO redirect allowlist — extra origins permitted as a SAML
+    # ACS return_url target, beyond cors_origins / app_url / the SP ACS origin.
+    # Origins NOT on the combined allowlist are rejected to prevent token
+    # exfiltration via an attacker-controlled RelayState (open redirect).
+    saml_allowed_return_origins: list[str] = []
+    # Off: a SAML sign-in may not take over an existing password or social
+    # account that merely has the same email address.
+    saml_allow_account_linking: bool = False
+
+    # Rate limiting
+    rate_limit_per_minute: int = 120
+    trusted_proxies: list[str] = ["127.0.0.1", "::1"]
+
+    # SOC 2 / Security controls
+    # Fernet key for encrypting PII fields and hook secrets.
+    # Generate: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    encryption_key: str = ""
+    # Require active TOTP/WebAuthn to access /admin paths (SOC 2 CC6).
+    # Default True per Step C debate convergent verdict (bfhc2 loop-01): an
+    # env-var-flippable default is a footgun; admin routes must require MFA
+    # by default. Override with BASTION_ADMIN_REQUIRE_MFA=false for dev-only
+    # deploys that have no admin users yet.
+    admin_require_mfa: bool = True
+    # Admin sessions expire after this many hours of inactivity (SOC 2 CC6)
+    admin_session_ttl_hours: int = 4
+
+    # Email — multi-provider
+    email_provider: str = "smtp"  # smtp | sendgrid | postmark | mailgun | aws_ses | resend
+    smtp_host: str = "localhost"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "noreply@example.com"
+    # Canonical outbound sender override (BASTION_EMAIL_FROM). When set, it wins
+    # over every provider's own from-address (smtp_from/sendgrid_from/etc.), so
+    # swapping the public sender (e.g. to a role alias) is a single config flip.
+    email_from: str = ""
+
+    sendgrid_api_key: str = ""
+    sendgrid_from: str = ""
+
+    postmark_server_token: str = ""
+    postmark_from: str = ""
+
+    mailgun_api_key: str = ""
+    mailgun_domain: str = ""
+    mailgun_base_url: str = "https://api.mailgun.net"
+    mailgun_from: str = ""
+
+    aws_ses_region: str = ""
+    aws_ses_from: str = ""
+
+    resend_api_key: str = ""
+    resend_from: str = ""
+
+    # SMS — multi-provider
+    sms_provider: str = "http"  # http | twilio | vonage | aws_sns | messagebird | plivo
+    sms_provider_url: str = ""  # Legacy generic HTTP webhook
+    sms_api_key: str = ""  # Legacy generic HTTP webhook key
+
+    # Twilio
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
+
+    # Vonage (Nexmo)
+    vonage_api_key: str = ""
+    vonage_api_secret: str = ""
+    vonage_from: str = ""
+
+    # AWS SNS
+    aws_region: str = ""
+    aws_sns_region: str = ""
+    aws_access_key_id: str = ""
+    aws_secret_access_key: str = ""
+
+    # MessageBird
+    messagebird_api_key: str = ""
+    messagebird_originator: str = ""
+
+    # Plivo
+    plivo_auth_id: str = ""
+    plivo_auth_token: str = ""
+    plivo_from_number: str = ""
+
+    # OAuth — Social Login
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    github_client_id: str = ""
+    github_client_secret: str = ""
+    discord_client_id: str = ""
+    discord_client_secret: str = ""
+    twitter_client_id: str = ""
+    twitter_client_secret: str = ""
+    linkedin_client_id: str = ""
+    linkedin_client_secret: str = ""
+    slack_client_id: str = ""
+    slack_client_secret: str = ""
+    gitlab_client_id: str = ""
+    gitlab_client_secret: str = ""
+    gitlab_base_url: str = "https://gitlab.com"  # Self-hosted GitLab support
+    bitbucket_client_id: str = ""
+    bitbucket_client_secret: str = ""
+    twitch_client_id: str = ""
+    twitch_client_secret: str = ""
+    spotify_client_id: str = ""
+    spotify_client_secret: str = ""
+    amazon_client_id: str = ""
+    amazon_client_secret: str = ""
+    salesforce_client_id: str = ""
+    salesforce_client_secret: str = ""
+    yahoo_client_id: str = ""
+    yahoo_client_secret: str = ""
+    auth0_client_id: str = ""
+    auth0_client_secret: str = ""
+    auth0_domain: str = ""
+    microsoft_client_id: str = ""
+    microsoft_client_secret: str = ""
+    microsoft_tenant: str = "common"  # 'common' = multi-tenant; 'organizations'; or specific tenant GUID
+    facebook_client_id: str = ""
+    facebook_client_secret: str = ""
+    apple_client_id: str = ""
+    apple_team_id: str = ""
+    apple_key_id: str = ""
+    apple_private_key: str = ""  # PEM-encoded ECDSA P-256 key for client_secret JWT signing
+
+    # Email OTP
+    email_otp_expiry_minutes: int = 10
+    email_otp_length: int = 6
+
+    # Guest auth
+    guest_token_expire_hours: int = 24
+
+    # Superadmin bootstrap
+    superadmin_email: str = "admin@bastionary.dev"
+    superadmin_password: str = "CHANGE-ME"
+
+    # Session-bound access tokens — when True, access JWTs WITHOUT a `sid`
+    # claim are rejected (no grace period for legacy tokens issued before the
+    # session-binding patch). Default False so existing sessions don't break
+    # the moment the patch lands; flip to True once all live tokens carry sid.
+    require_session_bound_tokens: bool = False
+
+    # The relay socket /api/ws/messenger has no first-party client; it stays
+    # closed unless switched on here.
+    messenger_ws_enabled: bool = False
+    # Managed-service start commands run on the host. They run only when this
+    # is set (BASTION_ALLOW_SERVICE_CMDS=true).
+    allow_service_cmds: bool = False
+
+    # Public registration — allow anyone to create an account via /api/auth/register.
+    # Default True for the hosted SaaS instance. Self-hosters may set
+    # BASTION_ENABLE_PUBLIC_REGISTRATION=false to require admin-created accounts only.
+    enable_public_registration: bool = True
+
+    # Metrics endpoint auth — set a non-empty token to require X-Metrics-Token header.
+    # Empty string (default) leaves the endpoint open; production MUST set this.
+    metrics_token: str = ""
+
+    model_config = {"env_prefix": "BASTION_", "env_file": ".env"}
+
+
+_INSECURE_DEFAULTS = {
+    "jwt_secret": "CHANGE-ME-IN-PRODUCTION-use-openssl-rand-hex-32",
+    "superadmin_password": "CHANGE-ME",
+}
+
+
+def _validate_production_settings(s: Settings) -> None:
+    """Reject insecure defaults when debug is off."""
+    if s.debug:
+        return
+    violations = [
+        name for name, default in _INSECURE_DEFAULTS.items()
+        if getattr(s, name) == default
+    ]
+    if violations:
+        raise SystemExit(
+            f"FATAL: insecure default(s) in production: {', '.join(violations)}. "
+            "Set BASTION_JWT_SECRET and BASTION_SUPERADMIN_PASSWORD env vars "
+            "or enable debug mode."
+        )
+
+    # JWT secret must be long enough to resist brute-force (HS256 signing key).
+    if len(s.jwt_secret or "") < 32:
+        raise SystemExit(
+            "FATAL: BASTION_JWT_SECRET is too short (<32 chars) for production. "
+            "Generate a strong secret, e.g. `openssl rand -hex 32`."
+        )
+
+    # Field-level encryption silently falls back to PLAINTEXT when no key is set.
+    # Warn loudly so a prod deploy doesn't store LDAP bind passwords / TOTP seeds
+    # / PII in cleartext without anyone noticing.
+    if not getattr(s, "encryption_key", ""):
+        import logging
+        logging.getLogger("bastion.config").warning(
+            "BASTION_ENCRYPTION_KEY is not set: field-level encryption "
+            "(LDAP bind passwords, TOTP seeds, encrypted PII) will store values "
+            "in PLAINTEXT at rest. Set BASTION_ENCRYPTION_KEY in production."
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    s = Settings()
+    _validate_production_settings(s)
+    return s

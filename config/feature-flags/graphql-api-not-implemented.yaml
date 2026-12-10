@@ -1,0 +1,43 @@
+"""
+import yaml
+
+FEATURE_FLAGS = {
+    "graphql_api": {
+        "description": "Enable GraphQL API feature",
+        "default": False,
+        "owner": "admin",
+        "rollback": False
+    }
+}
+
+def load_flags(filename):
+    with open(filename, 'r') as f:
+        return yaml.safe_load(f)
+    
+def save_flags(flags, filename):
+    with open(filename, 'w') as f:
+        yaml.dump(flags, f, default_flow_style=False)
+    
+def get_value(flag_name, flags):
+    return flags[flag_name]["value"]
+    
+def update_value(flag_name, flags, new_value):
+    flags[flag_name]["value"] = new_value
+    return flags
+    
+def main():
+    flags = load_flags("flag.yaml")
+    value = get_value("graphql_api", flags)
+    print(value)
+    
+if __name__ == "__main__":
+    main()
+"""
+
+yaml = load_flags("flag.yaml")
+
+FEATURE_FLAGS["graphql_api"]["value"] = True
+
+flags = FEATURE_FLAGS["graphql_api"]
+print(flags["key"])
+print(flags["description"])

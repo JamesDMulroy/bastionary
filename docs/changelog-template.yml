@@ -1,0 +1,23 @@
+---
+title: Bastionary 1.2.0
+version: 1.2.0
+author: [Your Name]
+date: 2023-03-01
+status: stable
+
+changesets:
+  - title: Bug fixes
+    description: Fix bugs in the login feature
+    items:
+      - Fix issue where login failed with incorrect credentials
+      - Fix issue where login page was not displaying correctly
+  - title: New Features
+    description: Add new features for improved user experience
+    items:
+      - Add support for multiple account types
+      - Add option to customize login page background
+  - title: Changes
+    description: Changes to existing features
+    items:
+      - Update login API to use HTTPS
+      - Update database schema to use new data format

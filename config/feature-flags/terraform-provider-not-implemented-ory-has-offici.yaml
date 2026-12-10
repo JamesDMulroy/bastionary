@@ -1,0 +1,16 @@
+---
+feature:
+  name: terraform-provider-bastionary
+  description: Terraform Provider for Bastionary
+  default: false
+  rollout: manual
+  owner: "Bastionary Maintainers"
+  fields:
+  - name: key
+    type: "string"
+  - name: default
+    type: "string"
+  - name: rollout
+    type: "string"
+  - name: owner
+    type: "string"

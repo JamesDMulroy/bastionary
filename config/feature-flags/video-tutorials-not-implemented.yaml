@@ -1,0 +1,51 @@
+"""
+from feature_flags import feature_flag
+
+# Video tutorials
+video_tutorials:
+  key: video_tutorials
+  default: false
+  rollout: 
+    description: Video tutorials feature
+    owner: 'Your Name'
+  enabled: true
+  fields:
+    - key: title
+      type: string
+      description: Title of video tutorial
+      default: ''
+  fields:
+    - key: description
+      type: string
+      description: Description of video tutorial
+      default: ''
+  fields:
+    - key: link
+      type: string
+      description: Link to video tutorial
+      default: ''
+  fields:
+    - key: tags
+      type: list
+      description: Tags for video tutorial
+      default: ''
+  fields:
+    - key: thumbnail
+      type: string
+      description: Thumbnail of video tutorial
+      default: ''
+  fields:
+    - key: author
+      type: string
+      description: Author of video tutorial
+      default: ''
+  fields:
+    - key: duration
+      type: integer
+      description: Duration of video tutorial in seconds
+      default: 0
+  fields:
+    - key: date_published
+      type: date
+      description: Date when video tutorial was published
+      default: 2022-01-01

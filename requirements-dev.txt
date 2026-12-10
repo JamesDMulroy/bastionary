@@ -1,0 +1,24 @@
+# Bastionary dev-only dependencies
+# Install:  pip install -r requirements.txt -r requirements-dev.txt
+#
+# Authored at bfhc2 loop-01 Step F2 (2026-04-24).
+# Routed from Step B finding: mypy + bandit not installed blocked the
+# H.6 triple-verify at postA / postB / postC. This file makes them
+# available so future post steps can run the full verifier matrix.
+
+# --- Linting / Type Checking / Security ---
+ruff>=0.4.0                  # already system-installed; pinned here for reproducibility
+mypy>=1.10.0                 # postA / postB / postC H.6 verifier (was missing)
+bandit>=1.7.8                # postA / postB / postC H.6 verifier (was missing)
+
+# --- Testing ---
+pytest>=8.0                  # system-installed; pinned here for reproducibility
+pytest-asyncio>=0.23         # required by Step G G11 conftest.py fixture work
+httpx>=0.27                  # already in requirements.txt but pytest-async fixtures
+                             # conventionally depend on it; pinned here for clarity
+pytest-cov>=4.1              # coverage reports for the pytest harness
+
+# --- Optional WebAuthn CBOR decode for G3 ---
+cbor2>=5.6                   # replace the substring-scan at
+                             # services/webauthn_service.py:336 with a proper
+                             # CBOR decode of attestationObject

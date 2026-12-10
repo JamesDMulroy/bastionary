@@ -1,0 +1,47 @@
+# Ruff configuration for Bastionary (B-P3-14 lint debt cleanup, 2026-05-16)
+# Goal: keep ruff check app to a small, honest set of findings.
+# Every ignore below is a deliberate, justified false-positive class.
+
+target-version = "py312"
+line-length = 120
+
+# Dead / non-shipped code never imported by the running app: Jimmy-generated
+# stub trees plus a temp scratch dir. Linting them yields hundreds of
+# meaningless F821s. Not part of the production build.
+extend-exclude = [
+    "app/.tmp",
+    "app/services/schemas",
+    "app/services/planned",
+    "app/alembic/versions",
+]
+
+[lint]
+ignore = [
+    # E402: main.py must set recursion limit / init Sentry before importing
+    # routers; several modules set sys.path or env before imports.
+    "E402",
+    # E701/E702: intentional terse one-liners (if not x: raise ...; bootstrap
+    # imports). Pure style, no bug risk.
+    "E701",
+    "E702",
+    # E711: SQLAlchemy Column == None generates SQL IS NULL. Intentional in ORM
+    # query expressions. Rewriting to "is None" breaks the query.
+    "E711",
+    # E712: SQLAlchemy Column == True generates SQL = true. CLAUDE.md mandates
+    # active=true. False positive in ORM query context.
+    "E712",
+    # E741: a few short-lived loop locals named l. Pure style.
+    "E741",
+]
+
+[lint.per-file-ignores]
+# F821: models use SQLAlchemy string forward references in
+# Mapped[list["Team"]] relationship annotations. Ruff cannot resolve these
+# because classes are wired by SQLAlchemy's registry at runtime, not imports.
+"app/models/*.py" = ["F821"]
+# F401: __init__.py files intentionally import names for two reasons:
+#  - schemas/__init__.py aggregates the package public re-export surface
+#  - services/email/__init__.py imports adapters for their registration
+#    side effect (auto-registers all email providers on import).
+# Both patterns are load-bearing; the imports are not dead code.
+"app/**/__init__.py" = ["F401"]

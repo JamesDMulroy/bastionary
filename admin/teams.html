@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bastionary Admin — Teams</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h2>Teams</h2>
+                    <div class="subtitle">Manage teams and their members</div>
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">+ Create Team</button>
+            </div>
+
+            <div class="toolbar">
+                <button class="btn btn-secondary" onclick="loadTeams()">Refresh</button>
+            </div>
+
+            <div class="card">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Slug</th>
+                                <th>Owner ID</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teams-table">
+                            <tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="teams-pagination"></div>
+            </div>
+
+            <!-- Team Members Panel -->
+            <div id="team-detail" class="detail-panel" style="display:none;"></div>
+        </main>
+    </div>
+
+    <!-- Create Team Modal -->
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal">
+            <h3>Create Team</h3>
+            <form id="create-form">
+                <div class="form-group">
+                    <label for="team-name">Team Name</label>
+                    <input type="text" id="team-name" class="form-control" required placeholder="My Team">
+                </div>
+                <div class="form-group">
+                    <label for="team-slug">Slug</label>
+                    <input type="text" id="team-slug" class="form-control" required placeholder="my-team" pattern="[a-z0-9\-]+">
+                </div>
+                <div class="form-group">
+                    <label for="team-desc">Description (optional)</label>
+                    <input type="text" id="team-desc" class="form-control" placeholder="Team description">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Team</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+    <script>
+        let currentPage = 1;
+
+        // Auto-generate slug from name
+        document.getElementById('team-name').addEventListener('input', (e) => {
+            const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            document.getElementById('team-slug').value = slug;
+        });
+
+        async function loadTeams() {
+            const tbody = document.getElementById('teams-table');
+            tbody.innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
+
+            try {
+                const resp = await api.listTeams(currentPage, 20);
+                const teams = resp.data?.items ?? [];
+                const total = resp.data?.total ?? 0;
+
+                if (teams.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><h3>No teams found</h3><p>Create a team to get started.</p></div></td></tr>';
+                    return;
+                }
+
+                let html = '';
+                for (const t of teams) {
+                    html += `<tr>
+                        <td class="primary">${escapeHtml(t.name)}</td>
+                        <td class="mono">${escapeHtml(t.slug)}</td>
+                        <td><span class="truncate mono" title="${escapeHtml(t.owner_id)}">${shortId(t.owner_id)}</span></td>
+                        <td>${formatDate(t.created_at)}</td>
+                        <td>
+                            <button class="btn btn-xs btn-secondary" onclick="viewTeam('${t.id}', '${escapeHtml(t.name)}')">Members</button>
+                        </td>
+                    </tr>`;
+                }
+                tbody.innerHTML = html;
+
+                renderPagination(
+                    document.getElementById('teams-pagination'),
+                    currentPage, total, 20,
+                    (p) => { currentPage = p; loadTeams(); }
+                );
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><p class="text-danger">${escapeHtml(err.message)}</p></div></td></tr>`;
+            }
+        }
+
+        async function viewTeam(teamId, teamName) {
+            const panel = document.getElementById('team-detail');
+            panel.style.display = 'block';
+            panel.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            panel.scrollIntoView({ behavior: 'smooth' });
+
+            try {
+                // Load team details
+                const teamResp = await api.getTeam(teamId);
+                const t = teamResp.data || {};
+
+                // Load members
+                const membersResp = await api.listTeamMembers(teamId);
+                const members = membersResp.data?.items ?? [];
+
+                let membersHtml = '';
+                if (members.length === 0) {
+                    membersHtml = '<div class="empty-state" style="padding:20px"><p>No members found</p></div>';
+                } else {
+                    membersHtml = '<table><thead><tr><th>User ID</th><th>Role</th><th>Joined</th></tr></thead><tbody>';
+                    for (const m of members) {
+                        const roleBadge = m.role === 'owner'
+                            ? '<span class="badge accent">Owner</span>'
+                            : m.role === 'admin'
+                            ? '<span class="badge info">Admin</span>'
+                            : '<span class="badge">Member</span>';
+                        membersHtml += `<tr>
+                            <td class="mono">${shortId(m.user_id)}</td>
+                            <td>${roleBadge}</td>
+                            <td>${formatDate(m.joined_at || m.created_at)}</td>
+                        </tr>`;
+                    }
+                    membersHtml += '</tbody></table>';
+                }
+
+                panel.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 style="margin:0">${escapeHtml(teamName)} — Details</h3>
+                        <button class="btn btn-xs btn-secondary" onclick="document.getElementById('team-detail').style.display='none'">Close</button>
+                    </div>
+                    <div class="detail-row"><div class="detail-label">ID</div><div class="detail-value mono">${escapeHtml(t.id)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Name</div><div class="detail-value">${escapeHtml(t.name)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Slug</div><div class="detail-value mono">${escapeHtml(t.slug)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Description</div><div class="detail-value">${escapeHtml(t.description || '—')}</div></div>
+                    <div class="detail-row"><div class="detail-label">Plan</div><div class="detail-value"><span class="badge info">${escapeHtml(t.plan || 'free')}</span></div></div>
+                    <h4 style="margin-top:20px; margin-bottom:12px; font-size:0.9rem;">Members (${members.length})</h4>
+                    ${membersHtml}
+                `;
+            } catch (err) {
+                panel.innerHTML = `<p class="text-danger">${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.add('active');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.remove('active');
+            document.getElementById('create-form').reset();
+        }
+
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('team-name').value.trim();
+            const slug = document.getElementById('team-slug').value.trim();
+            const desc = document.getElementById('team-desc').value.trim();
+
+            try {
+                await api.createTeam(name, slug, desc);
+                showToast('Team created successfully', 'success');
+                closeCreateModal();
+                loadTeams();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        });
+
+        document.getElementById('create-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeCreateModal();
+        });
+
+        loadTeams();
+    </script>
+</body>
+</html>

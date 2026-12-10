@@ -1,0 +1,13 @@
+{
+  "welcome": "ようこそ!",
+  "save": "保存",
+  "cancel": "キャンセル",
+  "error_generic": "エラ",
+  "login": "ログイン",
+  "logout": "ログアウト",
+  "settings": "設定",
+  "search": "検索",
+  "loading": "ロードング",
+  "success": "成功",
+  "retry": "リトリー"
+}

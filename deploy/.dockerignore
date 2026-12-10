@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+*.db
+*.db-journal
+.git
+.gitignore
+.dockerignore
+*.md
+docs/
+tasks/
+scripts/test_site/
+scripts/test_zonelock_flow.py
+scripts/*.ps1

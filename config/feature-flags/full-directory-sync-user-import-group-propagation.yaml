@@ -1,0 +1,37 @@
+# -*- coding: utf-8 -*-
+
+from __future__ import absolute_import, division, print_function, unicode_literals
+
+from collections import namedtuple
+from yaml import load, dump
+from yamlloader import YAMLLoadAll
+import os
+
+FEATURE_FLAGS_YAML_FILE = 'features.yaml'
+FEATURE_FLAGS_YAML_SECTION = 'basionary'
+
+FEATURE_FLAGS = namedtuple('FeatureFlags', [
+    'key',
+    'default',
+    'rollout',
+    'owner',
+    'description'
+])
+
+FEATURE_FLAGS_YAML = YAMLLoadAll(FEATURE_FLAGS_YAML_FILE)
+FEATURE_FLAGS = [f for f in FEATURE_FLAGS_YAML[FEATURE_FLAGS_YAML_SECTION]]
+
+def get_feature_flag(flag_key):
+    for flag in FEATURE_FLAGS:
+        if flag['key'] == flag_key:
+            return flag
+
+def set_feature_flag(flag_key, default, rollout, owner, description):
+    flag = get_feature_flag(flag_key)
+    if flag:
+        flag.default = default
+        flag.rollout = rollout
+        flag.owner = owner
+        flag.description = description
+    else:
+        raise ValueError('Feature flag not found: %s' % flag_key)

@@ -1,0 +1,18 @@
+"""
+import yaml
+
+class FeatureFlag:
+    def __init__(self):
+        self.key = "kafka"
+        self.default = False
+        self.rollout = False
+        self.owner = "your_name_here"
+        self.description = "Kafka message queue backend"
+
+def get_flag():
+    return FeatureFlag()
+
+feature_flag = FeatureFlag()
+feature cursoer_data = yaml.dump(feature_flag.__dict__)
+print(feature_data)
+"""

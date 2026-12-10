@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: Deployment
+metadata:
+  name: bastionary-deployment
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bastionary
+  template:
+    metadata:
+      labels:
+        app: bastionary
+    spec:
+      containers:
+      - name: bastionary
+        image: bastionary:latest
+        ports:
+        - containerPort: 80
+        - containerPort: 443
+      imagePullPolicy: IfNotPresent
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 200m
+          memory: 200Mi
+  strategy:
+    type: Recreate
+  rollout: canary
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bastionary-service
+spec:
+  selector:
+    app: bastionary
+  type: LoadBalancer
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+  - name: https
+    port: 443
+    targetPort: 443
+  sessionAffinity: ClientIP
+  externalTraff: 30
+  externalTrafficPolicy: Cluster
+  sessionAffinityConfig:
+    clientIP: {}
+  sessionAffinity: ClientIP
+  externalTrafficPolicy: Cluster
+  type: LoadBalancer
+  externalTraffic: 300

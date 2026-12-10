@@ -1,0 +1,13 @@
+trailer: true
+end-of-file: true
+lint: true
+format: true
+end-of-file-fix: true
+[tracing]
+level: DEBUG
+log_file: bastion.log
+[format]
+provider: color
+use_auto_format: true
+[formatters]
+trim_trailing_whitespace: true

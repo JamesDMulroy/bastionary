@@ -1,0 +1,68 @@
+fastapi>=0.166.0
+uvicorn[standard]==0.34.0
+sqlalchemy[asyncio]==2.0.36
+aiosqlite==0.20.0
+asyncpg==0.30.0
+alembic==1.14.1
+pydantic[email]==2.10.4
+pydantic-settings==2.7.1
+PyJWT[crypto]==2.15.1
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-multipart>=0.0.27
+httpx==0.28.1
+slowapi>=0.1.9
+gunicorn==23.0.0
+packaging>=24.0
+pyotp>=2.9.0
+qrcode[pil]>=8.0
+
+# Asymmetric JWT signing (RS256/ES256/EdDSA) — requires cryptography >=42 for Ed25519.
+# Floor raised to 46.0.7 to clear PYSEC-2026-35/36 (pip-audit, 2026-06-09).
+cryptography>=51.0.1
+
+# Transitive-dependency security floors (pip-audit 2026-06-09). These are pulled
+# in transitively (requests/urllib3; idna via httpx + email-validator)
+# and were otherwise unconstrained, so the resolver could select vulnerable
+# versions in a fresh prod install. Pin the floors at the fixed releases:
+#   requests  CVE-2026-25645   -> 2.33.0
+#   urllib3   PYSEC-2026-141/142 -> 2.7.0
+#   idna      CVE-2026-45409   -> 3.15
+# PyJWT uses cryptography for ECDSA; python-jose and its unfixed ecdsa fallback are removed.
+requests>=2.33.0
+urllib3>=2.8.0
+idna>=3.15
+# Transitive CVE floors (pip-audit, 2026-06-14 security audit): aiohttp (6 CVEs incl
+# CVE-2026-34520/34993/47265), mako (CVE-2026-44307, via alembic), pillow (PYSEC-2026-165
+# +CVEs, via qrcode[pil]), pyasn1 (CVE-2026-30922, via jose/ldap3), python-dotenv (CVE-2026-28684).
+aiohttp>=3.14.5
+mako>=1.4.3
+pillow>=13.0.0
+pyasn1>=0.6.5
+python-dotenv>=1.2.2
+# Security floors, OSV check of the deployed environment 2026-12-10 (zero known
+# vulnerabilities at these versions): cryptography 51.0.1, urllib3 2.8.0, aiohttp 3.14.5,
+# mako 1.4.3, pillow 13.0.0, pyasn1 0.6.5 above; transitive ones here.
+starlette>=1.10.0
+anyio>=4.16.0
+certifi>=2026.11.20
+dnspython>=2.9.2
+multidict>=7.2.1
+
+# SAML 2.0 XML-DSig signature verification with exclusive canonicalization
+# (xml-exc-c14n#) — required for real-IdP SAML SSO interop (NXT-35). signxml is
+# pure-Python (lxml + cryptography); no native xmlsec/libxmlsec1 build needed.
+lxml>=5.0
+signxml>=4.0
+
+# LDAP/Active Directory integration
+ldap3>=2.9.1
+
+# Structured JSON logging
+python-json-logger>=2.0.7
+
+# Binary delta updates (optional — zlib fallback built-in; uncomment to enable bsdiff4)
+# bsdiff4>=1.1.4
+
+# Error tracking
+sentry-sdk[fastapi]>=2.0.0

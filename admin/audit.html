@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bastionary Admin — Audit Log</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h2>Audit Log</h2>
+                    <div class="subtitle">System activity and command execution history</div>
+                </div>
+                <button class="btn btn-secondary" onclick="loadAudit()">Refresh</button>
+            </div>
+
+            <div class="toolbar">
+                <div class="form-group" style="margin:0; min-width:180px;">
+                    <input type="text" id="filter-command" class="form-control" placeholder="Filter by command (e.g. AUTH.LOGIN)">
+                </div>
+                <div class="form-group" style="margin:0; min-width:180px;">
+                    <input type="text" id="filter-user-id" class="form-control" placeholder="Filter by user ID">
+                </div>
+                <div class="form-group" style="margin:0; min-width:120px;">
+                    <select class="form-control" id="filter-per-page">
+                        <option value="25">25 per page</option>
+                        <option value="50" selected>50 per page</option>
+                        <option value="100">100 per page</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="currentPage=1; loadAudit();">Apply Filters</button>
+            </div>
+
+            <div class="card">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Command</th>
+                                <th>Status</th>
+                                <th>User ID</th>
+                                <th>IP Address</th>
+                                <th>Error</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-table">
+                            <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="audit-pagination"></div>
+            </div>
+
+            <!-- Audit Entry Detail -->
+            <div id="audit-detail" class="detail-panel" style="display:none;"></div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+    <script>
+        let currentPage = 1;
+
+        // Handle enter key in filter inputs
+        document.getElementById('filter-command').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { currentPage = 1; loadAudit(); }
+        });
+        document.getElementById('filter-user-id').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { currentPage = 1; loadAudit(); }
+        });
+
+        async function loadAudit() {
+            const tbody = document.getElementById('audit-table');
+            tbody.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
+
+            const command = document.getElementById('filter-command').value.trim();
+            const userId = document.getElementById('filter-user-id').value.trim();
+            const perPage = parseInt(document.getElementById('filter-per-page').value) || 50;
+
+            const params = { page: currentPage, per_page: perPage };
+            if (command) params.command = command;
+            if (userId) params.user_id = userId;
+
+            try {
+                const resp = await api.listAudit(params);
+                const entries = resp.data?.items ?? [];
+                const total = resp.data?.total ?? 0;
+
+                if (entries.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><h3>No audit entries</h3><p>Audit entries will appear as the system is used.</p></div></td></tr>';
+                    return;
+                }
+
+                let html = '';
+                for (const e of entries) {
+                    const statusMap = {
+                        success: 'success', error: 'danger', forbidden: 'warning',
+                    };
+                    const statusClass = statusMap[e.status] || '';
+                    const errorMsg = e.error_message ? escapeHtml(e.error_message.substring(0, 60)) : '—';
+
+                    html += `<tr onclick="viewAuditEntry(${JSON.stringify(e).replace(/"/g, '&quot;')})" style="cursor:pointer">
+                        <td class="mono">${shortId(e.id)}</td>
+                        <td class="primary mono">${escapeHtml(e.command)}</td>
+                        <td><span class="badge ${statusClass}">${escapeHtml(e.status)}</span></td>
+                        <td class="mono">${shortId(e.user_id)}</td>
+                        <td class="mono">${escapeHtml(e.ip_address || '—')}</td>
+                        <td class="text-muted">${errorMsg}</td>
+                        <td>${formatDate(e.created_at)}</td>
+                    </tr>`;
+                }
+                tbody.innerHTML = html;
+
+                renderPagination(
+                    document.getElementById('audit-pagination'),
+                    currentPage, total, perPage,
+                    (p) => { currentPage = p; loadAudit(); }
+                );
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-danger">${escapeHtml(err.message)}</p></div></td></tr>`;
+            }
+        }
+
+        function viewAuditEntry(entry) {
+            const panel = document.getElementById('audit-detail');
+            panel.style.display = 'block';
+            panel.scrollIntoView({ behavior: 'smooth' });
+
+            let paramsHtml = '—';
+            if (entry.params) {
+                try {
+                    const p = typeof entry.params === 'string' ? JSON.parse(entry.params) : entry.params;
+                    // Redact password fields
+                    const safe = { ...p };
+                    if (safe.password) safe.password = '***';
+                    if (safe.new_password) safe.new_password = '***';
+                    if (safe.current_password) safe.current_password = '***';
+                    paramsHtml = `<pre class="mono" style="background:var(--bg-body);padding:8px;border-radius:4px;overflow-x:auto;font-size:0.75rem;max-height:200px;overflow-y:auto">${escapeHtml(JSON.stringify(safe, null, 2))}</pre>`;
+                } catch {
+                    paramsHtml = escapeHtml(String(entry.params));
+                }
+            }
+
+            const statusMap = { success: 'success', error: 'danger', forbidden: 'warning' };
+
+            panel.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <h3 style="margin:0">Audit Entry</h3>
+                    <button class="btn btn-xs btn-secondary" onclick="document.getElementById('audit-detail').style.display='none'">Close</button>
+                </div>
+                <div class="detail-row"><div class="detail-label">ID</div><div class="detail-value mono">${escapeHtml(entry.id)}</div></div>
+                <div class="detail-row"><div class="detail-label">Command</div><div class="detail-value mono" style="font-weight:600">${escapeHtml(entry.command)}</div></div>
+                <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge ${statusMap[entry.status] || ''}">${escapeHtml(entry.status)}</span></div></div>
+                <div class="detail-row"><div class="detail-label">User ID</div><div class="detail-value mono">${escapeHtml(entry.user_id || '—')}</div></div>
+                <div class="detail-row"><div class="detail-label">IP Address</div><div class="detail-value mono">${escapeHtml(entry.ip_address || '—')}</div></div>
+                <div class="detail-row"><div class="detail-label">User Agent</div><div class="detail-value" style="font-size:0.75rem;word-break:break-all">${escapeHtml(entry.user_agent || '—')}</div></div>
+                <div class="detail-row"><div class="detail-label">Error</div><div class="detail-value text-danger">${escapeHtml(entry.error_message || '—')}</div></div>
+                <div class="detail-row"><div class="detail-label">Timestamp</div><div class="detail-value">${formatDate(entry.created_at)}</div></div>
+                <div style="margin-top:12px">
+                    <div class="detail-label" style="margin-bottom:8px">Parameters</div>
+                    ${paramsHtml}
+                </div>
+            `;
+        }
+
+        loadAudit();
+    </script>
+</body>
+</html>

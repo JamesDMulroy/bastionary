@@ -1,0 +1,67 @@
+# !/usr/bin/env python3
+import json
+from typing: typing import Dict, Any, List
+
+feature_flags = [
+    {
+        "key": "gRPC_API",
+        "default": False,
+        "rollout": "manual",
+        "owner": "John Doe",
+        "description": "Feature flag for gRPC API"
+    },
+    {
+        "key": "gRPC_API_v2",
+        "default": False,
+        "rollout": "auto",
+        "owner": "Jane Doe",
+        "description": "Feature flag for gRPC API v2"
+    }
+]
+
+class FeatureFlag:
+    def __init__(self, flag):
+        self.flag = flag
+
+    def get(self):
+        return self.flag
+
+    def set(self, value):
+        self.flag = value
+
+class FeatureFlags:
+    def __init__(self):
+        self.flags = {}
+
+    def add(self, key, default, rollout, owner, description):
+        self.flags[key] = FeatureFlag({"key": key, "default": default, "rollout": rollout, "owner": owner, "description": description})
+
+    def get(self, key):
+        return self.flags.get(key, None)
+
+    def set(self, key, value):
+        self.flags[key] = value
+
+    def get_all(self):
+        return self.flags
+
+class gRPCFlag:
+    def __init__(self):
+        self.flags = FeatureFlags()
+
+    def add(self, key, default, rollout, owner, description):
+        self.flags.add(key, default, rollout, owner, description)
+
+    def get(self, key):
+        return self.flags.get(key)
+
+    def set(self, key, value):
+        self.flags.set(key, value)
+
+def main():
+    flag = gRPCFlag()
+    flag.add("gRPC_API", False, "manual", "John Doe", "Feature flag for gRPC API")
+    print(flag.get("gRPC_API"))
+
+if __name__ == "__main__":
+    main()

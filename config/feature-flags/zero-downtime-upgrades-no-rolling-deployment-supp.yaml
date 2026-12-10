@@ -1,0 +1,41 @@
+import yaml
+
+class FeatureFlag:
+    def __init__(self, key, default, rollout, owner, description):
+        self.key = key
+        self.default = default
+        self.rollout = rollout
+        self.owner = owner
+        self.description = description
+
+class FlagState:
+    def __init__(self):
+        self.flags = {}
+
+    def add_flag(self, key, default, rollout, owner, description):
+        self.flags[key] = Flag(key, default, rollout, owner, description)
+
+    def get_flag(self, key):
+        if key in self.flags:
+            return self.flags[key]
+        else:
+            return None
+
+def read_flags():
+    with open('feature_flags.yml', 'r') as f:
+        data = yaml.safe_load(f)
+    flags = FlagState()
+    for flag in data:
+        flags.add_flag(flag['key'], flag['default'], flag['rollout'], flag['owner'], flag['description'])
+    return flags
+
+def main():
+    flags = read_flags()
+    flag = flags.get_flag('Bastionary: Zero-downtime upgrades')
+    if flag:
+        print(f"Flag {flag.key} has value {flag.default}")
+    else:
+        print(f"Flag {flag.key} not found")
+
+flags = read_flags()
+main()

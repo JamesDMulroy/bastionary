@@ -1,0 +1,22 @@
+# Define the Feature Flag schema
+from dataclasses import dataclass
+from enum import Enum
+
+class FeatureFlag:
+    key = "Bastionary.OpenAPIFirstPublicDocsAndOfficialMultiLanguageSDKs"
+    default = False
+    rollout = "2024-03-01"
+    owner = "Bastionary Engineering"
+    description = "Enable OpenAPI-first public docs + official multi-language SDKs"
+
+# Feature Flag schema version
+schema_version = 1
+
+# Feature Flag states
+class FeatureFlagState(Enum):
+    enabled = 1
+    disabled = 2
+    rollin_out = 3
+
+# Current Feature Flag state
+current_state = FeatureFlagState.enabled

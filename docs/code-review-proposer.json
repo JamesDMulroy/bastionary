@@ -1,0 +1,122 @@
+[
+  {
+    "severity": "critical",
+    "file": "app/services/auth.py",
+    "issue": "Reset password token exposed in debug mode without time limit in debug response",
+    "recommendation": "Remove reset_token from response entirely; send via email only. If debug mode needed, return only success confirmation without token. Add expiry validation in reset_password with hard deadline."
+  },
+  {
+    "severity": "critical",
+    "file": "app/routers/admin.py",
+    "issue": "Impersonation token lacks impersonation tracking in token revocation — all sessions not revoked when impersonation detected",
+    "recommendation": "Add impersonation_session_id to User model and track in token. Require explicit logout of impersonated session before returning to admin account. Log all impersonation token usage separately from normal tokens."
+  },
+  {
+    "severity": "critical",
+    "file": "app/middleware/auth.py",
+    "issue": "API key validation via prefix + hash allows timing attack and doesn't enforce expiry on all code paths",
+    "recommendation": "Implement constant-time comparison for all API key verification. Ensure expiry check happens before hash verification. Add request signing to prevent key interception. Rate-limit API key lookups by prefix."
+  },
+  {
+    "severity": "high",
+    "file": "app/config.py",
+    "issue": "Default JWT secret and superadmin password exposed in code — production deployment risk",
+    "recommendation": "Verify SystemExit on startup actually halts process. Add strict validation that jwt_secret has 32+ random characters. Implement password policy (upper/lower/digit/special) for superadmin_password. Require env var export before startup."
+  },
+  {
+    "severity": "high",
+    "file": "app/routers/admin.py",
+    "issue": "Admin user list search via ilike() pattern allows LIKE injection if improperly escaped",
+    "recommendation": "Validate search parameter length (max 50 chars). Escape special LIKE characters (%, _) in search pattern. Use prepared statement literals. Add test for injection patterns like \\%\\_%."
+  },
+  {
+    "severity": "high",
+    "file": "app/routers/admin.py",
+    "issue": "Datetime parsing via fromisoformat() without validation allows ReDoS or malformed date bypass",
+    "recommendation": "Wrap fromisoformat() in try-except, validate ISO 8601 format with regex before parsing, enforce UTC timezone. Reject unparseable dates with clear error message."
+  },
+  {
+    "severity": "high",
+    "file": "app/services/mfa.py",
+    "issue": "MFA secret stored in mfa_secret field allows recovery if session compromised during setup",
+    "recommendation": "Use temporary table for MFA setup with 10-min TTL. Store only hash in mfa_secret after verification. Invalidate temporary secret after setup() call. Add rate limiting to prevent brute-force TOTP (already has valid_window=1 which is good)."
+  },
+  {
+    "severity": "high",
+    "file": "app/main.py",
+    "issue": "CORS misconfiguration: allow_credentials=True with overly permissive allow_methods=['*'] and allow_headers=['*']",
+    "recommendation": "Restrict allow_methods to [GET, POST, PUT, DELETE, PATCH, OPTIONS]. Restrict allow_headers to explicit list (Authorization, Content-Type, X-API-Key). Document CORS origins as configuration-driven."
+  },
+  {
+    "severity": "medium",
+    "file": "app/services/auth.py",
+    "issue": "Hook execution failures silently caught with logger.exception but flow continues — security policy bypass possible",
+    "recommendation": "Re-raise auth hook exceptions on critical triggers (pre_register, pre_login). Only swallow exceptions on fire-and-forget hooks (post_register, post_login). Document hook behavior in security policy."
+  },
+  {
+    "severity": "medium",
+    "file": "app/services/auth.py",
+    "issue": "Refresh token rotation doesn't guarantee old token revocation before new token issued",
+    "recommendation": "Implement strict token rotation: revoke old session BEFORE creating new one. Add check that new session was created before old is marked revoked. Use database transaction."
+  },
+  {
+    "severity": "medium",
+    "file": "app/middleware/auth.py",
+    "issue": "API key authentication via X-API-Key header not validated against content-type spoofing",
+    "recommendation": "Reject requests with X-API-Key in POST/PUT/PATCH unless Content-Type is application/json. Log suspicious X-API-Key usage patterns. Consider moving API key to Authorization: Bearer format."
+  },
+  {
+    "severity": "medium",
+    "file": "app/services/audit.py",
+    "issue": "API key expiry checked after first hash match — timing attack on expired key detection",
+    "recommendation": "Check expiry BEFORE entering hash verification loop. Use constant-time comparison for all prefix matches. Reject expired keys before hashing."
+  },
+  {
+    "severity": "medium",
+    "file": "app/routers/admin.py",
+    "issue": "Pagination offset/limit in audit log allows enumeration of all logs without authorization scope check",
+    "recommendation": "Scope audit log queries to tenant/team. Add audit retention policy (e.g., 90 days). Implement per-user audit log access control. Log access to audit logs."
+  },
+  {
+    "severity": "medium",
+    "file": "app/main.py",
+    "issue": "AccessControlMiddleware skips IP checking for /docs and /openapi.json in production",
+    "recommendation": "Disable /docs and /redoc in production (remove from app or conditional include). Use environment variable BASTION_ENABLE_DOCS=false. Serve docs on separate admin port."
+  },
+  {
+    "severity": "medium",
+    "file": "app/middleware/auth.py",
+    "issue": "Bearer token scheme logs failed token attempts but doesn't rate-limit invalid token spam",
+    "recommendation": "Rate-limit invalid token attempts per IP (e.g., 5 failures/min). Increase logging severity from warning to error. Alert on patterns of repeated failures from same IP."
+  },
+  {
+    "severity": "low",
+    "file": "app/routers/auth.py",
+    "issue": "CAPTCHA verification returns success/failed but doesn't log CAPTCHA failure attempts",
+    "recommendation": "Log CAPTCHA failures with IP address and user agent. Implement CAPTCHA failure rate limits. Store CAPTCHA tokens used to prevent replay."
+  },
+  {
+    "severity": "low",
+    "file": "app/middleware/security_headers.py",
+    "issue": "CSP for /docs allows 'unsafe-inline' which weakens XSS protection for documentation",
+    "recommendation": "Use Swagger UI CSP nonce instead of unsafe-inline. Or serve docs from separate domain. Implement SubResource Integrity (SRI) for CDN resources."
+  },
+  {
+    "severity": "low",
+    "file": "app/routers/admin.py",
+    "issue": "OAuth fields (oauth_id, oauth_provider) exposed in admin user listing without scope validation",
+    "recommendation": "Exclude oauth_id from user list response (return only provider name). Require explicit permission grant for oauth_id access. Mark oauth_id PII."
+  },
+  {
+    "severity": "low",
+    "file": "app/routers/account_recovery.py",
+    "issue": "Flask Blueprint still in use alongside FastAPI — indicates incomplete migration with potential mixed auth",
+    "recommendation": "Migrate all Flask endpoints to FastAPI routers. Remove Flask dependencies. Ensure consistent error handling and audit logging across all routers."
+  },
+  {
+    "severity": "low",
+    "file": "app/database.py",
+    "issue": "SQLite WAL pragma executed on every connection event — performance impact and potential race condition",
+    "recommendation": "Execute WAL mode only once on first connection. Use lazy initialization pattern. Consider moving to PostgreSQL for production to avoid SQLite concurrency limits."
+  }
+]

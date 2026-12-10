@@ -1,0 +1,13 @@
+# -*- coding: utf-8 -*-
+
+import os
+
+feature_flags = {
+    'BastionaryiOSNativeApp': {
+        'key': 'BastionaryiOSNativeApp',
+        'default': False,
+        'rollout': 0.0,
+        'owner': 'your_username',
+        'description': 'Flag to enable iOS native app'
+    }
+}

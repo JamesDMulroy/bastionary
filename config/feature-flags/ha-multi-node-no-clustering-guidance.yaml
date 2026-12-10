@@ -1,0 +1,23 @@
+from __future__ import ( 
+import yaml
+from collections import namedtuple
+
+FeatureFlag = namedtuple('FeatureFlag', 'key default rollout owner description')
+
+flags_yml = """
+# This is a comment
+
+- key: "foo.bar"
+  default: false
+  rollout: 100
+  owner: "john"
+  description: "This is the description of the feature flag"
+
+- key: "baz"
+  default: true
+  rollout: 50
+  owner: "jane"
+  description: "This is the description of another feature flag"
+"""
+
+flags = yaml.safe_load(f'---\n{flags_yml}---')

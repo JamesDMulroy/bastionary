@@ -1,0 +1,13 @@
+{
+  "welcome": "Bienvenido",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "error_generic": "Error genérico",
+  "login": "Iniciar sesión",
+  "logout": "Cerrar sesión",
+  "settings": "Configuración",
+  "search": "Buscar",
+  "loading": "Cargando",
+  "success": "Éxito",
+  "retry": "Reintentar"
+}
