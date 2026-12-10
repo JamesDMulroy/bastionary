@@ -11,7 +11,8 @@
 
 **Do not open a public issue for security vulnerabilities.**
 
-Report security issues privately to: **hello@jamesmulroy.com**
+Report security issues privately to: **security@bastionary.com**
+(also published at https://bastionary.com/.well-known/security.txt)
 
 Include:
 - Description of the vulnerability
