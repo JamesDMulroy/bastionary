@@ -1,0 +1,26 @@
+hosts:
+  - bastionary
+  - bastionary.local
+  - bastionary.test
+  - localhost
+time_window: 1m
+max_connections: 100
+hosts_per_ip: 50
+header_start: X-Bastionary-Client-IP
+header_value: $1
+log_level: INFO
+max_requests: 100
+max_rejected: 10000
+admin_ips:
+  127.0.0.1: 200
+  127.0.0.2: 200
+blacklist_ips:
+  - 192.168.1.1
+blacklist_reasons:
+  - rate_limit
+  - too_many_requests
+throttle_burst_limit: 200
+throttle_time_window: 1m
+throttle_disabled: false
+throttle_burst_count: 50
+throttle_level: INFO

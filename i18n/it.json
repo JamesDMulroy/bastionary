@@ -1,0 +1,12 @@
+{
+  "welcome": "Benvenuto",
+  "save": "Salva",
+  "cancel": "Annulla",
+  "error_generic": "Si è verificato un errore",
+  "login": "Accedi",
+  "logout": "Disconnetti",
+  "settings": "Impostazioni",
+  "search": "Cerca",
+  "loading": "Caricamento in corso...",
+  "success": "Operazione riuscita avvenuta"
+}

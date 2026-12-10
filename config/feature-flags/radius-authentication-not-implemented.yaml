@@ -1,0 +1,47 @@
+"""
+import yaml
+
+class FeatureFlag:
+    def __init__(self):
+        self.data = {
+            "Bastionary: RADIUS authentication": {
+                "key": "bastionary.radius_auth",
+                "default": False,
+                "rollout": {},
+                "owner": "admin",
+                "description": "Enable or disable RADIUS authentication in bastionary."
+            }
+        }
+        
+        # Load data from YAML file
+        with open("features.yaml", 'r') as f:
+            self.data.update(yaml.safe_load(f))
+
+    def get(self, key):
+        return self.data[key]
+
+    def set(self, key, value):
+        self.data[key] = value
+
+    def get_default(self, key):
+        return self.data[key]["default"]
+
+    def get_rollout(self, key):
+        return self.data[key]["rollout"]
+"""
+
+def get_feature_flag(key):
+    featureflag = FeatureFlag()
+    return featureflag.get(key)
+
+def set_feature_flag(key, value):
+    featureflag = FeatureFlag()
+    featureflag.set(key, value)
+
+def main():
+    print(get_feature_flag("Bastionary: RADIUS authentication"))
+    set_feature_flag("Bastionary: RADIUS authentication", True)
+    print(get_feature_flag("Bastionary: RADIUS authentication"))
+
+if __name__ == "__main__":
+    main()

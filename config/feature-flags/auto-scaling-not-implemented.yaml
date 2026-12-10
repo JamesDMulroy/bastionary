@@ -1,0 +1,40 @@
+import os
+
+class FeatureFlag:
+    def __init__(self, key, default, rollout):
+        self.key = key
+        self.default = default
+        self.rollout = rollout
+        self.owner = os.environ.get('USER')
+
+    def get(self):
+        return self.key
+
+# Define the feature flag entry for Auto-scaling in YAML format
+feature_flag_entry = """
+key: auto_scaling
+default: false
+rollout: 0.5
+owner: bastionary
+description: Enable auto-scaling on Bastionary
+"""
+
+class FeatureFlagEntry:
+    def __init__(self, yaml_data):
+        self.key = yaml_data['key']
+        self.default = yaml_data['default']
+        self.rollout = yaml_data['rollout']
+        self.owner = yaml_data['owner']
+        self.description = yaml_data['description']
+
+    def get(self):
+        return {
+            'key': self.key,
+            'default': self.default,
+            'rollout': self.rollout,
+            'owner': self.owner,
+            'description': self.description
+        }
+
+entry = FeatureFlagEntry(yaml_data=feature_flag_entry)
+print(entry.get())

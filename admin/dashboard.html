@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bastionary Admin — Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h2>Dashboard</h2>
+                    <div class="subtitle">System overview and key metrics</div>
+                </div>
+                <button class="btn btn-secondary" onclick="loadDashboard()">Refresh</button>
+            </div>
+
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card accent">
+                    <div class="stat-label">Total Users</div>
+                    <div class="stat-value" id="stat-users">—</div>
+                </div>
+                <div class="stat-card info">
+                    <div class="stat-label">Total Teams</div>
+                    <div class="stat-value" id="stat-teams">—</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-label">Applications</div>
+                    <div class="stat-value" id="stat-apps">—</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-label">Active Licenses</div>
+                    <div class="stat-value" id="stat-licenses">—</div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Recent Users</h3>
+                        <a href="users.html" class="btn btn-xs btn-secondary">View All</a>
+                    </div>
+                    <div id="recent-users">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Recent Audit Activity</h3>
+                        <a href="audit.html" class="btn btn-xs btn-secondary">View All</a>
+                    </div>
+                    <div id="recent-audit">
+                        <div class="loading"><div class="spinner"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3>System Health</h3>
+                </div>
+                <div id="system-health">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+    <script>
+        async function loadDashboard() {
+            // Load users count
+            try {
+                const usersResp = await api.listUsers(1, 1);
+                const total = usersResp.data?.total ?? '?';
+                document.getElementById('stat-users').textContent = total;
+            } catch { document.getElementById('stat-users').textContent = '?'; }
+
+            // Load teams count
+            try {
+                const teamsResp = await api.listTeams(1, 1);
+                const total = teamsResp.data?.total ?? '?';
+                document.getElementById('stat-teams').textContent = total;
+            } catch { document.getElementById('stat-teams').textContent = '?'; }
+
+            // Load apps count
+            try {
+                const appsResp = await api.listApps();
+                const items = appsResp.data?.items ?? appsResp.data ?? [];
+                document.getElementById('stat-apps').textContent = Array.isArray(items) ? items.length : (appsResp.data?.total ?? '?');
+            } catch { document.getElementById('stat-apps').textContent = '?'; }
+
+            // Load licenses count
+            try {
+                const licResp = await api.listLicenses({ page: 1, per_page: 1 });
+                const total = licResp.data?.total ?? '?';
+                document.getElementById('stat-licenses').textContent = total;
+            } catch { document.getElementById('stat-licenses').textContent = '?'; }
+
+            // Recent users
+            try {
+                const usersResp = await api.listUsers(1, 5);
+                const users = usersResp.data?.items ?? [];
+                if (users.length === 0) {
+                    document.getElementById('recent-users').innerHTML = '<div class="empty-state"><p>No users found</p></div>';
+                } else {
+                    let html = '<table><thead><tr><th>User</th><th>Email</th><th>Created</th></tr></thead><tbody>';
+                    for (const u of users) {
+                        html += `<tr>
+                            <td class="primary">${escapeHtml(u.display_name || u.username)}</td>
+                            <td>${escapeHtml(u.email)}</td>
+                            <td>${formatDate(u.created_at)}</td>
+                        </tr>`;
+                    }
+                    html += '</tbody></table>';
+                    document.getElementById('recent-users').innerHTML = html;
+                }
+            } catch (err) {
+                document.getElementById('recent-users').innerHTML = `<div class="empty-state"><p>${escapeHtml(err.message)}</p></div>`;
+            }
+
+            // Recent audit
+            try {
+                const auditResp = await api.listAudit({ page: 1, per_page: 5 });
+                const entries = auditResp.data?.items ?? [];
+                if (entries.length === 0) {
+                    document.getElementById('recent-audit').innerHTML = '<div class="empty-state"><p>No audit entries</p></div>';
+                } else {
+                    let html = '<table><thead><tr><th>Command</th><th>Status</th><th>Time</th></tr></thead><tbody>';
+                    for (const e of entries) {
+                        const statusClass = e.status === 'success' ? 'success' : (e.status === 'error' ? 'danger' : 'warning');
+                        html += `<tr>
+                            <td class="primary mono">${escapeHtml(e.command)}</td>
+                            <td><span class="badge ${statusClass}">${escapeHtml(e.status)}</span></td>
+                            <td>${formatDate(e.created_at)}</td>
+                        </tr>`;
+                    }
+                    html += '</tbody></table>';
+                    document.getElementById('recent-audit').innerHTML = html;
+                }
+            } catch (err) {
+                document.getElementById('recent-audit').innerHTML = `<div class="empty-state"><p>${escapeHtml(err.message)}</p></div>`;
+            }
+
+            // System health
+            try {
+                const healthResp = await api.getHealth();
+                const d = healthResp.data || {};
+                document.getElementById('system-health').innerHTML = `
+                    <div class="detail-row">
+                        <div class="detail-label">Status</div>
+                        <div class="detail-value"><span class="badge success">${escapeHtml(d.status || 'healthy')}</span></div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Version</div>
+                        <div class="detail-value">${escapeHtml(d.version || '?')}</div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">API Base</div>
+                        <div class="detail-value mono">${escapeHtml(API_BASE)}</div>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('system-health').innerHTML = `
+                    <div class="detail-row">
+                        <div class="detail-label">Status</div>
+                        <div class="detail-value"><span class="badge danger">unreachable</span></div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-label">Error</div>
+                        <div class="detail-value text-danger">${escapeHtml(err.message)}</div>
+                    </div>
+                `;
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

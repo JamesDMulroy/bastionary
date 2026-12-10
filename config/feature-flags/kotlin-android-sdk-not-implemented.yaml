@@ -1,0 +1,22 @@
+# Feature flag entries
+bastionary_feature_flags:
+  - key: kubernetes
+    default: true
+    rollout: 0
+    owner: jenkins
+    description: "Kubernetes"
+  - key: android-sdk
+    default: false
+    rollout: 0
+    owner: jenkins
+    description: "Android SDK"
+  - key: ios
+    default: true
+    rollout: 0
+    owner: jenkins
+    description: "iOS"
+  - key: k8s
+    default: false
+    rollout: 0
+    owner: jenkins
+    description: "K8s"

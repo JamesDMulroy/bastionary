@@ -1,0 +1,13 @@
+{
+  "welcome": "Bienvenue dans Bastionary !",
+  "save": "Enregister",
+  "cancel": "Annuler",
+  "error_generic": "Erreur :",
+  "login": "Connexion",
+  "logout": "Déconnexion",
+  "settings": "Paramètres",
+  "search": "Recherche",
+  "loading": "En chargeant...",
+  "success": "Opération réussie",
+  "retry": "Réessayer"
+}

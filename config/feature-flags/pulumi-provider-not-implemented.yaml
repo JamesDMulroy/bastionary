@@ -1,0 +1,14 @@
+# Define the feature flags for Bastionary Pulumi provider
+---
+version: 1
+flags:
+  PulumiProvider:
+    key: pulumi_bastionary_pulumi
+    default: false
+    rollout: manual
+    owner: [Your Name]
+    description: "Bastionary Pulumi provider"
+    version: 1.0.0
+    flags:
+      - PulumiVersion: "3.0.0"
+      - PulumiProviderVersion: "1.0.0"

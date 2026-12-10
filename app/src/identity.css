@@ -1,0 +1,66 @@
+/* Auto-generated identity tokens — Auth + tenant management — navy and gold, trust/banking */
+/* theme: banking-trust */
+/* DO NOT make every app look the same. This file gives Bastionary a distinct visual identity. */
+
+:root {
+  /* palette */
+  --bg: #0F1A2E;
+  --fg: #F0E8D0;
+  --accent: #C9A55C;
+  --accent-2: #1E3A5F;
+  --surface: #162338;
+  --border: #2A3B5C;
+  --muted: #8090A8;
+
+  /* typography */
+  --font-body: 'Public Sans', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* shape */
+  --radius: 4px;
+  --radius-sm: 2px;
+  --shadow: 0 4px 16px rgba(201, 165, 92, 0.15);
+  --gradient: linear-gradient(135deg, #C9A55C 0%, #1E3A5F 100%);
+
+  /* density */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+}
+
+code, pre, kbd, samp {
+  font-family: var(--font-mono);
+}
+
+button, .btn, [role="button"] {
+  border-radius: var(--radius);
+}
+
+.card, .panel, .surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.gradient-bg {
+  background: var(--gradient);
+}

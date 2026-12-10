@@ -1,0 +1,13 @@
+{"welcome": "Welkom",
+ "save": "Sparen",
+ "cancel": "Annuleren",
+ "error_generic": "Een fout is opgetreden.",
+ "login": "Inlog",
+ "logout": "Uitloggen",
+ "settings": "Instellingen",
+ "search": "Zoeken",
+ "loading": "Laden...",
+ "success": "Geslaagd",
+ "retry": "Herhalen",
+ "help": "Hulp"
+}

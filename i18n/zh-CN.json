@@ -1,0 +1,13 @@
+{
+ "welcome": "歡迎",
+ "save": "保存",
+ "cancel": "取消",
+ "error_generic": "错误！",
+ "login": "登录",
+ "logout": "退出",
+ "settings": "设置",
+ "search": "搜索",
+ "loading": "正在加载...",
+ "success": "成功",
+ "retry": "重试"
+}

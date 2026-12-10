@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Bastionary architecture</title>
+  <desc id="desc">User browser connects through Caddy reverse proxy to the Bastionary app, which interacts with PostgreSQL, JWKS, and webhook targets.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="rgba(20,20,30,0.96)"/>
+      <stop offset="100%" stop-color="rgba(14,14,22,0.96)"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#a855f7"/>
+    </marker>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .box{fill:rgba(20,20,30,0.92);stroke:rgba(168,85,247,0.4);stroke-width:1.5;rx:18}
+      .small{rx:14}
+      .txt{fill:#fff;font-family:Inter,Arial,sans-serif}
+      .muted{fill:rgba(255,255,255,0.7);font-size:12px}
+      .label{font-size:14px;font-weight:700}
+      .sub{font-size:12px;font-weight:500}
+      .flow{fill:none;stroke:#38bdf8;stroke-width:3;marker-end:url(#arrowBlue)}
+      .keyflow{fill:none;stroke:#a855f7;stroke-width:3;marker-end:url(#arrowPurple)}
+      .flowlabel{font-size:12px;font-weight:600}
+    </style>
+  </defs>
+  <rect width="900" height="600" fill="#07070c"/>
+  <ellipse cx="165" cy="90" rx="210" ry="95" fill="#a855f7" opacity="0.10" filter="url(#glow)"/>
+  <ellipse cx="760" cy="160" rx="190" ry="95" fill="#38bdf8" opacity="0.08" filter="url(#glow)"/>
+
+  <rect x="48" y="225" width="135" height="110" class="box"/>
+  <circle cx="115" cy="255" r="16" stroke="#fff" stroke-width="2" fill="none"/>
+  <path d="M92 305c5-22 41-22 46 0" stroke="#fff" stroke-width="2" fill="none"/>
+  <text x="115" y="290" text-anchor="middle" class="txt label">User / Browser</text>
+  <text x="115" y="312" text-anchor="middle" class="txt muted">Interactive UI</text>
+
+  <rect x="232" y="225" width="150" height="110" class="box"/>
+  <path d="M278 248l26 10v17c0 20-15 36-32 41-17-5-32-21-32-41v-17l32-10z" stroke="#fff" stroke-width="2" fill="none"/>
+  <path d="M288 271l20-20" stroke="#38bdf8" stroke-width="2.4"/>
+  <path d="M306 251h-8v8" stroke="#38bdf8" stroke-width="2.4" fill="none"/>
+  <text x="307" y="292" text-anchor="middle" class="txt label">Caddy Reverse Proxy</text>
+  <text x="307" y="314" text-anchor="middle" class="txt muted">TLS termination · routing</text>
+
+  <rect x="425" y="120" width="245" height="300" class="box"/>
+  <text x="548" y="154" text-anchor="middle" class="txt" style="font-size:18px;font-weight:800;">Bastionary App</text>
+  <text x="548" y="174" text-anchor="middle" class="txt muted">FastAPI · command API · hosted UI</text>
+  <rect x="450" y="196" width="90" height="58" class="box small"/>
+  <text x="495" y="220" text-anchor="middle" class="txt label">Auth Engine</text>
+  <text x="495" y="238" text-anchor="middle" class="txt sub">Login · tokens · MFA</text>
+  <rect x="556" y="196" width="90" height="58" class="box small"/>
+  <text x="601" y="220" text-anchor="middle" class="txt label">Flow Engine</text>
+  <text x="601" y="238" text-anchor="middle" class="txt sub">Configurable rules</text>
+  <rect x="450" y="278" width="90" height="58" class="box small"/>
+  <text x="495" y="302" text-anchor="middle" class="txt label">License Engine</text>
+  <text x="495" y="320" text-anchor="middle" class="txt sub">Keys · activations · tiers</text>
+  <rect x="556" y="278" width="90" height="58" class="box small"/>
+  <text x="601" y="302" text-anchor="middle" class="txt label">License Engine</text>
+  <text x="601" y="320" text-anchor="middle" class="txt sub">Seat · machine · offline</text>
+  <rect x="503" y="358" width="90" height="42" class="box small"/>
+  <text x="548" y="383" text-anchor="middle" class="txt label">Feature Flags</text>
+
+  <rect x="452" y="466" width="192" height="80" class="box"/>
+  <ellipse cx="548" cy="486" rx="64" ry="13" stroke="#fff" stroke-width="2" fill="none"/>
+  <path d="M484 486v28c0 8 29 14 64 14s64-6 64-14v-28" stroke="#fff" stroke-width="2" fill="none"/>
+  <ellipse cx="548" cy="514" rx="64" ry="13" stroke="#fff" stroke-width="2" fill="none"/>
+  <text x="548" y="502" text-anchor="middle" class="txt label">PostgreSQL</text>
+  <text x="548" y="524" text-anchor="middle" class="txt muted">Users · sessions · audit · licenses</text>
+
+  <rect x="708" y="72" width="142" height="88" class="box"/>
+  <path d="M758 111c0-11 8-19 19-19 7 0 13 3 16 8l12 12-9 9-12-12c-3 4-8 7-14 7-7 0-12-5-12-11z" stroke="#fff" stroke-width="2" fill="none"/>
+  <text x="779" y="132" text-anchor="middle" class="txt label">JWKS Endpoint</text>
+  <text x="779" y="152" text-anchor="middle" class="txt muted">Public signing keys</text>
+
+  <rect x="714" y="255" width="150" height="98" class="box"/>
+  <path d="M744 296h54" stroke="#fff" stroke-width="2"/>
+  <path d="M788 281l16 15-16 15" stroke="#fff" stroke-width="2" fill="none"/>
+  <path d="M818 279h18v34h-18" stroke="#fff" stroke-width="2" fill="none"/>
+  <text x="789" y="325" text-anchor="middle" class="txt label">Webhook Targets</text>
+  <text x="789" y="345" text-anchor="middle" class="txt muted">SaaS apps · queues · CRMs</text>
+
+  <path d="M183 280C205 280 212 280 232 280" class="flow"/>
+  <text x="208" y="268" class="txt flowlabel" text-anchor="middle">HTTPS</text>
+  <path d="M382 280C405 280 408 280 425 280" class="flow"/>
+  <text x="404" y="268" class="txt flowlabel" text-anchor="middle">HTTP (reverse proxy)</text>
+  <path d="M548 420C548 432 548 445 548 466" class="flow"/>
+  <text x="568" y="446" class="txt flowlabel">SQL</text>
+  <path d="M670 165C708 142 717 134 735 121" class="keyflow"/>
+  <text x="705" y="138" class="txt flowlabel" fill="#a855f7">RS256 public keys</text>
+  <path d="M670 294C695 295 699 299 714 304" class="flow"/>
+  <text x="690" y="288" class="txt flowlabel">POST events</text>
+</svg>

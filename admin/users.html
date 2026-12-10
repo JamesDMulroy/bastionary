@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bastionary Admin — Users</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar"></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h2>Users</h2>
+                    <div class="subtitle">Manage user accounts</div>
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">+ Create User</button>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-input">
+                    <input type="text" id="search-input" placeholder="Search users by name or email..." />
+                </div>
+                <button class="btn btn-secondary" onclick="loadUsers()">Refresh</button>
+            </div>
+
+            <div class="card">
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                                <th>Role</th>
+                                <th>MFA</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table">
+                            <tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="users-pagination"></div>
+            </div>
+
+            <!-- User Detail Panel -->
+            <div id="user-detail" class="detail-panel" style="display:none;"></div>
+        </main>
+    </div>
+
+    <!-- Create User Modal -->
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal">
+            <h3>Create User</h3>
+            <form id="create-form">
+                <div class="form-group">
+                    <label for="new-email">Email</label>
+                    <input type="email" id="new-email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-username">Username</label>
+                    <input type="text" id="new-username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="new-password">Password</label>
+                    <input type="password" id="new-password" class="form-control" required minlength="8">
+                </div>
+                <div class="form-group">
+                    <label for="new-display-name">Display Name (optional)</label>
+                    <input type="text" id="new-display-name" class="form-control">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeCreateModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="nav.js"></script>
+    <script>
+        let currentPage = 1;
+        let searchQuery = '';
+        let searchTimeout = null;
+
+        const searchInput = document.getElementById('search-input');
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                searchQuery = searchInput.value.trim();
+                currentPage = 1;
+                loadUsers();
+            }, 300);
+        });
+
+        async function loadUsers() {
+            const tbody = document.getElementById('users-table');
+            tbody.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
+
+            try {
+                let resp;
+                if (searchQuery) {
+                    resp = await api.searchUsers(searchQuery, currentPage);
+                } else {
+                    resp = await api.listUsers(currentPage, 20);
+                }
+
+                const users = resp.data?.items ?? [];
+                const total = resp.data?.total ?? 0;
+
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><h3>No users found</h3></div></td></tr>';
+                    return;
+                }
+
+                let html = '';
+                for (const u of users) {
+                    const statusBadge = u.is_active
+                        ? '<span class="badge success">Active</span>'
+                        : '<span class="badge danger">Inactive</span>';
+                    const roleBadge = u.is_superadmin
+                        ? '<span class="badge accent">Superadmin</span>'
+                        : '<span class="badge">User</span>';
+                    const mfaBadge = u.mfa_enabled
+                        ? '<span class="badge success">Enabled</span>'
+                        : '<span class="badge">Off</span>';
+
+                    html += `<tr>
+                        <td class="primary">${escapeHtml(u.display_name || u.username)}<br><span class="text-muted" style="font-size:0.75rem">@${escapeHtml(u.username)}</span></td>
+                        <td>${escapeHtml(u.email)}${u.email_verified ? '' : ' <span class="badge warning">unverified</span>'}</td>
+                        <td>${statusBadge}</td>
+                        <td>${roleBadge}</td>
+                        <td>${mfaBadge}</td>
+                        <td>${formatDate(u.created_at)}</td>
+                        <td>
+                            <button class="btn btn-xs btn-secondary" onclick="viewUser('${u.id}')">View</button>
+                            ${!u.is_superadmin ? `<button class="btn btn-xs btn-danger" onclick="deleteUser('${u.id}', '${escapeHtml(u.username)}')">Delete</button>` : ''}
+                        </td>
+                    </tr>`;
+                }
+                tbody.innerHTML = html;
+
+                renderPagination(
+                    document.getElementById('users-pagination'),
+                    currentPage, total, 20,
+                    (p) => { currentPage = p; loadUsers(); }
+                );
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-danger">${escapeHtml(err.message)}</p></div></td></tr>`;
+            }
+        }
+
+        async function viewUser(userId) {
+            const panel = document.getElementById('user-detail');
+            panel.style.display = 'block';
+            panel.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            panel.scrollIntoView({ behavior: 'smooth' });
+
+            try {
+                const resp = await api.getUser(userId);
+                const u = resp.data || {};
+                panel.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 style="margin:0">User Details</h3>
+                        <button class="btn btn-xs btn-secondary" onclick="document.getElementById('user-detail').style.display='none'">Close</button>
+                    </div>
+                    <div class="detail-row"><div class="detail-label">ID</div><div class="detail-value mono">${escapeHtml(u.id)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Username</div><div class="detail-value">@${escapeHtml(u.username)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Email</div><div class="detail-value">${escapeHtml(u.email)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Display Name</div><div class="detail-value">${escapeHtml(u.display_name || '—')}</div></div>
+                    <div class="detail-row"><div class="detail-label">Active</div><div class="detail-value">${u.is_active ? '<span class="badge success">Yes</span>' : '<span class="badge danger">No</span>'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Superadmin</div><div class="detail-value">${u.is_superadmin ? '<span class="badge accent">Yes</span>' : 'No'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Email Verified</div><div class="detail-value">${u.email_verified ? '<span class="badge success">Yes</span>' : '<span class="badge warning">No</span>'}</div></div>
+                    <div class="detail-row"><div class="detail-label">MFA</div><div class="detail-value">${u.mfa_enabled ? '<span class="badge success">Enabled</span>' : 'Disabled'}</div></div>
+                    <div class="detail-row"><div class="detail-label">Created</div><div class="detail-value">${formatDate(u.created_at)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Updated</div><div class="detail-value">${formatDate(u.updated_at)}</div></div>
+                `;
+            } catch (err) {
+                panel.innerHTML = `<p class="text-danger">${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        async function deleteUser(userId, username) {
+            if (!confirm(`Delete user @${username}? This action cannot be undone.`)) return;
+            try {
+                await api.deleteUser(userId);
+                showToast('User deleted', 'success');
+                loadUsers();
+                document.getElementById('user-detail').style.display = 'none';
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        }
+
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.add('active');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.remove('active');
+            document.getElementById('create-form').reset();
+        }
+
+        document.getElementById('create-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('new-email').value.trim();
+            const username = document.getElementById('new-username').value.trim();
+            const password = document.getElementById('new-password').value;
+            const displayName = document.getElementById('new-display-name').value.trim();
+
+            try {
+                await api.createUser(email, username, password, displayName);
+                showToast('User created successfully', 'success');
+                closeCreateModal();
+                loadUsers();
+            } catch (err) {
+                showToast(err.message, 'error');
+            }
+        });
+
+        // Close modal on overlay click
+        document.getElementById('create-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeCreateModal();
+        });
+
+        loadUsers();
+    </script>
+</body>
+</html>

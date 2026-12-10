@@ -1,0 +1,61 @@
+"""
+import yaml
+import os
+
+def get_config():
+    return {
+        "CDN": {
+            "key": "CDN",
+            "default": False,
+            "rollout": 0,
+            "owner": "None",
+            "description": "CDN configuration not implemented"
+        }
+    }
+
+def write_bastion_config():
+    with open("bastion_config.yaml", "w") as f:
+        f.write(yaml.dump(get_config(), sort_keys=True, indent=4))
+
+write_bastion_config()
+""
+
+import yaml
+import os
+import shutil
+import logging
+
+def get_config():
+    return {
+        "features": {
+            "CDN": {
+                "key": "CDN",
+                "default": False,
+                "rollout": 0,
+                "owner": "None",
+                "description": "CDN configuration"
+            }
+        }
+    }
+
+def write_bastion_config():
+    with open("bastion_config.yaml", "w") as f:
+        f.write(yaml.dump(get_config(), sort_keys=True, indent=4))
+
+def load_bastion_config():
+    if os.path.exists("bastion_config.yaml"):
+        with open("bastion_config.yaml", "r") as f:
+            return yaml.load(f, yaml.FullLoader)
+    else:
+        return get_config()
+
+def get_owner():
+    config = load_bastion_config()
+    return config["features"]["CDN"]["owner"]
+
+if __name__ == "__main__":
+    owner = get_owner()
+    if owner:
+        logging.info(f"CDN configuration owner: {owner}")
+    else:
+        logging.info("No CDN configuration owner found")

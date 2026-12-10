@@ -1,0 +1,12 @@
+{
+    "welcome": "Bem-vindos, ${username}!",
+    "save": "Sálvar",
+    "cancel": "Cancelár",
+    "error_generic": "Há uma mensagem de erro!",
+    "login": "Entrar",
+    "logout": "Sair",
+    "settings": "Configurações",
+    "search": "Procurar",
+    "loading": "Carregando...",
+    "success": "Sucesso!"
+}

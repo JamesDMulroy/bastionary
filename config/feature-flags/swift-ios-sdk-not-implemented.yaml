@@ -1,0 +1,37 @@
+"""
+import json
+
+class FeatureFlag:
+    def __init__(self, key: str, default: any, rollout: bool, owner: str, description: str):
+        self.key = key
+        self.default = default
+        self.rollout = rollout
+        self.owner = owner
+        self.description = description
+
+    def to_json(self):
+        return json.dumps({
+            "key": self.key,
+            "default": self.default,
+            "rollout": self.rollout,
+            "owner": self.owner,
+            "description": self.description
+        })
+"""
+
+class FeatureFlagFactory:
+    def create_feature_flag(self, key: str, default: any, rollout: bool, owner: str, description: str):
+        return FeatureFlag(key, default, rollout, owner, description)
+
+class FeatureFlagRepository:
+    def get_feature_flag(self, key: str):
+        # implement data storage and retrieval
+        pass
+
+# usage
+factory = FeatureFlagFactory()
+feature_flag = factory.create_feature_flag("my_key", "my_default", True, "my_owner", "my_description")
+print(feature_flag.to_json())
+ 
+feature_flag_repo = FeatureFlagRepository()
+flag = feature_flag_repo.get_feature_flag("my_key")  # returns a FeatureFlag object or None if key not found

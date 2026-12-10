@@ -1,0 +1,14 @@
+"""
+import json
+
+feature_flags = {
+    'Bastionary: Community forum / Discord': {
+        'key': 'Bastionary: Community forum / Discord',
+        'default': False,
+        'rollout': False,
+        'owner': 'admin',
+        'description': 'Allow users to join the community forum / Discord.'
+    }
+}
+with open('path/to/feature_flags.json', 'w') as f:
+    json.dump(feature_flags, f)

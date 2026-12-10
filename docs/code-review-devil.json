@@ -1,0 +1,106 @@
+[
+  {
+    "proposer_issue": "Reset password token exposed in debug mode",
+    "verdict": "confirmed",
+    "reasoning": "auth.py:260 confirms token returned in debug=True responses. Real risk if debug accidentally enabled in staging.",
+    "adjusted_severity": "high"
+  },
+  {
+    "proposer_issue": "Impersonation token lacks session tracking/revocation",
+    "verdict": "confirmed",
+    "reasoning": "admin.py:209 adds impersonation metadata to JWT but no session table entry for revocation. Impersonated tokens persist until JWT expiry.",
+    "adjusted_severity": "high"
+  },
+  {
+    "proposer_issue": "API key validation timing attack - no constant-time comparison",
+    "verdict": "false_alarm",
+    "reasoning": "utils/security.py verify_api_key() uses hmac.compare_digest(). Constant-time comparison IS implemented. Proposer missed this.",
+    "adjusted_severity": "none"
+  },
+  {
+    "proposer_issue": "Expiry check after hash verification (timing attack on expired keys)",
+    "verdict": "confirmed",
+    "reasoning": "audit.py:180-182: expiry check happens AFTER verify_api_key(). An attacker with an expired key can still trigger hash computation. Low practical impact but should be fixed.",
+    "adjusted_severity": "low"
+  },
+  {
+    "proposer_issue": "Default JWT secret / superadmin password exposed in code",
+    "verdict": "confirmed",
+    "reasoning": "config.py has defaults that must be overridden. The SystemExit check on startup is the correct mitigation; verify it actually fires.",
+    "adjusted_severity": "high"
+  },
+  {
+    "proposer_issue": "LIKE injection via ilike() in admin user search",
+    "verdict": "confirmed",
+    "reasoning": "admin.py:39 directly interpolates search into f'%{search}%' pattern. SQLAlchemy ilike() does NOT escape % or _ metacharacters. A search for '%' returns all users.",
+    "adjusted_severity": "high"
+  },
+  {
+    "proposer_issue": "fromisoformat() without validation allows ReDoS/malformed date bypass",
+    "verdict": "overrated",
+    "reasoning": "Python fromisoformat() raises ValueError on malformed input; no ReDoS risk since it's not regex-based. Wrapping in try-except is good practice but it's not a security vulnerability.",
+    "adjusted_severity": "low"
+  },
+  {
+    "proposer_issue": "MFA secret stored plaintext in mfa_secret field",
+    "verdict": "confirmed",
+    "reasoning": "TOTP secrets are typically stored in recoverable form so apps can re-display QR codes. However, encrypting at rest is a real improvement. Medium is accurate.",
+    "adjusted_severity": "medium"
+  },
+  {
+    "proposer_issue": "CORS misconfiguration: allow_credentials=True with *",
+    "verdict": "confirmed",
+    "reasoning": "With allow_credentials=True, CORS spec requires explicit origins (not *). FastAPI/Starlette should reject this combination, but worth verifying behavior.",
+    "adjusted_severity": "high"
+  },
+  {
+    "proposer_issue": "Hook execution failures silently swallowed",
+    "verdict": "confirmed",
+    "reasoning": "Silent swallow of pre_login/pre_register hook failures means broken auth hooks don't block logins. Real security bypass risk.",
+    "adjusted_severity": "medium"
+  },
+  {
+    "proposer_issue": "Refresh token rotation race condition",
+    "verdict": "overrated",
+    "reasoning": "SQLAlchemy async sessions with proper transaction handling prevent most race conditions here. The risk is real but low in practice without adversarial concurrent requests.",
+    "adjusted_severity": "low"
+  },
+  {
+    "proposer_issue": "X-API-Key content-type spoofing",
+    "verdict": "false_alarm",
+    "reasoning": "Content-type validation is not related to API key security. The actual concern should be: ensure API keys can't be used for CSRF by checking Origin header. Different issue.",
+    "adjusted_severity": "none"
+  },
+  {
+    "proposer_issue": "Audit log enumeration without scope check",
+    "verdict": "confirmed",
+    "reasoning": "Admin-only route but no tenant scoping means superadmin sees all tenant logs. Correct for superadmin role; should add per-tenant admin scoping.",
+    "adjusted_severity": "medium"
+  },
+  {
+    "proposer_issue": "/docs and /openapi.json accessible in production",
+    "verdict": "confirmed",
+    "reasoning": "ACL middleware skips /docs. This is a real exposure in production. Disable via env var.",
+    "adjusted_severity": "medium"
+  },
+  {
+    "proposer_issue": "Bearer token rate limiting missing",
+    "verdict": "confirmed",
+    "reasoning": "No per-IP rate limiting on invalid token attempts. Easy to fix with slowapi or Redis rate limiter.",
+    "adjusted_severity": "medium"
+  },
+  {
+    "missed_issue": true,
+    "severity": "high",
+    "file": "app/services/auth.py",
+    "issue": "Password reset tokens stored as plaintext hash but timing-safe comparison not verified end-to-end — hash_token() result must use hmac.compare_digest in verification path",
+    "recommendation": "Trace full reset password verification path to confirm constant-time comparison. If using hash equality (==), replace with hmac.compare_digest()."
+  },
+  {
+    "missed_issue": true,
+    "severity": "medium",
+    "file": "app/routers/admin.py",
+    "issue": "Admin user list exposes password_hash in ORM object even if not serialized — ensure Pydantic response model excludes all credential fields",
+    "recommendation": "Explicitly exclude password_hash, mfa_secret, oauth_id from AdminUserOut response model. Use response_model_exclude on the endpoint."
+  }
+]

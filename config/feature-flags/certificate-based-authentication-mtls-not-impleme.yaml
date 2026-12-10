@@ -1,0 +1,14 @@
+from typing: Dict[str, str] = Dict[str, str]
+
+feature_flags:
+  bastionary_certificate_based_auth:
+    key: "Certificate-based authentication (mTLS)"
+    default: no
+    rollout: ""
+    owner: ""
+    description: |3
+      Certificate-based authentication (mTLS) is a feature that enables mutual
+      TLS authentication for connections to the backend. This feature is not
+      implemented and will not be used.
+    ~
+~
