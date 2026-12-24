@@ -1,18 +1,13 @@
-Here is the requested artifact:
+# Admin product tour
 
-# Step 1: Welcome to BASTIONARY!
-### Welcome to BASTIONARY, your personalized productivity assistant.
+A read-only orientation for an operator using an already prepared instance:
 
-# Step 2: Get started with a tour
-### We will guide you through the onboarding process to help you get the most out of BASTIONARY.
+- **Dashboard:** Check the overview cards and recent activity. Zero is
+  a measured empty count; a question mark means the count is unavailable.
+- **Applications:** Review application cards or the table. No applications
+  is an empty inventory, not a loading error.
+- **Licenses:** Review the global summary and use the status filter to
+  narrow the table. A filter with no matches does not imply no licenses
+  exist. An unavailable count or a table error is not an empty result.
 
-# Step 3: Explore Features
-### Discover how BASTIONARY can help you boost your productivity and efficiency.
-
-# Step 4: Customize
-### Tailor BASTIONARY to your needs by adjusting settings and preferences.
-
-# Step 5: Let's Get Started!
-### Begin using BASTIONARY to experience its full potential.
-
-Note: I have only included the requested content, which is the 4-7 step of the in-app tour script.
+This tour does not cover provisioning, writes or account setup.

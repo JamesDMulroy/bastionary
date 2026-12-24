@@ -21,6 +21,7 @@ from collections import defaultdict
 from typing import Optional
 
 from fastapi import Request
+from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
@@ -195,6 +196,51 @@ def _extract_tenant_id(request: Request) -> Optional[str]:
 
 # ── Middleware ────────────────────────────────────────────────────────────────
 
+class _RouteLimitGate(BaseHTTPMiddleware):
+    """Run the current request's limiter at a leaf's pre-handler boundary.
+
+    FastAPI 0.137 shares leaf routes between includes and even applications.
+    Resolve the limiter from scope so wrapping a shared route cannot bind it to
+    another application or impose limits on an app without this middleware.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        dispatch = request.scope.get("bastion.rate_limit_dispatch")
+        if dispatch is None:
+            return await call_next(request)
+        return await dispatch(request, call_next)
+
+
+def _install_route_gates(router, seen=None):
+    """Cover flat (0.136) and lazy included (0.137) router trees."""
+    if seen is None:
+        seen = set()
+    if id(router) in seen:
+        return
+    seen.add(id(router))
+    for route in router.routes:
+        included = getattr(route, "original_router", None)
+        if included is not None:
+            # _IncludedRouter.handle runs BEFORE scope["route"] is selected.
+            _install_route_gates(included, seen)
+        elif not isinstance(route.handle, _RouteLimitGate):
+            route.handle = _RouteLimitGate(route.handle)
+    if not isinstance(router.default, _RouteLimitGate):
+        router.default = _RouteLimitGate(router.default)
+
+
+def _matched_route_path(request: Request) -> Optional[str]:
+    route = request.scope.get("route")
+    if not isinstance(route, APIRoute) or request.method not in route.methods:
+        return None
+    # 0.137 retains the original APIRoute.path (without include prefixes).
+    # Only its routing-generated context supplies the effective template.
+    context = request.scope.get("fastapi", {}).get("effective_route_context")
+    if context is not None and context.original_route is route:
+        return context.path
+    return route.path
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Applies per-IP, per-user (tier-aware), and per-endpoint sliding window rate limits."""
 
@@ -202,6 +248,32 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
 
     async def dispatch(self, request: Request, call_next):
+        # Repeat this idempotent walk to cover routes added to lazy included
+        # routers after startup. Installation has no await and never patches a
+        # framework class; shared leaf instances are wrapped only once.
+        _install_route_gates(request.app.router)
+        request.scope["bastion.rate_limit_dispatch"] = self._dispatch_at_route
+        request.scope["bastion.rate_limit_checked"] = False
+        request.scope.pop("bastion.rate_limit_headers", None)
+        response = await call_next(request)
+        if request.scope["bastion.rate_limit_checked"]:
+            # Exception handlers can construct a response outside the leaf gate.
+            response.headers.update(request.scope.get("bastion.rate_limit_headers", {}))
+            return response
+
+        # Slash redirects do not enter a route's handle or the router default.
+        async def routing_response(_request):
+            return response
+
+        return await self._dispatch_limits(request, routing_response)
+
+    async def _dispatch_at_route(self, request: Request, call_next):
+        if request.scope["bastion.rate_limit_checked"]:
+            return await call_next(request)
+        request.scope["bastion.rate_limit_checked"] = True
+        return await self._dispatch_limits(request, call_next)
+
+    async def _dispatch_limits(self, request: Request, call_next):
         path = request.url.path
         if path in EXEMPT_PATHS:
             return await call_next(request)
@@ -227,10 +299,11 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             _counter.cleanup(now)
 
         # ── 1. Per-endpoint limit (most specific, checked first) ──────────
-        ep_limit = get_endpoint_limit(method, path)
+        route_path = _matched_route_path(request)
+        ep_limit = get_endpoint_limit(method, route_path) if route_path is not None else None
         if ep_limit:
             ep_max, ep_window = ep_limit
-            ep_key = f"ep:{ip}:{method}:{path}"
+            ep_key = f"ep:{ip}:{method}:{route_path}"
             allowed, remaining, reset_at = _counter.hit(ep_key, now, ep_window, ep_max)
             if not allowed:
                 return _rate_limited_response(ep_max, remaining, reset_at, now)
@@ -251,10 +324,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Unlimited tiers (enterprise, admin) -- skip enforcement
         if tier_max == 0:
+            headers = {
+                "X-RateLimit-Limit": "unlimited",
+                "X-RateLimit-Remaining": "unlimited",
+                "X-RateLimit-Tier": tier or "unknown",
+            }
+            request.scope["bastion.rate_limit_headers"] = headers
             response = await call_next(request)
-            response.headers["X-RateLimit-Limit"] = "unlimited"
-            response.headers["X-RateLimit-Remaining"] = "unlimited"
-            response.headers["X-RateLimit-Tier"] = tier or "unknown"
+            response.headers.update(headers)
             return response
 
         # Use user-scoped key if authenticated, IP-scoped otherwise
@@ -281,12 +358,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                     return resp
 
         # ── Proceed ──────────────────────────────────────────────────────
-        response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(tier_max)
-        response.headers["X-RateLimit-Remaining"] = str(remaining)
-        response.headers["X-RateLimit-Reset"] = str(int(reset_at))
+        headers = {
+            "X-RateLimit-Limit": str(tier_max),
+            "X-RateLimit-Remaining": str(remaining),
+            "X-RateLimit-Reset": str(int(reset_at)),
+        }
         if tier:
-            response.headers["X-RateLimit-Tier"] = tier
+            headers["X-RateLimit-Tier"] = tier
+        request.scope["bastion.rate_limit_headers"] = headers
+        response = await call_next(request)
+        response.headers.update(headers)
         return response
 
 

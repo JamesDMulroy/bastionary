@@ -1,5 +1,7 @@
 """Download routes — presigned URLs and download history."""
 
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -15,6 +17,16 @@ from services import download_links
 from utils.errors import BastionError, NotFoundError, api_error, error_response, success_response
 
 router = APIRouter(prefix="/downloads", tags=["downloads"])
+
+
+def _license_expired(lic: License) -> bool:
+    if lic.expires_at is None:
+        return False
+    # DateTime columns store naive UTC; also accept timezone-aware values.
+    expires_at = lic.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    return expires_at <= datetime.now(timezone.utc)
 
 
 @router.get("/presign/{license_id}")
@@ -40,12 +52,14 @@ async def presign_download(
         lic = lic_result.scalar_one_or_none()
         if not lic:
             raise NotFoundError("License", license_id)
+        if _license_expired(lic):
+            raise download_links.DownloadLinkError("LICENSE_INACTIVE", "Licence is not active", 403)
 
         prod_result = await db.execute(
             select(Product).where(Product.app_id == lic.app_id)
         )
         product = prod_result.scalar_one_or_none()
-        if not product:
+        if not product or not product.is_active:
             raise NotFoundError("Product", f"for license {license_id}")
 
         settings = get_settings()
@@ -89,10 +103,10 @@ async def serve_presigned_download(
             uid=uid, exp=exp, nonce=n, sig=sig,
         )
         lic = await db.get(License, license_id)
-        if lic is None or lic.user_id != uid or lic.status != "active":
+        if lic is None or lic.user_id != uid or lic.status != "active" or _license_expired(lic):
             raise download_links.DownloadLinkError("LICENSE_INACTIVE", "Licence is not active", 403)
         product = await db.get(Product, product_id)
-        if product is None or product.app_id != lic.app_id:
+        if product is None or product.app_id != lic.app_id or not product.is_active:
             raise NotFoundError("Product", product_id)
         target = download_links.resolve_download_target(product.download_url, settings)
         # Commit the spent nonce before the client follows the redirect.

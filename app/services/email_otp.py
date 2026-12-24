@@ -63,6 +63,21 @@ async def create_otp(db: AsyncSession, email: str, ip: str | None = None) -> str
     return code
 
 
+async def _record_failed_attempt_committed(row_id) -> None:
+    """Atomically bump one code's attempt counter and commit it out of band
+    (same pattern as account_lockout.record_failed_attempt_committed)."""
+    from sqlalchemy import update as sql_update
+    import database
+
+    async with database.async_session() as side:
+        await side.execute(
+            sql_update(EmailOTPCode)
+            .where(EmailOTPCode.id == row_id)
+            .values(attempts=EmailOTPCode.attempts + 1)
+        )
+        await side.commit()
+
+
 async def verify_otp(db: AsyncSession, email: str, code: str) -> bool:
     """Verify ``code`` against the most-recent unused code for ``email``.
 
@@ -84,8 +99,10 @@ async def verify_otp(db: AsyncSession, email: str, code: str) -> bool:
     if row.attempts >= MAX_ATTEMPTS:
         raise AuthError(_GENERIC_ERROR)
     if not secrets.compare_digest(hash_token(code), row.code_hash):
-        row.attempts += 1
-        await db.flush()
+        # Count the miss on an independent committed session: /execute rolls the
+        # request session back on AuthError, which discarded a request-session
+        # increment and left the code open to unlimited guessing.
+        await _record_failed_attempt_committed(row.id)
         raise AuthError(_GENERIC_ERROR)
     row.used_at = now
     await db.flush()

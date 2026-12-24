@@ -77,6 +77,7 @@
 
         async function loadAudit() {
             const tbody = document.getElementById('audit-table');
+            document.getElementById('audit-pagination').innerHTML = '';
             tbody.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
 
             const command = document.getElementById('filter-command').value.trim();

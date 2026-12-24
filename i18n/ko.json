@@ -1,28 +1,6 @@
-{"translations": {
-  "en": {
-    "welcome": "Welcome to Bastionary",
-    "save": "Save",
-    "cancel": "Cancel",
-    "error_generic": "Generic error",
-    "login": "Login",
-    "logout": "Logout",
-    "settings": "Settings",
-    "search": "Search",
-    "loading": "Loading...",
-    "success": "Success",
-    "retry": "Retry"
-  },
-  "ko": {
-    "welcome": "웰컴을 환영합니다",
-    "save": "저장",
-    "cancel": "취소",
-    "error_generic": "\uac00\uac01\uac11\uac05\uac02\uac01\uac00 \uac05\uac11\uac00\uac05\uac11\uac11",
-    "login": "로그인",
-    "logout": "로그아웃",
-    "settings": "\uc81\uba54\uad00\uac00 \uc774",
-    "search": "\ucd44\ub8d1\uba4a",
-    "loading": "\ucd40\uac58\uac11",
-    "success": "\uac00\uba38\uc7b5\uac11\ucd00\uac11",
-    "retry": "\uc77c\uac11\uba4c\uac11"
-  }
+{
+ "save": "저장",
+ "cancel": "취소",
+ "login": "로그인",
+ "logout": "로그아웃"
 }

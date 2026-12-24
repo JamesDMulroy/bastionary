@@ -14,12 +14,12 @@ Bastionary is a FastAPI backend that gives your product:
 
 ## Download
 
-- Source and releases: <https://git.summitflux.com/summitflux-engineering/bastionary>
+- Source and releases: <https://github.com/JamesDMulroy/bastionary>
 - GitHub mirror: <https://github.com/JamesDMulroy/bastionary>
 - Documentation and project site: <https://bastionary.com>
 
 ```bash
-git clone https://git.summitflux.com/summitflux-engineering/bastionary.git
+git clone https://github.com/JamesDMulroy/bastionary.git
 # or
 git clone https://github.com/JamesDMulroy/bastionary.git
 ```

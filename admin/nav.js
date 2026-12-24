@@ -28,7 +28,7 @@ function initNav() {
             navLinks += `<div class="nav-section">${item.section}</div>`;
         } else {
             const active = currentPage === item.href ? ' active' : '';
-            navLinks += `<a href="${item.href}" class="${active}"><span class="nav-icon">${item.icon}</span>${item.label}</a>`;
+            navLinks += `<a href="${item.href}" class="${active}"${active ? ' aria-current="page"' : ''}><span class="nav-icon">${item.icon}</span>${item.label}</a>`;
         }
     }
 
@@ -43,7 +43,7 @@ function initNav() {
             <h1>Bastionary</h1>
             <div class="version">Admin Dashboard v0.2.0</div>
         </div>
-        <nav class="sidebar-nav">
+        <nav class="sidebar-nav" aria-label="Administration">
             ${navLinks}
         </nav>
         <div class="sidebar-footer">
@@ -71,18 +71,40 @@ function initNav() {
         toggle.innerHTML = '\u2630';
         document.body.prepend(toggle);
     }
-    toggle.addEventListener('click', () => {
-        const sb = document.querySelector('.sidebar');
-        if (sb) sb.classList.toggle('open');
-    });
-
-    // Close sidebar on mobile when clicking a link
-    document.querySelectorAll('.sidebar-nav a').forEach(link => {
-        link.addEventListener('click', () => {
-            const sb = document.querySelector('.sidebar');
-            if (sb && window.innerWidth <= 768) sb.classList.remove('open');
+    if (sidebar) {
+        sidebar.id ||= 'admin-sidebar';
+        toggle.type = 'button';
+        toggle.setAttribute('aria-label', 'Administration navigation');
+        toggle.setAttribute('aria-controls', sidebar.id);
+        const mobile = window.matchMedia('(max-width: 768px)');
+        function update(open) {
+            const expanded = mobile.matches && open;
+            sidebar.classList.toggle('open', expanded);
+            sidebar.inert = mobile.matches && !expanded;
+            toggle.setAttribute('aria-expanded', String(expanded));
+        }
+        update(false);
+        mobile.addEventListener('change', () => {
+            const hadFocus = sidebar.contains(document.activeElement);
+            update(false);
+            if (mobile.matches && hadFocus) toggle.focus();
         });
-    });
+        toggle.addEventListener('click', () => update(!sidebar.classList.contains('open')));
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !mobile.matches || !sidebar.classList.contains('open')) return;
+            if (event.target !== toggle && !sidebar.contains(event.target)) return;
+            event.preventDefault();
+            update(false);
+            toggle.focus();
+        });
+        sidebar.querySelectorAll('.sidebar-nav a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (!mobile.matches) return;
+                if (sidebar.contains(document.activeElement)) toggle.focus();
+                update(false);
+            });
+        });
+    }
 
     // Logout
     const userMenu = document.getElementById('user-menu');

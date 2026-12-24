@@ -70,7 +70,7 @@ def _period_expr(dialect: str, column, granularity: Granularity):
     if granularity == "day":
         return func.strftime("%Y-%m-%d", column).label("period")
     if granularity == "week":
-        return func.strftime("%Y-W%W", column).label("period")
+        return func.date(column, "-6 days", "weekday 1").label("period")
     return func.strftime("%Y-%m", column).label("period")
 
 

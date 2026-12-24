@@ -1,20 +1,13 @@
-# Advanced usage of product_stats module
-from product_stats import ProductStats
+# Product statistics example
 
-# Create a product with custom distribution and 20 samples
-product = ProductStats(
-    distribution="normal",
-    shape=(2, 3),
-    mean=0,
-    std_dev=1,
-    num_samples=20
-)
+The [product statistics service](../../app/services/product_stats.py)
+exposes `get_product_stats(db, slug)`. In an isolated fixture, create an
+inert product and associated activity, then read the result:
 
-# Calculate product statistics
-mean = product.mean()
-std_dev = product.std_dev()
-variance = product.variance()
-skewness = product.skewness()
+```python
+summary = await get_product_stats(fixture_db, "sample-product")
+print(summary["product_slug"], summary["active_licenses"], summary["total_downloads"])
+```
 
-# Print results
-print(f"Mean: {mean}, Standard Deviation: {std_dev}, Variance: {variance}, Skewness: {skewness}")
+The fixture's aggregate estimates are not a payment ledger or proof of
+settlement. Never use production product records for this example.

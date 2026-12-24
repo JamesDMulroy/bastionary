@@ -85,6 +85,7 @@
 
         async function loadTeams() {
             const tbody = document.getElementById('teams-table');
+            document.getElementById('teams-pagination').innerHTML = '';
             tbody.innerHTML = '<tr><td colspan="5"><div class="loading"><div class="spinner"></div></div></td></tr>';
 
             try {

@@ -32,7 +32,7 @@ async def export_users_csv(db: AsyncSession) -> str:
             val = getattr(user, field, "")
             if isinstance(val, datetime):
                 val = val.isoformat()
-            row[field] = val or ""
+            row[field] = val if val is not None else ""
         writer.writerow(row)
 
     return output.getvalue()
@@ -50,7 +50,7 @@ async def export_users_json(db: AsyncSession) -> list[dict]:
             val = getattr(user, field, "")
             if isinstance(val, datetime):
                 val = val.isoformat()
-            row[field] = val or ""
+            row[field] = val if val is not None else ""
         output.append(row)
 
     return output
