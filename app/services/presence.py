@@ -26,7 +26,7 @@ def _now() -> float:
 
 
 def _is_online(entry: dict[str, Any], now: float | None = None) -> bool:
-    if not entry:
+    if not entry or entry.get("status") == "offline":
         return False
     now = now if now is not None else _now()
     return (now - entry.get("last_seen", 0.0)) <= ONLINE_TTL_SECONDS
@@ -46,7 +46,7 @@ def set_presence(
         "last_seen": now,
         "updated_at": now,
         "client": client or entry.get("client"),
-        "typing_in": entry.get("typing_in"),
+        "typing_in": entry.get("typing_in") if _is_online(entry, now) else None,
     })
     _state[user_id] = entry
     return _serialize(user_id, entry, now)
@@ -108,13 +108,14 @@ def list_online() -> list[dict[str, Any]]:
 
 def _serialize(user_id: str, entry: dict[str, Any], now: float) -> dict[str, Any]:
     last_seen = entry.get("last_seen")
+    online = _is_online(entry, now)
     return {
         "user_id": user_id,
-        "status": entry.get("status", "offline"),
-        "online": _is_online(entry, now),
+        "status": entry.get("status", "offline") if online else "offline",
+        "online": online,
         "last_seen": last_seen,
         "last_seen_ago": (now - last_seen) if last_seen else None,
-        "typing_in": entry.get("typing_in"),
+        "typing_in": entry.get("typing_in") if _is_online(entry, now) else None,
         "client": entry.get("client"),
         "updated_at": entry.get("updated_at"),
     }

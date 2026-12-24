@@ -1,14 +1,10 @@
-`# Bastionary
-## Typography
-### Mono fonts
+# Admin typography
 
-### Scale and Ladder
+[admin/styles.css](../../admin/styles.css) sets a 14px base on the
+document and 1.6 line height on the body. The body stack is the platform
+system fonts, followed by Segoe UI, Roboto, Helvetica Neue and sans-serif.
+Check the stylesheet for component-specific sizing.
 
-- **Base size**: 13px
-- **Line height**: 20/20
-- **Mono font size**: 15px
-- **Scale ladder**: 
-    - 1: 13
-    - 2: 14
-    - 3: 15
-    - 4: 16
+[app/src/identity.css](../../app/src/identity.css) separately declares
+Public Sans, Cormorant Garamond and JetBrains Mono tokens. This does not
+establish that Admin or any deployed surface loads those fonts.

@@ -128,7 +128,7 @@ async def list_products(
     total_result = await db.execute(count_query)
     total = total_result.scalar()
 
-    query = query.order_by(Product.created_at.desc())
+    query = query.order_by(Product.created_at.desc(), Product.id.desc())
     query = query.offset((page - 1) * per_page).limit(per_page)
     result = await db.execute(query)
     items = result.scalars().all()

@@ -33,17 +33,15 @@ async def get_session_analytics(db: AsyncSession, days: int = 30) -> dict:
     avg_duration_sec = sum(durations) / len(durations) if durations else 0.0
 
     # Sessions per day
-    day_counts: Counter[str] = Counter()
     hour_counts: Counter[int] = Counter()
     ip_counts: Counter[str] = Counter()
     for created, _, _, ip in rows:
         if created:
-            day_counts[created.strftime("%Y-%m-%d")] += 1
             hour_counts[created.hour] += 1
         if ip:
             ip_counts[ip] += 1
 
-    total_days = max(len(day_counts), 1)
+    total_days = max(days, 1)
     sessions_per_day = len(rows) / total_days
     peak_hour = max(hour_counts, key=hour_counts.get, default=None)
 

@@ -1,54 +1,17 @@
-# TESTING-MATRIX
+# Browser verification matrix
 
-## Overview
+[Support policy](SUPPORT-POLICY.md) defines intended coverage. It is not
+evidence of an actual run. Results below are **unverified** pending a
+receipt with candidate revision, fixture identity, browser version,
+viewport, input mode, steps, and actual observed result.
 
-This is a testing matrix for Bastionary, a [brief introduction](#brief-introduction) to the project and its components.
-
-## Supported Browsers and Versions
-
-The following browsers and versions are supported for testing:
-
-| Browser | Version | Status |
+| Isolated fixture | Observe | Result |
 | --- | --- | --- |
-| Chrome | 77, 80, 88, 90, 91 | :green_check_mark: |
-| Firefox | 69, 72, 78, 89 | :red_circle: |
-| Edge | 16, 18 | :red_circle: |
-| Safari | 13.1, 14 | :red_circle: |
-| Internet Explorer | - | :red_circle: |
+| Dashboard, active count zero and error | Zero is distinct from unavailable | Not run |
+| Applications, populated then empty | Cards/table and empty state agree | Not run |
+| Licenses, global total plus filtered list | Table filter does not change the global total | Not run |
+| Narrow viewport with keyboard | Toggle, Escape and focus restoration work | Not run |
 
-### Note
-
-* `:green_check_mark:` indicates that the browser is supported and tested.
-* `:red_circle:` indicates that the browser is not supported or tested.
-
-## Automated Test Grid
-
-The following automated tests are run on the following browsers and versions:
-
-| Browser | Version | Status |
-| --- | --- | --- |
-| Chrome | 77, 80, 88, 90, 91 | :green_check_mark: |
-| Firefox | 69, 72, 78, 89 | :red_circle: |
-| Edge | 16, 18 | :red_circle: |
-| Safari | 13.1, 14 | :red_circle: |
-
-### Note
-
-* `:green_check_mark:` indicates that the automated tests are run and pass.
-* `:red_circle:` indicates that the automated tests are not run or pass.
-
-## Manual Coverage
-
-The following browsers and versions are manually tested:
-
-| Browser | Version | Status |
-| --- | --- | --- |
-| Chrome | 77, 80, 88, 90, 91 | :green_check_mark: |
-| Firefox | 69, 72, 78, 89 | :green_check_mark: |
-| Edge | 16, 18 | :red_circle: |
-| Safari | 13.1, 14 | :red_circle: |
-
-### Note
-
-* `:green_check_mark:` indicates that the browser is covered by manual tests.
-* `:red_circle:` indicates that the browser is not covered by manual tests.
+Plan one desktop and one narrow viewport per browser in scope. Run
+against synthetic data; capture the outcome, including any blocked runs,
+rather than turning the support policy into a pass list.

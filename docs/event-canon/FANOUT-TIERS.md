@@ -1,4 +1,4 @@
-# Event-Canon: FANOUT-TIERS
+# Event-canon: FANOUT-TIERS
 
 ## Overview
 

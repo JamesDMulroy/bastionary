@@ -1,47 +1,12 @@
 # Localizing Bastionary
 
-## String ID Convention
+Checked-in catalogs live in [i18n/](../i18n). Each JSON file is a flat
+mapping from keys in [en.json](../i18n/en.json) to string values, such
+as `save` and `error_generic`. Preserve key spelling and keep values
+valid UTF-8 JSON. Catalogs can be partial; a missing translation is not
+proof of any particular runtime fallback.
 
-Bastionary follows a specific convention for naming strings for easier translation and localization.
-
-- **Format:** `string_id` (e.g., `app_name`, `menu_item`, `button_label`)
-- **Prefix:** `bsti_` (e.g., `bsti_app_name`, `bsti_menu_item`, `bsti_button_label`)
-- **Language codes:** Language codes follow the ISO 639-1 standard (e.g., `en`, `fr`, `de`)
-
-## Translator Notes
-
-- **Translation Notes:** If you need to add any specific notes or comments for the translators, please use the following format:
-
-    ```markdown
-## Translator Notes
-
-*   Note to translators: [Insert note here]
-
-    For example:
-
-    ```markdown
-## Translator Notes
-
-*   Please use the correct regional dialect when translating menu items that vary across regions (e.g., 'Menu Item' for US and 'Menu item' for UK).
-
-- **Plural Forms:**
-
-    *   In English, the following forms are used for pluralization:
-        ```
-            1.  For most cases, use the singular form (e.g., `app_name` remains as is for both singular and plural forms)
-            2.  For numbers, use the correct plural form based on the language (e.g., `1 item`, `2 items`, `no items`)
-            3.  For other quantities, use the singular form for most cases and specify the quantity in parentheses (e.g., `2 menu items` or `2 days`)
-
-- **Gender-Neutral Rewriting:**
-
-    *   Use gender-neutral language whenever possible, avoiding gender-specific terms or pronouns.
-
-## Example
-
-## Localizing Menu Items
-
-*   `bsti_menu_item_1` (Menu Item)
-*   `bsti_menu_item_2` (Menu Item)
-*   `bsti_menu_item_3` (Menu Item)
-
-Please follow these guidelines to ensure consistent and accurate translation of the application. If you have any questions or need further clarification, please don't hesitate to ask.
+See the existing regional file names [pt-BR](../i18n/pt-BR.json) and
+[zh-CN](../i18n/zh-CN.json). Check a change against the tracked English
+key set. A structural check does not verify language quality, deployment,
+or that an app actually loads a given source catalog.

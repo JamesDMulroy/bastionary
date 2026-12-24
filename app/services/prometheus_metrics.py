@@ -3,43 +3,46 @@ import time
 from starlette.requests import Request
 from typing import Dict, Optional
 
-# Module-level dicts for counters/gauges
-counters: Dict[str, Dict[str, int]] = {}
-gauges: Dict[str, Dict[str, float]] = {}
+# Series are keyed by their complete label set. An empty tuple is unlabeled.
+counters: dict[str, dict[tuple[tuple[str, str], ...], int]] = {}
+gauges: dict[str, dict[tuple[tuple[str, str], ...], float]] = {}
+
 
 def increment(name: str, labels: Optional[Dict[str, str]] = None):
-    labels = labels or {}
-    if name not in counters:
-        counters[name] = {}
-    for label, value in labels.items():
-        if label not in counters[name]:
-            counters[name][label] = 0
-        counters[name][label] += 1
+    series = tuple(sorted((labels or {}).items()))
+    samples = counters.setdefault(name, {})
+    samples[series] = samples.get(series, 0) + 1
+
 
 def observe(name: str, value: float, labels: Optional[Dict[str, str]] = None):
-    labels = labels or {}
-    if name not in gauges:
-        gauges[name] = {}
-    for label, value in labels.items():
-        if label not in gauges[name]:
-            gauges[name][label] = 0
-        gauges[name][label] = value
+    gauges.setdefault(name, {})[tuple(sorted((labels or {}).items()))] = value
+
 
 def set_gauge(name: str, value: float, labels: Optional[Dict[str, str]] = None):
-    labels = labels or {}
-    if name not in gauges:
-        gauges[name] = {}
-    for label, value in labels.items():
-        gauges[name][label] = value
+    gauges.setdefault(name, {})[tuple(sorted((labels or {}).items()))] = value
+
 
 def format_prometheus() -> str:
     lines = []
-    for name, labels in counters.items():
-        for label, value in labels.items():
-            lines.append(f"{name}_counter{{label=\"{label}\"}} {value}")
-    for name, labels in gauges.items():
-        for label, value in labels.items():
-            lines.append(f"{name}_gauge{{label=\"{label}\"}} {value}")
+    for kind, metrics in (("counter", counters), ("gauge", gauges)):
+        for name, samples in metrics.items():
+            for labels, value in samples.items():
+                pairs = []
+                for key, text in labels:
+                    escaped = (
+                        text.replace(chr(92), chr(92) * 2)
+                        .replace(chr(10), chr(92) + "n")
+                        .replace(chr(34), chr(92) + chr(34))
+                    )
+                    pairs.append(f'{key}="{escaped}"')
+                label_set = "{" + ",".join(pairs) + "}" if pairs else ""
+                if value == float("inf"):
+                    value = "+Inf"
+                elif value == float("-inf"):
+                    value = "-Inf"
+                elif value != value:
+                    value = "NaN"
+                lines.append(f"{name}_{kind}{label_set} {value}")
     return "\n".join(lines)
 
 class MetricsMiddleware(BaseHTTPMiddleware):

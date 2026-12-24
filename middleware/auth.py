@@ -195,7 +195,9 @@ async def _enforce_session_binding(payload: dict, db: AsyncSession, request: Req
 async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme), db: AsyncSession = Depends(get_db)) -> User | None:
     if credentials and credentials.scheme == "Bearer":
         payload = decode_token(credentials.credentials)
-        if payload and payload.get('type') == 'access':
+        # First-party tokens never carry `aud`; an aud-bearing token was minted
+        # for an OIDC/M2M client and is only valid at that client's endpoints.
+        if payload and payload.get('type') == 'access' and 'aud' not in payload:
             # If this JWT claims to be an impersonation token, validate the
             # backing ImpersonationToken row BEFORE returning a user. This is
             # what closes the session-revocation hole: ending the session in

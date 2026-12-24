@@ -1,42 +1,15 @@
-**Empty States**
-===============
+# Catalog and release empty states
 
-# No Items
-------------
+These are contributor copy patterns, not a claim that deployed pages
+already use them.
 
-When there are no items in the store, Bastionary will display a blank slate, without any product offerings or features.
+| Condition | Suggested copy and next step |
+| --- | --- |
+| Catalog returned no records | “No products yet.” Show an available way back to the catalog overview. |
+| Filter returned no matches | “No products match these filters.” Offer to clear the filter. |
+| Product has no release | “No release is available for this product.” Do not show a working download affordance. |
+| Data unavailable | “Couldn’t load products.” Offer retry; do not show an empty count. |
 
-**Return to work**
-Return to setting up your store and adding items to Bastionary.
-
-**Illustration:** [Insert illustration of a blank store]
-
-# No Permissions
--------------
-
-When the user does not have any permissions set up, Bastionary will display a warning message, indicating that the user needs to configure permissions before proceeding.
-
-**Return to setup permissions**
-Return to setting up permissions to access your store.
-
-**Illustration:** [Insert illustration of a locked gate]
-
-# No Network
-------------
-
-When the store is not connected to the internet, Bastionary will display a message indicating that it cannot connect to the network.
-
-**Return to network settings**
-Return to setting up your store's network settings.
-
-**Illustration:** [Insert illustration of a disconnected router]
-
-# First-Run
-------------
-
-When this is the first time the user is accessing the store, Bastionary will display a welcome message, with a call to action to get started.
-
-**Start exploring**
-Explore your new store and get started with Bastionary.
-
-**Illustration:** [Insert illustration of a happy user]
+Expose the state as text, keep actions keyboard reachable, and announce
+meaningful result changes without forcing focus. A loading state is
+distinct from these four outcomes.

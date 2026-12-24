@@ -132,8 +132,6 @@
                 const licenses = resp.data?.items ?? [];
                 const total = resp.data?.total ?? 0;
 
-                document.getElementById('stat-total').textContent = total;
-
                 if (licenses.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><h3>No licenses found</h3></div></td></tr>';
                     return;
@@ -184,11 +182,13 @@
         // Load status counts
         async function loadStats() {
             try {
-                const [activeResp, expiredResp, revokedResp] = await Promise.allSettled([
+                const [totalResp, activeResp, expiredResp, revokedResp] = await Promise.allSettled([
+                    api.listLicenses({ page: 1, per_page: 1 }),
                     api.listLicenses({ status: 'active', page: 1, per_page: 1 }),
                     api.listLicenses({ status: 'expired', page: 1, per_page: 1 }),
                     api.listLicenses({ status: 'revoked', page: 1, per_page: 1 }),
                 ]);
+                document.getElementById('stat-total').textContent = totalResp.status === 'fulfilled' ? totalResp.value.data?.total ?? '?' : '?';
                 if (activeResp.status === 'fulfilled') document.getElementById('stat-active').textContent = activeResp.value.data?.total ?? '?';
                 if (expiredResp.status === 'fulfilled') document.getElementById('stat-expired').textContent = expiredResp.value.data?.total ?? '?';
                 if (revokedResp.status === 'fulfilled') document.getElementById('stat-revoked').textContent = revokedResp.value.data?.total ?? '?';

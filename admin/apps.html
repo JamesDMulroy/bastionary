@@ -83,7 +83,12 @@
     <script src="nav.js"></script>
     <script>
         // Auto-generate slug
+        let slugEdited = false;
+        document.getElementById('app-slug').addEventListener('input', () => {
+            slugEdited = true;
+        });
         document.getElementById('app-name').addEventListener('input', (e) => {
+            if (slugEdited) return;
             const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             document.getElementById('app-slug').value = slug;
         });
@@ -173,6 +178,7 @@
         function closeCreateModal() {
             document.getElementById('create-modal').classList.remove('active');
             document.getElementById('create-form').reset();
+            slugEdited = false;
         }
 
         document.getElementById('create-form').addEventListener('submit', async (e) => {

@@ -87,10 +87,12 @@
         let currentPage = 1;
         let searchQuery = '';
         let searchTimeout = null;
+        let latestUsersRequest = 0;
 
         const searchInput = document.getElementById('search-input');
         searchInput.addEventListener('input', () => {
             clearTimeout(searchTimeout);
+            latestUsersRequest++;
             searchTimeout = setTimeout(() => {
                 searchQuery = searchInput.value.trim();
                 currentPage = 1;
@@ -99,19 +101,24 @@
         });
 
         async function loadUsers() {
+            const request = ++latestUsersRequest;
+            const page = currentPage;
+            const query = searchQuery;
             const tbody = document.getElementById('users-table');
             tbody.innerHTML = '<tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr>';
 
             try {
                 let resp;
-                if (searchQuery) {
-                    resp = await api.searchUsers(searchQuery, currentPage);
+                if (query) {
+                    resp = await api.searchUsers(query, page);
                 } else {
-                    resp = await api.listUsers(currentPage, 20);
+                    resp = await api.listUsers(page, 20);
                 }
+                if (request !== latestUsersRequest) return;
 
                 const users = resp.data?.items ?? [];
                 const total = resp.data?.total ?? 0;
+                document.getElementById('users-pagination').innerHTML = '';
 
                 if (users.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><h3>No users found</h3></div></td></tr>';
@@ -147,10 +154,12 @@
 
                 renderPagination(
                     document.getElementById('users-pagination'),
-                    currentPage, total, 20,
+                    page, total, 20,
                     (p) => { currentPage = p; loadUsers(); }
                 );
             } catch (err) {
+                if (request !== latestUsersRequest) return;
+                document.getElementById('users-pagination').innerHTML = '';
                 tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><p class="text-danger">${escapeHtml(err.message)}</p></div></td></tr>`;
             }
         }

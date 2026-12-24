@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.organization import OrgActivityLog, Organization
@@ -49,17 +49,20 @@ async def list_org_activity(
     if not result.scalar_one_or_none():
         raise NotFoundError("Organization", org_id)
 
-    stmt = select(OrgActivityLog).where(OrgActivityLog.org_id == org_id)
+    conditions = [OrgActivityLog.org_id == org_id]
     if event:
-        stmt = stmt.where(OrgActivityLog.event == event)
-    stmt = stmt.order_by(desc(OrgActivityLog.created_at))
-
-    count_result = await db.execute(stmt)
-    all_rows = count_result.scalars().all()
-    total = len(all_rows)
-
+        conditions.append(OrgActivityLog.event == event)
+    count_stmt = select(func.count(OrgActivityLog.id)).where(*conditions)
+    total = (await db.execute(count_stmt)).scalar_one()
     offset = (page - 1) * per_page
-    page_rows = all_rows[offset: offset + per_page]
+    page_stmt = (
+        select(OrgActivityLog)
+        .where(*conditions)
+        .order_by(desc(OrgActivityLog.created_at), desc(OrgActivityLog.id))
+        .offset(offset)
+        .limit(per_page)
+    )
+    page_rows = (await db.execute(page_stmt)).scalars().all()
 
     return {
         "org_id": org_id,

@@ -1,65 +1,12 @@
-# Bastionary Style Guide
-================================
+# Style guide
 
-## General
+Python tooling is configured in [ruff.toml](../ruff.toml) (Python 3.12
+target and a 120-character line limit) and [pytest.ini](../pytest.ini).
+For a prepared contributor environment, use `ruff check app` for lint,
+`ruff format --check <changed-python-paths>` to check formatting without
+rewriting files, and `pytest <focused-test-path>` for the scoped tests.
+Report only the commands and checks actually run.
 
-*   **Language:** Typescript
-
-## Code Style
-
-*   **Naming Conventions:**
-    *   Function names should be camelCasechartInstance
-    *   Variable names should be camelCase
-    *   Class names should be PascalCase
-*   **Indentation:**
-    *   2 spaces for each level of indentation
-    *   Consistent indentation for code blocks
-*   **Trailing Whitespace:**
-    *   No trailing whitespace at end of lines
-
-## Formatter
-
-*   **Editor Config:**
-    *   Prettier config file: `.prettierrc.json`
-
-## Linter
-
-*   **Linter:**
-    *   TSLint for Typescript
-*   Rules:
-    *  _goals
-    *   no-console
-    *   no-unused-vars
-    *   no-unsafe-call
-
-## Naming
-
-*   **Function naming:**
-    *   camelCase for functions
-*   **Variable naming:**
-    *   camelCase for variables
-*   **Class naming:**
-    *   PascalCase for classes
-*   **.report naming:**
-    *   PascalCase for report classes
-
-## File Organization
-
-*   **Directory structure:**
-    *   src/
-        +   components/
-        +   models/
-        +   services/
-        +   utils/
-        +   types/
-        +   main.ts
-*   **File naming:**
-    *   Files should have a descriptive name
-    *   No duplication of file names
-
-## Other
-
-*   **Jest:**
-    *   Jest config file: `jest.config.js`
-
-Note: This is not an exhaustive list and will be updated as the project evolves.
+For the static Admin UI, follow nearby HTML/CSS/JavaScript conventions,
+use semantic elements and retain keyboard behavior. Keep formatting
+changes separate from behavioral ones where practical.
