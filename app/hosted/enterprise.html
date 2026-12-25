@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise SSO — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .input { width: 100%; padding: 12px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white; border: none;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-saml { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .pill-oidc { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .pill-active { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-inactive { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-6xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold">Bastionary</span></a>
+  <div class="flex items-center gap-4 text-sm">
+    <a href="/" class="text-white/70 hover:text-white">Home</a>
+    <a href="/login" class="text-white/70 hover:text-white">Sign in</a>
+    <a href="/developers" class="text-white/70 hover:text-white">Docs</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-12">
+  <header class="mb-10">
+    <h1 class="text-4xl font-bold">Enterprise SSO</h1>
+    <p class="text-white/60 mt-2">Self-serve SAML and OIDC connections. No sales call. No 6-week onboarding.</p>
+  </header>
+
+  <!-- Create form -->
+  <section class="glass rounded-2xl p-8 mb-8">
+    <h2 class="text-xl font-semibold mb-6">Add a new connection</h2>
+    <form id="create-form" onsubmit="createConnection(event)" class="grid md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Organization ID</label>
+        <input id="c-org" class="input" placeholder="org_..." required />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Display name</label>
+        <input id="c-name" class="input" placeholder="Acme Corp Okta" required />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Protocol</label>
+        <select id="c-type" class="input">
+          <option value="saml">SAML 2.0</option>
+          <option value="oidc">OIDC</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Domain (for IdP-initiated routing)</label>
+        <input id="c-domain" class="input" placeholder="acme.com" />
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-xs text-white/60 mb-2">Metadata URL or Discovery URL</label>
+        <input id="c-meta" class="input" placeholder="https://idp.acme.com/metadata.xml" />
+      </div>
+      <div class="md:col-span-2 flex justify-end gap-3 pt-2">
+        <button type="reset" class="btn btn-ghost">Reset</button>
+        <button type="submit" class="btn btn-primary">Create connection</button>
+      </div>
+    </form>
+    <div id="create-msg" class="mt-4"></div>
+  </section>
+
+  <!-- Connections list -->
+  <section class="glass rounded-2xl p-8">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-semibold">Existing connections</h2>
+      <button onclick="loadConnections()" class="btn btn-ghost text-sm">Refresh</button>
+    </div>
+    <div id="conn-list" class="space-y-3">
+      <div class="text-white/40 text-sm">Sign in and load your connections to see them here.</div>
+    </div>
+  </section>
+
+  <!-- Quick actions -->
+  <section class="grid md:grid-cols-3 gap-4 mt-8">
+    <a href="/api/saml/metadata" class="glass rounded-xl p-5 hover:bg-white/5 transition">
+      <div class="text-sm font-semibold">SP Metadata</div>
+      <div class="text-xs text-white/50 mt-1">Download Bastionary's SAML SP metadata XML</div>
+    </a>
+    <a href="/api/oidc/.well-known/openid-configuration" class="glass rounded-xl p-5 hover:bg-white/5 transition">
+      <div class="text-sm font-semibold">OIDC Discovery</div>
+      <div class="text-xs text-white/50 mt-1">.well-known/openid-configuration</div>
+    </a>
+    <a href="/api/scim/v2" class="glass rounded-xl p-5 hover:bg-white/5 transition">
+      <div class="text-sm font-semibold">SCIM 2.0</div>
+      <div class="text-xs text-white/50 mt-1">User + group provisioning endpoint</div>
+    </a>
+  </section>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+
+function token() { return sessionStorage.getItem('bastionary_token'); }
+
+async function execute(command, params) {
+  const t = token();
+  if (!t) throw new Error('not signed in — go to /login');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+async function loadConnections() {
+  const orgId = document.getElementById('c-org').value || prompt('Organization ID to list connections for:');
+  if (!orgId) return;
+  const list = document.getElementById('conn-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await execute('ENTERPRISE.CONNECTION.LIST', { org_id: orgId });
+    const conns = data.connections || data.items || data || [];
+    if (!conns.length) {
+      list.innerHTML = '<div class="text-white/40 text-sm">No connections yet. Create one above.</div>';
+      return;
+    }
+    list.innerHTML = conns.map(c => `
+      <div class="glass rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <div class="font-semibold">${c.name || c.display_name || c.id}</div>
+          <div class="text-xs text-white/50 mt-1">${c.domain || ''} · ${c.id}</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="pill pill-${(c.type || 'saml').toLowerCase()}">${(c.type || 'SAML').toUpperCase()}</span>
+          <span class="pill pill-${c.is_active === false ? 'inactive' : 'active'}">${c.is_active === false ? 'inactive' : 'active'}</span>
+          <button class="btn btn-ghost text-xs" onclick="testConn('${c.id}')">Test</button>
+          <button class="btn btn-ghost text-xs" onclick="deleteConn('${c.id}')">Delete</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+  }
+}
+
+async function createConnection(e) {
+  e.preventDefault();
+  const msg = document.getElementById('create-msg');
+  msg.innerHTML = '<div class="text-white/40 text-sm">Creating…</div>';
+  try {
+    const params = {
+      org_id: document.getElementById('c-org').value,
+      name: document.getElementById('c-name').value,
+      type: document.getElementById('c-type').value,
+      domain: document.getElementById('c-domain').value,
+      metadata_url: document.getElementById('c-meta').value,
+    };
+    await execute('ENTERPRISE.CONNECTION.CREATE', params);
+    msg.innerHTML = '<div class="text-green-300 text-sm">✓ Connection created.</div>';
+    loadConnections();
+  } catch (err) {
+    msg.innerHTML = `<div class="text-red-300 text-sm">✗ ${err.message}</div>`;
+  }
+}
+
+async function testConn(id) {
+  try {
+    const r = await execute('ENTERPRISE.CONNECTION.TEST', { connection_id: id });
+    alert('Test result: ' + JSON.stringify(r));
+  } catch (e) { alert(e.message); }
+}
+
+async function deleteConn(id) {
+  if (!confirm('Delete this connection?')) return;
+  try {
+    await execute('ENTERPRISE.CONNECTION.DELETE', { connection_id: id });
+    loadConnections();
+  } catch (e) { alert(e.message); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DPoP Bindings — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  textarea.input { resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+    color: rgba(255,255,255,0.5); background: none; border: none; transition: all .15s; }
+  .tab.active { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .tab:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-active { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-expired { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">DPoP Token Bindings</h1>
+    <p class="text-white/50 text-sm">Demonstrating Proof of Possession — bind access tokens to client key pairs, preventing token replay attacks.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+    <button class="tab active" onclick="switchTab('list')">List Bindings</button>
+    <button class="tab" onclick="switchTab('register')">Register</button>
+    <button class="tab" onclick="switchTab('thumbprint')">Thumbprint</button>
+    <button class="tab" onclick="switchTab('verify')">Verify Proof</button>
+    <button class="tab" onclick="switchTab('revoke')">Revoke</button>
+  </div>
+
+  <!-- List -->
+  <div id="tab-list">
+    <div class="glass rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold">Registered DPoP Bindings</h2>
+        <button onclick="loadBindings()" class="btn btn-ghost text-sm">Refresh</button>
+      </div>
+      <div id="bindings-list">
+        <div class="text-white/40 text-sm">Click Refresh to load bindings.</div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="grid md:grid-cols-3 gap-4 mt-6">
+      <div class="glass rounded-xl p-5">
+        <div class="font-semibold text-sm mb-2">1. Client generates key pair</div>
+        <div class="text-xs text-white/50">Client generates an ephemeral or durable EC/RSA key pair. Public key is registered as a DPoP binding.</div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <div class="font-semibold text-sm mb-2">2. Proof signed per request</div>
+        <div class="text-xs text-white/50">For each API call, the client signs a DPoP proof JWT containing the HTTP method and URI. Replay attacks are blocked by nonce/timestamp validation.</div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <div class="font-semibold text-sm mb-2">3. Token bound to public key</div>
+        <div class="text-xs text-white/50">Access tokens issued to DPoP clients embed the key thumbprint (jkt claim). Token is useless without the private key.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Register -->
+  <div id="tab-register" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Register DPoP Binding</h2>
+      <p class="text-sm text-white/50 mb-5">Provide the public JWK from your key pair to register a new DPoP binding.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
+          <textarea id="reg-jwk" class="input" rows="6" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'></textarea>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">TTL (hours)</label>
+            <input id="reg-ttl" class="input" type="number" min="1" placeholder="24" value="24" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Agent ID (optional)</label>
+            <input id="reg-agent" class="input" placeholder="agent_..." />
+          </div>
+        </div>
+        <div class="flex justify-end gap-3">
+          <button onclick="generateSampleJwk()" class="btn btn-ghost text-sm">Generate Sample JWK</button>
+          <button onclick="registerBinding()" class="btn btn-primary text-sm">Register Binding</button>
+        </div>
+        <div id="reg-msg" class="text-sm"></div>
+        <pre id="reg-out" class="result-box hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thumbprint -->
+  <div id="tab-thumbprint" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-2">Compute JWK Thumbprint</h2>
+      <p class="text-sm text-white/50 mb-5">Compute the RFC 7638 thumbprint of a public JWK. Used as the <code class="mono bg-white/5 px-1 rounded">jkt</code> claim in bound access tokens.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
+          <textarea id="tp-jwk" class="input" rows="6" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="computeThumbprint()" class="btn btn-primary text-sm">Compute Thumbprint</button>
+        </div>
+        <div id="tp-msg" class="text-sm"></div>
+        <div id="tp-result" class="hidden">
+          <div class="text-xs text-white/50 mb-2">Thumbprint (base64url SHA-256)</div>
+          <div class="glass rounded-xl p-4 mono text-sky-300 text-sm break-all" id="tp-value"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Verify -->
+  <div id="tab-verify" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-2">Verify DPoP Proof</h2>
+      <p class="text-sm text-white/50 mb-5">Validate a DPoP proof JWT against the expected HTTP method, URI, and access token.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">DPoP Proof JWT</label>
+          <textarea id="ver-proof" class="input" rows="3" placeholder="eyJ..."></textarea>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">HTTP Method (htm)</label>
+            <select id="ver-htm" class="input">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Request URI (htu)</label>
+            <input id="ver-htu" class="input" placeholder="https://api.bastionary.io/..." />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Access Token</label>
+          <input id="ver-token" class="input" placeholder="eyJ..." />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Expected JKT (thumbprint, optional)</label>
+          <input id="ver-jkt" class="input" placeholder="leave blank to skip jkt check" />
+        </div>
+        <div class="flex justify-end">
+          <button onclick="verifyProof()" class="btn btn-primary text-sm">Verify Proof</button>
+        </div>
+        <div id="ver-msg" class="text-sm"></div>
+        <pre id="ver-out" class="result-box hidden"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Revoke -->
+  <div id="tab-revoke" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-2">Revoke DPoP Binding</h2>
+      <p class="text-sm text-white/50 mb-5">Revoke a DPoP binding by its ID. All tokens bound to this key will immediately fail proof validation.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Binding ID</label>
+          <input id="rev-id" class="input" placeholder="dpop_..." />
+        </div>
+        <div class="flex justify-end">
+          <button onclick="revokeBinding()" class="btn btn-danger text-sm">Revoke Binding</button>
+        </div>
+        <div id="rev-msg" class="text-sm"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  const tabs = ['list','register','thumbprint','verify','revoke'];
+  const btn = document.querySelectorAll('.tab')[tabs.indexOf(name)];
+  if (btn) btn.classList.add('active');
+}
+
+async function loadBindings() {
+  const list = document.getElementById('bindings-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('DPOP.LIST');
+    const items = data.bindings || data.items || (Array.isArray(data) ? data : []);
+    if (!items.length) {
+      list.innerHTML = '<div class="text-white/40 text-sm">No DPoP bindings registered.</div>';
+      return;
+    }
+    list.innerHTML = items.map(b => {
+      const exp = b.expires_at ? new Date(b.expires_at) : null;
+      const expired = exp && exp < new Date();
+      const status = expired ? 'pill-expired' : 'pill-active';
+      const statusLabel = expired ? 'Expired' : 'Active';
+      return `
+        <div class="glass rounded-xl p-4 flex items-center justify-between gap-4 flex-wrap">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="pill ${status}">${statusLabel}</span>
+              <span class="mono text-white/70">${b.binding_id || b.id || '—'}</span>
+            </div>
+            <div class="text-xs text-white/40">
+              JKT: <span class="mono text-sky-400">${b.jkt || b.thumbprint || '—'}</span>
+              ${b.agent_id ? ' · Agent: ' + b.agent_id : ''}
+              ${exp ? ' · Expires: ' + exp.toLocaleString() : ''}
+            </div>
+          </div>
+          <button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${b.binding_id || b.id}')">Revoke</button>
+        </div>`;
+    }).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+  }
+}
+
+async function quickRevoke(id) {
+  if (!confirm(`Revoke DPoP binding ${id}?`)) return;
+  try {
+    await cmd('DPOP.REVOKE', { binding_id: id });
+    loadBindings();
+  } catch (e) { alert(e.message); }
+}
+
+function generateSampleJwk() {
+  // Sample P-256 public key (demo only — not a real key)
+  const sample = {
+    kty: "EC", crv: "P-256",
+    x: "f83OJ3D2xF1Bg8vub9tLe1gHMzV76e8Tus9uPHvRVEU",
+    y: "x_FEzRu9m36HLN_tue659LNpXW6pCyStikYjKIWI5a0"
+  };
+  document.getElementById('reg-jwk').value = JSON.stringify(sample, null, 2);
+  document.getElementById('tp-jwk').value = JSON.stringify(sample, null, 2);
+}
+
+async function registerBinding() {
+  const jwkStr = document.getElementById('reg-jwk').value.trim();
+  const ttl = parseInt(document.getElementById('reg-ttl').value) || 24;
+  const agent = document.getElementById('reg-agent').value.trim();
+  const msg = document.getElementById('reg-msg');
+  const out = document.getElementById('reg-out');
+  if (!jwkStr) { msg.innerHTML = '<span class="text-red-300">Public JWK required</span>'; return; }
+  let jwk;
+  try { jwk = JSON.parse(jwkStr); } catch { msg.innerHTML = '<span class="text-red-300">Invalid JSON</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Registering…</span>';
+  out.classList.add('hidden');
+  try {
+    const params = { public_jwk: jwk, ttl_hours: ttl };
+    if (agent) params.agent_id = agent;
+    const data = await cmd('DPOP.REGISTER', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Binding registered.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function computeThumbprint() {
+  const jwkStr = document.getElementById('tp-jwk').value.trim();
+  const msg = document.getElementById('tp-msg');
+  const result = document.getElementById('tp-result');
+  if (!jwkStr) { msg.innerHTML = '<span class="text-red-300">Public JWK required</span>'; return; }
+  let jwk;
+  try { jwk = JSON.parse(jwkStr); } catch { msg.innerHTML = '<span class="text-red-300">Invalid JSON</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Computing…</span>';
+  result.classList.add('hidden');
+  try {
+    const data = await cmd('DPOP.THUMBPRINT', { public_jwk: jwk });
+    const tp = data.thumbprint || data.jkt || data;
+    msg.innerHTML = '';
+    document.getElementById('tp-value').textContent = tp;
+    result.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function verifyProof() {
+  const proof = document.getElementById('ver-proof').value.trim();
+  const htm = document.getElementById('ver-htm').value;
+  const htu = document.getElementById('ver-htu').value.trim();
+  const accessToken = document.getElementById('ver-token').value.trim();
+  const jkt = document.getElementById('ver-jkt').value.trim();
+  const msg = document.getElementById('ver-msg');
+  const out = document.getElementById('ver-out');
+  if (!proof || !htu || !accessToken) { msg.innerHTML = '<span class="text-red-300">Proof, URI, and access token required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  out.classList.add('hidden');
+  try {
+    const params = { dpop_proof: proof, htm, htu, access_token: accessToken };
+    if (jkt) params.expected_jkt = jkt;
+    const data = await cmd('DPOP.VERIFY', params);
+    const valid = data.valid !== false;
+    msg.innerHTML = valid
+      ? '<span class="text-green-300">✓ Proof valid</span>'
+      : '<span class="text-red-300">✗ Proof invalid</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function revokeBinding() {
+  const id = document.getElementById('rev-id').value.trim();
+  const msg = document.getElementById('rev-msg');
+  if (!id) { msg.innerHTML = '<span class="text-red-300">Binding ID required</span>'; return; }
+  if (!confirm(`Revoke DPoP binding ${id}? Tokens bound to this key will fail.`)) return;
+  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  try {
+    await cmd('DPOP.REVOKE', { binding_id: id });
+    msg.innerHTML = '<span class="text-green-300">✓ Binding revoked.</span>';
+    document.getElementById('rev-id').value = '';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// Auto-load bindings on tab switch
+document.addEventListener('DOMContentLoaded', loadBindings);
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

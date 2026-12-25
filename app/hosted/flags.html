@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Feature Flags — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(0.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%,black,transparent); }
+  .glass { background:rgba(20,20,30,0.55); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 0 rgba(255,255,255,0.06) inset,0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background:linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .btn-primary { padding:10px 18px; border-radius:10px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#e8702a,#f4a56a); color:white;
+    box-shadow:0 10px 30px -10px rgba(232,112,42,0.5); transition:all .2s;
+    display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+  .btn-ghost { padding:10px 16px; border-radius:10px; font-weight:500; font-size:14px;
+    background:rgba(255,255,255,0.04); color:#fafafa; border:1px solid rgba(255,255,255,0.08);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); }
+  .btn-danger { padding:6px 12px; border-radius:8px; font-weight:600; font-size:12px;
+    background:rgba(239,68,68,0.12); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); cursor:pointer; transition:all .2s; }
+  .btn-danger:hover { background:rgba(239,68,68,0.2); }
+  .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+  .logo-mark { width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:white;
+    box-shadow:0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding:22px; border-radius:16px; }
+  .h-xl { font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .h-lg { font-size:20px; font-weight:700; }
+  .h-md { font-size:14px; font-weight:600; }
+  .muted { color:rgba(255,255,255,0.55); }
+  .stat { padding:16px 20px; border-radius:13px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size:30px; font-weight:800; line-height:1; background:linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .stat .l { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.55); margin-top:6px; font-weight:600; }
+  .pill { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+  .pill-green  { background:rgba(34,197,94,0.12);  color:#86efac; border:1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background:rgba(239,68,68,0.12);  color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background:rgba(251,191,36,0.10); color:#fcd34d; border:1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background:rgba(232,112,42,0.08); color:#ddd6fe; border:1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(244,165,106,0.15); }
+  .pill-gray   { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.1); }
+  .flag-row { padding:16px 18px; border-radius:12px; background:rgba(255,255,255,0.02);
+    border:1px solid rgba(255,255,255,0.07); margin-bottom:8px; transition:all .15s; }
+  .flag-row:hover { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.12); }
+  .toggle { position:relative; width:40px; height:22px; flex-shrink:0; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-track { position:absolute; inset:0; background:rgba(255,255,255,0.15); border-radius:999px;
+    cursor:pointer; transition:background .2s; }
+  .toggle input:checked + .toggle-track { background:linear-gradient(135deg,#e8702a,#f4a56a); }
+  .toggle-thumb { position:absolute; height:16px; width:16px; left:3px; bottom:3px;
+    background:white; border-radius:50%; transition:transform .2s; }
+  .toggle input:checked ~ .toggle-thumb { transform:translateX(18px); }
+  .rollout-bar { height:4px; border-radius:999px; background:rgba(255,255,255,0.08); overflow:hidden; }
+  .rollout-fill { height:100%; border-radius:999px; background:linear-gradient(90deg,#e8702a,#f4a56a); transition:width .4s; }
+  .tier-chip { padding:4px 10px; border-radius:999px; font-size:11px; font-weight:600;
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+    color:rgba(255,255,255,0.75); cursor:pointer; transition:all .15s; user-select:none; }
+  .tier-chip.on { background:linear-gradient(135deg,rgba(232,112,42,0.25),rgba(244,165,106,0.15));
+    border-color:rgba(232,112,42,0.5); color:white; }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; margin-top:12px; }
+  .alert-ok   { background:rgba(34,197,94,0.10);  color:#bbf7d0; border:1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background:rgba(239,68,68,0.10);  color:#fecaca; border:1px solid rgba(239,68,68,0.25); }
+  .alert-info { background:rgba(56,189,248,0.10); color:#bae6fd; border:1px solid rgba(244,165,106,0.12); }
+  .field label { display:block; font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .field input,.field select,.field textarea { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:10px 14px; color:#fafafa; font-size:14px; outline:none; transition:border-color .15s; }
+  .field input:focus,.field select:focus,.field textarea:focus { border-color:rgba(232,112,42,0.4); }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+    z-index:50; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-bg.open { display:flex; }
+  .modal { max-width:520px; width:100%; }
+  .modal-wide { max-width:640px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Feature Flags</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-5 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="text-white font-semibold">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">Feature Flags</h1>
+  <p class="muted max-w-2xl">Ship features confidently. Gate by boolean, progressive rollout percentage, or product tier — all without a deploy.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="stat-total">0</div><div class="l">Total flags</div></div>
+  <div class="stat"><div class="v" id="stat-on">0</div><div class="l">Enabled</div></div>
+  <div class="stat"><div class="v" id="stat-rollout">0</div><div class="l">Rollout type</div></div>
+  <div class="stat"><div class="v" id="stat-tier">0</div><div class="l">Tier-gated</div></div>
+</div>
+
+<div class="grid md:grid-cols-3 gap-6">
+  <!-- Flags list -->
+  <div class="md:col-span-2">
+    <div class="glass card">
+      <div class="flex items-center justify-between mb-4">
+        <div class="h-lg">All flags</div>
+        <button class="btn-primary" id="btn-new">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          New flag
+        </button>
+      </div>
+      <div id="empty" class="hide text-center py-10 muted">
+        <div class="text-5xl mb-2">🚩</div>
+        <div class="h-md mb-1 text-white">No feature flags</div>
+        <div class="text-sm">Create your first flag to start gating features.</div>
+      </div>
+      <div id="flags-list"></div>
+    </div>
+  </div>
+
+  <!-- Test panel -->
+  <div class="md:col-span-1 flex flex-col gap-6">
+    <div class="glass card">
+      <div class="h-md mb-4">Test flag evaluation</div>
+      <div class="field mb-3">
+        <label>Flag code</label>
+        <select id="test-code"><option value="">Select a flag…</option></select>
+      </div>
+      <div class="field mb-3">
+        <label>User ID (optional)</label>
+        <input id="test-uid" placeholder="user UUID" />
+      </div>
+      <div class="field mb-4">
+        <label>User tier (optional)</label>
+        <input id="test-tier" placeholder="e.g. pro, enterprise" />
+      </div>
+      <button class="btn-primary w-full" id="btn-test">Evaluate</button>
+      <div id="test-result" class="hide mt-3"></div>
+    </div>
+
+    <div class="glass card">
+      <div class="h-md mb-3">Per-user override</div>
+      <div class="field mb-3">
+        <label>Flag code</label>
+        <select id="ov-code"><option value="">Select a flag…</option></select>
+      </div>
+      <div class="field mb-3">
+        <label>User ID</label>
+        <input id="ov-uid" placeholder="user UUID" />
+      </div>
+      <div class="field mb-4">
+        <label>Force value</label>
+        <select id="ov-val">
+          <option value="true">Enabled (force on)</option>
+          <option value="false">Disabled (force off)</option>
+        </select>
+      </div>
+      <button class="btn-primary w-full" id="btn-override">Set override</button>
+      <div id="ov-result" class="hide mt-3"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Create/Edit modal -->
+<div class="modal-bg" id="m-flag" data-close-modal>
+  <div class="modal glass card" onclick="event.stopPropagation()">
+    <div class="h-lg mb-1" id="m-flag-title">New feature flag</div>
+    <div class="muted text-sm mb-5" id="m-flag-sub">Configure how this flag gates access.</div>
+
+    <div class="field mb-4">
+      <label>Code <span class="muted normal-case font-normal">(slug, unchangeable after create)</span></label>
+      <input id="f-code" placeholder="e.g. new_signup_flow" class="mono" />
+    </div>
+    <div class="field mb-4">
+      <label>Name</label>
+      <input id="f-name" placeholder="New Signup Flow" />
+    </div>
+    <div class="field mb-4">
+      <label>Description</label>
+      <input id="f-desc" placeholder="Brief description of this flag" />
+    </div>
+    <div class="field mb-4">
+      <label>Type</label>
+      <select id="f-type">
+        <option value="boolean">Boolean — on/off for everyone</option>
+        <option value="rollout">Rollout — % of users</option>
+        <option value="tier">Tier-gated — product tiers</option>
+      </select>
+    </div>
+    <div id="f-rollout-wrap" class="field mb-4 hide">
+      <label>Rollout percentage</label>
+      <input id="f-rollout" type="number" min="0" max="100" value="10" placeholder="0–100" />
+    </div>
+    <div id="f-tier-wrap" class="mb-4 hide">
+      <label class="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Allowed tiers</label>
+      <div class="flex flex-wrap gap-2" id="tier-chips"></div>
+    </div>
+
+    <div id="flag-err"></div>
+
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn-primary" id="btn-save">Create flag</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const KNOWN_TIERS = ['free','starter','pro','enterprise','custom'];
+const STATE = { flags: [], editCode: null, tiers: new Set() };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function typePill(t) {
+  if (t === 'boolean') return '<span class="pill pill-blue">boolean</span>';
+  if (t === 'rollout') return '<span class="pill pill-amber">rollout</span>';
+  if (t === 'tier')    return '<span class="pill pill-purple">tier</span>';
+  return `<span class="pill pill-gray">${esc(t)}</span>`;
+}
+
+function renderFlags() {
+  const flags = STATE.flags;
+  $('stat-total').textContent = flags.length;
+  $('stat-on').textContent = flags.filter(f => f.enabled).length;
+  $('stat-rollout').textContent = flags.filter(f => f.flag_type === 'rollout').length;
+  $('stat-tier').textContent = flags.filter(f => f.flag_type === 'tier').length;
+
+  // Populate selects
+  const opts = flags.map(f => `<option value="${esc(f.code)}">${esc(f.name || f.code)}</option>`).join('');
+  $('test-code').innerHTML = '<option value="">Select a flag…</option>' + opts;
+  $('ov-code').innerHTML = '<option value="">Select a flag…</option>' + opts;
+
+  if (flags.length === 0) {
+    $('empty').classList.remove('hide');
+    $('flags-list').innerHTML = '';
+    return;
+  }
+  $('empty').classList.add('hide');
+
+  $('flags-list').innerHTML = flags.map(f => {
+    const tierList = (f.tiers || []).map(t => `<span class="tier-chip on" style="cursor:default">${esc(t)}</span>`).join('');
+    const rolloutBar = f.flag_type === 'rollout' ? `
+      <div class="mt-2">
+        <div class="flex justify-between text-xs muted mb-1"><span>Rollout</span><span>${f.rollout_percentage ?? 0}%</span></div>
+        <div class="rollout-bar"><div class="rollout-fill" style="width:${f.rollout_percentage ?? 0}%"></div></div>
+      </div>` : '';
+    return `
+      <div class="flag-row">
+        <div class="flex items-start gap-3">
+          <label class="toggle mt-0.5">
+            <input type="checkbox" ${f.enabled ? 'checked' : ''} data-toggle="${esc(f.code)}" />
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm">${esc(f.name || f.code)}</span>
+              ${typePill(f.flag_type)}
+              ${!f.enabled ? '<span class="pill pill-gray">off</span>' : ''}
+            </div>
+            <div class="mono text-xs muted mt-0.5">${esc(f.code)}</div>
+            ${f.description ? `<div class="text-xs muted mt-1">${esc(f.description)}</div>` : ''}
+            ${tierList ? `<div class="flex flex-wrap gap-1 mt-2">${tierList}</div>` : ''}
+            ${rolloutBar}
+          </div>
+          <div class="flex gap-2 flex-shrink-0">
+            <button class="btn-ghost btn-sm" data-edit="${esc(f.code)}">Edit</button>
+            <button class="btn-danger" data-del="${esc(f.code)}" data-name="${esc(f.name||f.code)}">Delete</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Wire toggles
+  document.querySelectorAll('[data-toggle]').forEach(el => {
+    el.onchange = async () => {
+      const code = el.dataset.toggle;
+      try {
+        await exec('FLAGS.UPDATE', { code, enabled: el.checked });
+        await loadFlags();
+      } catch (e) {
+        el.checked = !el.checked;
+        alert('Toggle failed: ' + e.message);
+      }
+    };
+  });
+
+  // Wire edit
+  document.querySelectorAll('[data-edit]').forEach(el => {
+    el.onclick = () => {
+      const flag = STATE.flags.find(f => f.code === el.dataset.edit);
+      if (!flag) return;
+      openEdit(flag);
+    };
+  });
+
+  // Wire delete
+  document.querySelectorAll('[data-del]').forEach(el => {
+    el.onclick = async () => {
+      if (!confirm('Delete flag "' + el.dataset.name + '"?')) return;
+      try {
+        await exec('FLAGS.DELETE', { code: el.dataset.del });
+        await loadFlags();
+      } catch (e) { alert('Delete failed: ' + e.message); }
+    };
+  });
+}
+
+async function loadFlags() {
+  try {
+    const d = await exec('FLAGS.LIST', {});
+    STATE.flags = d.flags || d.items || [];
+    renderFlags();
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+function renderTierChips() {
+  $('tier-chips').innerHTML = KNOWN_TIERS.map(t => {
+    const on = STATE.tiers.has(t);
+    return `<div class="tier-chip${on?' on':''}" data-tier="${t}">${t}</div>`;
+  }).join('');
+  document.querySelectorAll('#tier-chips .tier-chip').forEach(el => {
+    el.onclick = () => {
+      const t = el.dataset.tier;
+      STATE.tiers.has(t) ? STATE.tiers.delete(t) : STATE.tiers.add(t);
+      renderTierChips();
+    };
+  });
+}
+
+function syncTypeFields() {
+  const t = $('f-type').value;
+  $('f-rollout-wrap').classList.toggle('hide', t !== 'rollout');
+  $('f-tier-wrap').classList.toggle('hide', t !== 'tier');
+}
+
+function openCreate() {
+  STATE.editCode = null;
+  $('m-flag-title').textContent = 'New feature flag';
+  $('m-flag-sub').textContent = 'Configure how this flag gates access.';
+  $('btn-save').textContent = 'Create flag';
+  $('f-code').value = ''; $('f-code').disabled = false;
+  $('f-name').value = ''; $('f-desc').value = '';
+  $('f-type').value = 'boolean'; $('f-rollout').value = '10';
+  STATE.tiers = new Set();
+  syncTypeFields(); renderTierChips();
+  $('flag-err').innerHTML = '';
+  $('m-flag').classList.add('open');
+  setTimeout(() => $('f-code').focus(), 50);
+}
+
+function openEdit(flag) {
+  STATE.editCode = flag.code;
+  $('m-flag-title').textContent = 'Edit flag';
+  $('m-flag-sub').textContent = 'Update rollout settings. Code cannot be changed.';
+  $('btn-save').textContent = 'Save changes';
+  $('f-code').value = flag.code; $('f-code').disabled = true;
+  $('f-name').value = flag.name || '';
+  $('f-desc').value = flag.description || '';
+  $('f-type').value = flag.flag_type || 'boolean';
+  $('f-rollout').value = flag.rollout_percentage ?? 10;
+  STATE.tiers = new Set(flag.tiers || []);
+  syncTypeFields(); renderTierChips();
+  $('flag-err').innerHTML = '';
+  $('m-flag').classList.add('open');
+}
+
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+function wireUI() {
+  $('btn-new').onclick = openCreate;
+  $('f-type').onchange = syncTypeFields;
+
+  $('btn-save').onclick = async () => {
+    const isEdit = !!STATE.editCode;
+    const params = {
+      code: isEdit ? STATE.editCode : $('f-code').value.trim(),
+      name: $('f-name').value.trim(),
+      description: $('f-desc').value.trim(),
+      flag_type: $('f-type').value,
+    };
+    if (!params.code) { $('flag-err').innerHTML = '<div class="alert alert-err">Code is required</div>'; return; }
+    if (!params.name) { $('flag-err').innerHTML = '<div class="alert alert-err">Name is required</div>'; return; }
+    if (params.flag_type === 'rollout') params.rollout_percentage = parseInt($('f-rollout').value, 10) || 0;
+    if (params.flag_type === 'tier') params.tiers = Array.from(STATE.tiers);
+
+    $('btn-save').disabled = true;
+    try {
+      await exec(isEdit ? 'FLAGS.UPDATE' : 'FLAGS.CREATE', params);
+      closeModals();
+      await loadFlags();
+    } catch (e) {
+      $('flag-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+    } finally {
+      $('btn-save').disabled = false;
+    }
+  };
+
+  $('btn-test').onclick = async () => {
+    const code = $('test-code').value;
+    if (!code) { alert('Select a flag first'); return; }
+    const params = { flag_code: code };
+    const uid = $('test-uid').value.trim();
+    const tier = $('test-tier').value.trim();
+    if (uid) params.user_id = uid;
+    if (tier) params.user_tier = tier;
+    try {
+      const d = await exec('FLAGS.EVALUATE', params);
+      const box = $('test-result');
+      box.classList.remove('hide');
+      box.innerHTML = d.enabled
+        ? '<div class="alert alert-ok">✓ Flag is <strong>enabled</strong> for this context</div>'
+        : '<div class="alert alert-err">✗ Flag is <strong>disabled</strong> for this context</div>';
+    } catch (e) {
+      $('test-result').classList.remove('hide');
+      $('test-result').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+    }
+  };
+
+  $('btn-override').onclick = async () => {
+    const code = $('ov-code').value;
+    const uid = $('ov-uid').value.trim();
+    if (!code || !uid) { alert('Select a flag and enter a user ID'); return; }
+    const enabled = $('ov-val').value === 'true';
+    try {
+      await exec('FLAGS.OVERRIDE', { flag_code: code, user_id: uid, enabled });
+      $('ov-result').classList.remove('hide');
+      $('ov-result').innerHTML = `<div class="alert alert-ok">Override set — user ${esc(uid.slice(0,8))}… will ${enabled ? 'see' : 'not see'} <strong>${esc(code)}</strong></div>`;
+    } catch (e) {
+      $('ov-result').classList.remove('hide');
+      $('ov-result').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+    }
+  };
+
+  document.querySelectorAll('[data-close-modal]').forEach(el => {
+    el.onclick = (ev) => { if (ev.target === el) closeModals(); };
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+}
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to manage feature flags.</div>`;
+    return;
+  }
+  wireUI();
+  await loadFlags();
+}
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GDPR Compliance — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(239,68,68,0.10), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(-2%, 1%) scale(1.04); } 100% { transform: translate(2%, -1%) scale(0.98); } }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity:.6;cursor:not-allowed;transform:none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: rgba(239,68,68,0.10); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-danger:hover { background: rgba(239,68,68,0.18); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .notice { padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .notice-amber { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); color: #fcd34d; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-red { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .pill-blue { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
+  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 400px; color: #f4a56a; }
+  .action-card { border-radius: 16px; padding: 24px; border: 1px solid; }
+  .ac-export { background: rgba(56,189,248,0.04); border-color: rgba(56,189,248,0.15); }
+  .ac-anonymize { background: rgba(251,191,36,0.04); border-color: rgba(251,191,36,0.15); }
+  .ac-purge { background: rgba(239,68,68,0.04); border-color: rgba(239,68,68,0.15); }
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 20px 0; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <h1 class="h-xl gradient-text mb-2">GDPR Compliance</h1>
+    <p class="muted" style="font-size:15px">Data portability, erasure, and retention management per GDPR Articles 17, 20 & 25</p>
+  </div>
+
+  <!-- USER ID LOOKUP BAR -->
+  <div class="glass card mb-8">
+    <div class="flex items-end gap-4 flex-wrap">
+      <div style="flex:1;min-width:240px">
+        <label class="fld">User ID</label>
+        <input id="gdpr-uid" class="inp" placeholder="user_xxx or UUID" />
+      </div>
+      <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);padding-bottom:2px">All three operations below apply to this user ID</div>
+    </div>
+  </div>
+
+  <div class="grid gap-6">
+
+    <!-- EXPORT -->
+    <div class="action-card ac-export">
+      <div class="flex items-start gap-4">
+        <div style="width:44px;height:44px;border-radius:12px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4a56a" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="h-md">Data Export</span>
+            <span class="pill pill-blue">Article 20</span>
+          </div>
+          <p class="muted" style="font-size:13px;margin-bottom:16px">Export all personal data held for a user in a portable, machine-readable format (JSON). Satisfies the right to data portability.</p>
+          <button class="btn-primary" onclick="exportData()" id="export-btn">Export User Data</button>
+          <div id="export-result" class="mt-4"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANONYMIZE -->
+    <div class="action-card ac-anonymize">
+      <div class="flex items-start gap-4">
+        <div style="width:44px;height:44px;border-radius:12px;background:rgba(251,191,36,0.10);border:1px solid rgba(251,191,36,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="h-md">Anonymize PII</span>
+            <span class="pill pill-amber">Article 17</span>
+          </div>
+          <p class="muted" style="font-size:13px;margin-bottom:8px">Replace identifying fields (name, email, phone, address) with pseudonymous tokens. The account record is retained but PII is scrubbed. Use when you need to keep activity history.</p>
+          <div class="notice notice-amber mb-4" style="font-size:12px">This action cannot be undone. The user's PII will be permanently overwritten with anonymized values.</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:14px">
+            <input type="checkbox" id="anon-confirm" style="accent-color:#fbbf24" />
+            I confirm this user has requested erasure and I want to anonymize their PII
+          </label>
+          <button class="btn-danger" style="background:rgba(251,191,36,0.10);color:#fcd34d;border-color:rgba(251,191,36,0.3)" onclick="anonymizeUser()">Anonymize User</button>
+          <div id="anon-result" class="mt-4"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PURGE -->
+    <div class="action-card ac-purge">
+      <div class="flex items-start gap-4">
+        <div style="width:44px;height:44px;border-radius:12px;background:rgba(239,68,68,0.10);border:1px solid rgba(239,68,68,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </div>
+        <div style="flex:1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="h-md">Purge Expired Data</span>
+            <span class="pill pill-red">Retention Policy</span>
+          </div>
+          <p class="muted" style="font-size:13px;margin-bottom:8px">Hard-delete records that have exceeded their configured retention window. Applies to audit logs, session tokens, and ephemeral PII. Does not require a specific User ID — scans the entire dataset.</p>
+          <div class="notice notice-red mb-4" style="font-size:12px">⚠ Purged data cannot be recovered. This affects all expired records platform-wide, not just one user.</div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:14px">
+            <input type="checkbox" id="purge-confirm" style="accent-color:#ef4444" />
+            I confirm I want to purge all expired data
+          </label>
+          <button class="btn-danger" onclick="purgeData()">Run Retention Purge</button>
+          <div id="purge-result" class="mt-4"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- INFO BLOCK -->
+  <div class="glass card mt-8">
+    <div class="h-md mb-3">GDPR Quick Reference</div>
+    <div class="grid md:grid-cols-3 gap-4" style="font-size:12px;color:rgba(255,255,255,0.6)">
+      <div>
+        <div style="font-weight:700;color:#7dd3fc;margin-bottom:4px">Art. 17 — Right to Erasure</div>
+        <p>Users can request deletion of their personal data. Use <strong>Anonymize</strong> to pseudonymize while retaining audit history, or contact your DPO for full deletion.</p>
+      </div>
+      <div>
+        <div style="font-weight:700;color:#fcd34d;margin-bottom:4px">Art. 20 — Portability</div>
+        <p>Users have the right to receive their data in a structured, machine-readable format and to transmit it to another controller.</p>
+      </div>
+      <div>
+        <div style="font-weight:700;color:#fca5a5;margin-bottom:4px">Art. 25 — Data Minimization</div>
+        <p>Only collect what's necessary. Run retention purges regularly to remove data no longer needed for the original purpose.</p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function getUid(required = true) {
+  const uid = document.getElementById('gdpr-uid').value.trim();
+  if (required && !uid) { alert('Enter a User ID first.'); return null; }
+  return uid;
+}
+
+async function exportData() {
+  const user_id = getUid();
+  if (!user_id) return;
+  const btn = document.getElementById('export-btn');
+  btn.disabled = true; btn.textContent = 'Exporting…';
+  const r = await cmd('GDPR.EXPORT', { user_id });
+  btn.disabled = false; btn.textContent = 'Export User Data';
+  const el = document.getElementById('export-result');
+  if (r.ok) {
+    const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `gdpr-export-${user_id}.json`; a.click();
+    el.innerHTML = '<div class="notice notice-green">Data exported and downloaded.</div>';
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Export failed'}</div>`;
+  }
+}
+
+async function anonymizeUser() {
+  const user_id = getUid();
+  if (!user_id) return;
+  if (!document.getElementById('anon-confirm').checked) {
+    alert('Please check the confirmation checkbox.'); return;
+  }
+  const r = await cmd('GDPR.ANONYMIZE', { user_id });
+  const el = document.getElementById('anon-result');
+  el.innerHTML = r.ok
+    ? `<div class="notice notice-green">User ${user_id} anonymized. PII has been pseudonymized.</div>`
+    : `<div class="notice notice-red">${r.error || 'Anonymization failed'}</div>`;
+  if (r.ok) document.getElementById('anon-confirm').checked = false;
+}
+
+async function purgeData() {
+  if (!document.getElementById('purge-confirm').checked) {
+    alert('Please check the confirmation checkbox.'); return;
+  }
+  const r = await cmd('GDPR.PURGE');
+  const el = document.getElementById('purge-result');
+  el.innerHTML = r.ok
+    ? `<div class="notice notice-green">Purge complete. ${r.data?.deleted_count ?? ''} records removed.</div>`
+    : `<div class="notice notice-red">${r.error || 'Purge failed'}</div>`;
+  if (r.ok) document.getElementById('purge-confirm').checked = false;
+}
+</script>
+</body>
+</html>

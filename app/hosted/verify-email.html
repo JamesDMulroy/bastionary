@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="referrer" content="no-referrer" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Verify Email — Bastionary</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07070c;color:#fff;font-family:Inter,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.card{background:#10101a;border:1px solid rgba(168,85,247,.32);border-radius:18px;max-width:480px;width:100%;overflow:hidden}
+.header{padding:28px 32px 16px;background:linear-gradient(135deg,rgba(168,85,247,.18),rgba(56,189,248,.08))}
+.label{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#c4b5fd;margin-bottom:10px}
+h1{font-size:26px;line-height:1.2;color:#fff}
+.body{padding:28px 32px}
+p{font-size:15px;line-height:1.75;color:rgba(255,255,255,.82)}
+.icon{font-size:48px;margin-bottom:16px}
+.btn{display:inline-block;margin-top:20px;padding:14px 22px;background:#a855f7;border-radius:12px;font-size:14px;font-weight:700;color:#fff;text-decoration:none}
+.spinner{width:40px;height:40px;border:3px solid rgba(168,85,247,.3);border-top-color:#a855f7;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class=card>
+  <div class=header>
+    <div class=label>Email verification</div>
+    <h1 id=title>Verifying your email…</h1>
+  </div>
+  <div class=body id=body>
+    <div class=spinner id=spinner></div>
+    <p>Please wait while we confirm your email address.</p>
+  </div>
+</div>
+<script>
+(async () => {
+  // The link carries the token in the fragment (#token=...): browsers never send the
+  // fragment to the server, so it stays out of access logs and Referer headers.
+  // ?token= is still read for older links. Either way, strip it from the address bar.
+  const token = new URLSearchParams(location.hash.slice(1)).get('token')
+    || new URLSearchParams(location.search).get('token');
+  if (token) history.replaceState(null, '', location.pathname);
+  const title = document.getElementById('title');
+  const body = document.getElementById('body');
+
+  // Built with DOM nodes + textContent so a server message can never inject markup.
+  const show = (icon, heading, text, cta, href) => {
+    title.textContent = heading;
+    const iconEl = document.createElement('div');
+    iconEl.className = 'icon';
+    iconEl.textContent = icon;
+    const p = document.createElement('p');
+    p.textContent = text;
+    body.replaceChildren(iconEl, p);
+    if (cta) {
+      const a = document.createElement('a');
+      a.className = 'btn';
+      a.href = href;
+      a.textContent = cta;
+      body.appendChild(a);
+    }
+  };
+
+  if (!token) {
+    return show('⚠️', 'Invalid link', 'This verification link is missing a token. Please check your email and try again.', null, null);
+  }
+
+  try {
+    const res = await fetch('/api/auth/verify-email', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({token})
+    });
+    const data = await res.json();
+    if (data.ok) {
+      show('✅', 'Email verified!', 'Your account is now active. You can sign in.', 'Sign in →', '/login');
+    } else {
+      const msg = (data.error && data.error.message) ? data.error.message : 'Verification failed.';
+      show('❌', 'Verification failed', msg + ' The link may have expired — try registering again.', 'Back to login', '/login');
+    }
+  } catch (e) {
+    show('❌', 'Something went wrong', 'Could not reach the server. Please try again shortly.', 'Back to login', '/login');
+  }
+})();
+</script>
+</body>
+</html>

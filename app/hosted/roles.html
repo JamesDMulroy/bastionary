@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roles &amp; Permissions — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(0.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%,black,transparent); }
+  .glass { background:rgba(20,20,30,0.55); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 0 rgba(255,255,255,0.06) inset,0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background:linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .btn-primary { padding:10px 18px; border-radius:10px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#e8702a,#f4a56a); color:white;
+    box-shadow:0 10px 30px -10px rgba(232,112,42,0.5); transition:all .2s;
+    display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+  .btn-ghost { padding:10px 16px; border-radius:10px; font-weight:500; font-size:14px;
+    background:rgba(255,255,255,0.04); color:#fafafa; border:1px solid rgba(255,255,255,0.08);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); }
+  .btn-danger { padding:6px 12px; border-radius:8px; font-weight:600; font-size:12px;
+    background:rgba(239,68,68,0.12); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); cursor:pointer; transition:all .2s; }
+  .btn-danger:hover { background:rgba(239,68,68,0.2); }
+  .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+  .logo-mark { width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:white;
+    box-shadow:0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding:22px; border-radius:16px; }
+  .h-xl { font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .h-lg { font-size:20px; font-weight:700; }
+  .h-md { font-size:14px; font-weight:600; }
+  .muted { color:rgba(255,255,255,0.55); }
+  .stat { padding:16px 20px; border-radius:13px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size:30px; font-weight:800; line-height:1; background:linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .stat .l { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.55); margin-top:6px; font-weight:600; }
+  .pill { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+  .pill-purple { background:rgba(232,112,42,0.08); color:#ddd6fe; border:1px solid rgba(232,112,42,0.25); }
+  .pill-gray   { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.1); }
+  .pill-blue   { background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(244,165,106,0.15); }
+  .role-row { padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);
+    margin-bottom:6px; cursor:pointer; transition:all .15s; }
+  .role-row:hover { background:rgba(255,255,255,0.05); }
+  .role-row.selected { background:rgba(232,112,42,0.08); border-color:rgba(232,112,42,0.3); }
+  .perm-chip { padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600;
+    background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.2); color:#7dd3fc; font-family:'JetBrains Mono',monospace; }
+  .sel-chip { padding:4px 10px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; user-select:none; transition:all .15s;
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); color:rgba(255,255,255,0.75); }
+  .sel-chip.on { background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.5); color:#7dd3fc; }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; margin-top:12px; }
+  .alert-ok   { background:rgba(34,197,94,0.10);  color:#bbf7d0; border:1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background:rgba(239,68,68,0.10);  color:#fecaca; border:1px solid rgba(239,68,68,0.25); }
+  .alert-info { background:rgba(56,189,248,0.10); color:#bae6fd; border:1px solid rgba(244,165,106,0.12); }
+  .field label { display:block; font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .field input,.field select { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:10px 14px; color:#fafafa; font-size:14px; outline:none; transition:border-color .15s; }
+  .field input:focus,.field select:focus { border-color:rgba(232,112,42,0.4); }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+    z-index:50; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-bg.open { display:flex; }
+  .modal { max-width:540px; width:100%; max-height:90vh; overflow-y:auto; }
+  .divider { height:1px; background:rgba(255,255,255,0.06); margin:16px 0; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Roles</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-5 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/saml" class="hover:text-white">SAML</a>
+    <a href="/roles" class="text-white font-semibold">Roles</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">Roles &amp; Permissions</h1>
+  <p class="muted max-w-2xl">Define custom roles, attach permission codes, and assign roles to users. Build precise access control without writing policy code.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="stat-roles">0</div><div class="l">Roles</div></div>
+  <div class="stat"><div class="v" id="stat-perms">0</div><div class="l">Permissions</div></div>
+  <div class="stat"><div class="v" id="stat-sys">0</div><div class="l">System roles</div></div>
+  <div class="stat"><div class="v" id="stat-custom">0</div><div class="l">Custom roles</div></div>
+</div>
+
+<div class="grid md:grid-cols-5 gap-6">
+  <!-- Role list -->
+  <div class="md:col-span-2 glass card">
+    <div class="flex items-center justify-between mb-4">
+      <div class="h-md">Roles</div>
+      <button class="btn-primary btn-sm" id="btn-new-role">+ New role</button>
+    </div>
+    <div id="role-empty" class="hide muted text-sm text-center py-6">No custom roles yet.</div>
+    <div id="role-list"></div>
+  </div>
+
+  <!-- Role detail + assign -->
+  <div class="md:col-span-3 flex flex-col gap-6">
+    <!-- Detail -->
+    <div class="glass card" id="detail-panel">
+      <div id="detail-empty" class="muted text-sm text-center py-6">Select a role to see details.</div>
+      <div id="detail-body" class="hide">
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div class="h-lg" id="d-name">—</div>
+            <div class="muted text-sm" id="d-desc"></div>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn-ghost btn-sm" id="btn-edit-role">Edit</button>
+            <button class="btn-danger" id="btn-delete-role">Delete</button>
+          </div>
+        </div>
+        <div class="muted text-xs uppercase tracking-wider mb-2 font-semibold">Permissions</div>
+        <div id="d-perms" class="flex flex-wrap gap-2"></div>
+        <div class="muted text-xs mt-2" id="d-perms-empty">No permissions attached.</div>
+      </div>
+    </div>
+
+    <!-- Assign role to user -->
+    <div class="glass card">
+      <div class="h-md mb-3">Assign role to user</div>
+      <div class="grid grid-cols-1 gap-3">
+        <div class="field">
+          <label>User ID</label>
+          <input id="a-uid" placeholder="user UUID" class="mono" />
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <select id="a-role"><option value="">Select role…</option></select>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-3">
+        <button class="btn-primary flex-1" id="btn-assign">Assign role</button>
+        <button class="btn-ghost flex-1" id="btn-remove">Remove role</button>
+      </div>
+      <div id="assign-alert"></div>
+    </div>
+
+    <!-- Look up user permissions -->
+    <div class="glass card">
+      <div class="h-md mb-3">Look up user permissions</div>
+      <div class="field mb-3">
+        <label>User ID</label>
+        <input id="lu-uid" placeholder="user UUID" class="mono" />
+      </div>
+      <button class="btn-ghost w-full" id="btn-lookup">Look up</button>
+      <div id="lookup-result" class="hide mt-3"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Create/Edit modal -->
+<div class="modal-bg" id="m-role" data-close-modal>
+  <div class="modal glass card" onclick="event.stopPropagation()">
+    <div class="h-lg mb-1" id="m-title">New role</div>
+    <div class="muted text-sm mb-4">Roles group permissions and can be assigned to users.</div>
+    <div class="field mb-3">
+      <label>Name</label>
+      <input id="f-rname" placeholder="e.g. editor, reports-viewer" />
+    </div>
+    <div class="field mb-4">
+      <label>Description</label>
+      <input id="f-rdesc" placeholder="What this role allows" />
+    </div>
+    <div class="mb-4">
+      <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Permission codes</div>
+      <div id="perm-chips" class="flex flex-wrap gap-2 min-h-[32px]"></div>
+      <div class="muted text-xs mt-1">Click to attach/detach permissions from this role.</div>
+    </div>
+    <div id="role-err"></div>
+    <div class="flex gap-3 justify-end mt-4">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn-primary" id="btn-save-role">Create role</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const STATE = { roles: [], perms: [], selected: null, editId: null, selPerms: new Set() };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+function renderRoles() {
+  const roles = STATE.roles;
+  $('stat-roles').textContent = roles.length;
+  $('stat-sys').textContent = roles.filter(r => r.is_system).length;
+  $('stat-custom').textContent = roles.filter(r => !r.is_system).length;
+
+  const sel = $('a-role');
+  sel.innerHTML = '<option value="">Select role…</option>' +
+    roles.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+
+  if (roles.length === 0) {
+    $('role-empty').classList.remove('hide');
+    $('role-list').innerHTML = '';
+    return;
+  }
+  $('role-empty').classList.add('hide');
+  $('role-list').innerHTML = roles.map(r => `
+    <div class="role-row${STATE.selected === r.id ? ' selected' : ''}" data-rid="${esc(r.id)}">
+      <div class="flex items-center justify-between">
+        <div class="font-semibold text-sm">${esc(r.name)}</div>
+        ${r.is_system ? '<span class="pill pill-gray">system</span>' : '<span class="pill pill-purple">custom</span>'}
+      </div>
+      ${r.description ? `<div class="muted text-xs mt-0.5">${esc(r.description)}</div>` : ''}
+    </div>
+  `).join('');
+  document.querySelectorAll('[data-rid]').forEach(el => {
+    el.onclick = () => selectRole(el.dataset.rid);
+  });
+}
+
+function selectRole(rid) {
+  STATE.selected = rid;
+  const role = STATE.roles.find(r => r.id === rid);
+  renderRoles();
+  if (!role) return;
+  $('detail-empty').classList.add('hide');
+  $('detail-body').classList.remove('hide');
+  $('d-name').textContent = role.name;
+  $('d-desc').textContent = role.description || '';
+  const pcs = role.permission_codes || [];
+  $('d-perms').innerHTML = pcs.map(p => `<span class="perm-chip">${esc(p)}</span>`).join('');
+  $('d-perms-empty').classList.toggle('hide', pcs.length > 0);
+  $('btn-delete-role').onclick = () => deleteRole(rid, role.name);
+  $('btn-edit-role').onclick = () => openEdit(role);
+}
+
+async function deleteRole(rid, name) {
+  if (!confirm('Delete role "' + name + '"?')) return;
+  try {
+    await exec('ROLE.DELETE', { role_id: rid });
+    STATE.selected = null;
+    $('detail-empty').classList.remove('hide');
+    $('detail-body').classList.add('hide');
+    await loadAll();
+  } catch (e) { alert('Delete failed: ' + e.message); }
+}
+
+function renderPermChips() {
+  const perms = STATE.perms;
+  $('perm-chips').innerHTML = perms.map(p => {
+    const code = p.code || p.name || p;
+    const on = STATE.selPerms.has(code);
+    return `<div class="sel-chip${on?' on':''}" data-pcode="${esc(code)}">${esc(code)}</div>`;
+  }).join('');
+  document.querySelectorAll('[data-pcode]').forEach(el => {
+    el.onclick = () => {
+      const c = el.dataset.pcode;
+      STATE.selPerms.has(c) ? STATE.selPerms.delete(c) : STATE.selPerms.add(c);
+      renderPermChips();
+    };
+  });
+  if (perms.length === 0) $('perm-chips').innerHTML = '<span class="muted text-xs">No permissions defined yet.</span>';
+}
+
+function openCreate() {
+  STATE.editId = null;
+  $('m-title').textContent = 'New role';
+  $('btn-save-role').textContent = 'Create role';
+  $('f-rname').value = ''; $('f-rdesc').value = '';
+  STATE.selPerms = new Set();
+  renderPermChips();
+  $('role-err').innerHTML = '';
+  $('m-role').classList.add('open');
+  setTimeout(() => $('f-rname').focus(), 50);
+}
+
+function openEdit(role) {
+  STATE.editId = role.id;
+  $('m-title').textContent = 'Edit role';
+  $('btn-save-role').textContent = 'Save changes';
+  $('f-rname').value = role.name;
+  $('f-rdesc').value = role.description || '';
+  STATE.selPerms = new Set(role.permission_codes || []);
+  renderPermChips();
+  $('role-err').innerHTML = '';
+  $('m-role').classList.add('open');
+}
+
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+async function loadAll() {
+  try {
+    const [rd, pd] = await Promise.all([
+      exec('ROLE.LIST', {}),
+      exec('PERM.LIST', {}),
+    ]);
+    STATE.roles = rd.items || [];
+    STATE.perms = pd.items || [];
+    $('stat-perms').textContent = STATE.perms.length;
+    renderRoles();
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+$('btn-new-role').onclick = openCreate;
+
+$('btn-save-role').onclick = async () => {
+  const name = $('f-rname').value.trim();
+  if (!name) { $('role-err').innerHTML = '<div class="alert alert-err">Name required</div>'; return; }
+  const params = { name, description: $('f-rdesc').value.trim(), permission_codes: Array.from(STATE.selPerms) };
+  if (STATE.editId) params.role_id = STATE.editId;
+  $('btn-save-role').disabled = true;
+  try {
+    await exec(STATE.editId ? 'ROLE.UPDATE' : 'ROLE.CREATE', params);
+    closeModals();
+    await loadAll();
+  } catch (e) {
+    $('role-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  } finally { $('btn-save-role').disabled = false; }
+};
+
+$('btn-assign').onclick = async () => {
+  const uid = $('a-uid').value.trim();
+  const rid = $('a-role').value;
+  if (!uid || !rid) { showAlert('assign-alert', 'err', 'User ID and role required'); return; }
+  try {
+    await exec('PERM.ASSIGN_ROLE', { user_id: uid, role_id: rid });
+    showAlert('assign-alert', 'ok', 'Role assigned.');
+  } catch (e) { showAlert('assign-alert', 'err', e.message); }
+};
+
+$('btn-remove').onclick = async () => {
+  const uid = $('a-uid').value.trim();
+  const rid = $('a-role').value;
+  if (!uid || !rid) { showAlert('assign-alert', 'err', 'User ID and role required'); return; }
+  try {
+    await exec('PERM.REMOVE_ROLE', { user_id: uid, role_id: rid });
+    showAlert('assign-alert', 'ok', 'Role removed.');
+  } catch (e) { showAlert('assign-alert', 'err', e.message); }
+};
+
+$('btn-lookup').onclick = async () => {
+  const uid = $('lu-uid').value.trim();
+  if (!uid) { alert('Enter a user ID'); return; }
+  try {
+    const d = await exec('PERM.USER_PERMS', { user_id: uid });
+    const box = $('lookup-result');
+    box.classList.remove('hide');
+    const roles = d.roles || [];
+    const perms = d.permissions || d.permission_codes || [];
+    box.innerHTML = `
+      <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Assigned roles</div>
+      <div class="flex flex-wrap gap-2 mb-3">${roles.length ? roles.map(r => `<span class="pill pill-purple">${esc(r.name || r)}</span>`).join('') : '<span class="muted text-xs">none</span>'}</div>
+      <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Effective permissions</div>
+      <div class="flex flex-wrap gap-1">${perms.length ? perms.map(p => `<span class="perm-chip">${esc(p.code || p)}</span>`).join('') : '<span class="muted text-xs">none</span>'}</div>
+    `;
+  } catch (e) {
+    $('lookup-result').classList.remove('hide');
+    $('lookup-result').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+};
+
+document.querySelectorAll('[data-close-modal]').forEach(el => {
+  el.onclick = (ev) => { if (ev.target === el) closeModals(); };
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to manage roles.</div>`;
+    return;
+  }
+  await loadAll();
+}
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

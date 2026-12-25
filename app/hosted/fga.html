@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fine-Grained Authorization — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(244,63,94,0.15), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 30px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tbl th, table.tbl td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
+  table.tbl td.mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  table.tbl tr:last-child td { border-bottom: 0; }
+  table.tbl tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+  .alert-deny { background: rgba(244,63,94,0.12);  color: #fda4af; border: 1px solid rgba(244,63,94,0.3); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; padding: 8px 12px; color: #fafafa; font-size: 13px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: rgba(232,112,42,0.4); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 560px; width: 100%; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 14px 0; }
+  .empty-state { text-align: center; padding: 40px 24px; color: rgba(255,255,255,0.35); }
+  .hide { display: none !important; }
+
+  /* Tuple display */
+  .tuple-obj { color: #7dd3fc; }
+  .tuple-rel { color: #fcd34d; }
+  .tuple-sub { color: #f4a56a; }
+  .tuple-ns  { color: rgba(255,255,255,0.3); font-size: 11px; }
+
+  /* Check result */
+  .check-allowed { color: #86efac; font-size: 32px; font-weight: 800; }
+  .check-denied  { color: #fca5a5; font-size: 32px; font-weight: 800; }
+
+  /* Filter row */
+  .filter-grid { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 8px; align-items: end; }
+  @media (max-width: 900px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Fine-Grained Authz</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70"></div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">Fine-Grained Authorization</h1>
+  <p class="muted max-w-2xl">Google Zanzibar-style relationship-based access control. Define tuples like <span class="mono text-purple-300">user:alice → owner → document:roadmap</span> and check them in nanoseconds. Supports group membership, hierarchical permissions, and transitive resolution via Expand.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats row -->
+<div class="grid grid-cols-4 gap-4 mb-8">
+  <div class="stat"><div class="v" id="stat-total">—</div><div class="l">Total Tuples</div></div>
+  <div class="stat"><div class="v" id="stat-objects">—</div><div class="l">Unique Objects</div></div>
+  <div class="stat"><div class="v" id="stat-subjects">—</div><div class="l">Unique Subjects</div></div>
+  <div class="stat"><div class="v" id="stat-namespaces">—</div><div class="l">Namespaces</div></div>
+</div>
+
+<!-- Main layout: tuple table top, tools right -->
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- Left: Tuple store (8 cols) -->
+  <div class="col-span-8 flex flex-col gap-6">
+
+    <!-- Filter + table -->
+    <div class="glass card">
+      <div class="section-h">
+        <div class="h-lg">Relationship Tuples</div>
+        <button class="btn-primary btn-sm" id="btn-write">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Write Tuple
+        </button>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-grid mb-4">
+        <div class="field"><label>Object Type</label><input type="text" id="f-obj-type" placeholder="document" /></div>
+        <div class="field"><label>Object ID</label><input type="text" id="f-obj-id" placeholder="doc1" /></div>
+        <div class="field"><label>Relation</label><input type="text" id="f-rel" placeholder="owner" /></div>
+        <div class="field"><label>Subject Type</label><input type="text" id="f-sub-type" placeholder="user" /></div>
+        <div class="field"><label>Subject ID</label><input type="text" id="f-sub-id" placeholder="alice" /></div>
+        <button class="btn-ghost btn-sm" id="btn-filter" style="white-space:nowrap;height:34px">Filter</button>
+      </div>
+
+      <div id="tuples-wrap">
+        <div class="empty-state">Loading tuples…</div>
+      </div>
+      <div id="tuples-alert"></div>
+    </div>
+
+    <!-- Expand tool -->
+    <div class="glass card">
+      <div class="h-md mb-4">Expand — Who has access?</div>
+      <div class="grid grid-cols-3 gap-3 mb-3">
+        <div class="field"><label>Object Type</label><input type="text" id="exp-obj-type" placeholder="document" /></div>
+        <div class="field"><label>Object ID</label><input type="text" id="exp-obj-id" placeholder="doc1" /></div>
+        <div class="field"><label>Relation</label><input type="text" id="exp-rel" placeholder="owner" /></div>
+      </div>
+      <div class="flex gap-3 items-start">
+        <button class="btn-ghost btn-sm" id="btn-expand">Expand</button>
+        <div id="expand-result" class="flex-1"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right: Permission checker + write quick (4 cols) -->
+  <div class="col-span-4 flex flex-col gap-6">
+
+    <!-- Permission check -->
+    <div class="glass card">
+      <div class="h-md mb-4">Permission Check</div>
+      <div class="flex flex-col gap-3 mb-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="field"><label>Subject Type</label><input type="text" id="chk-sub-type" placeholder="user" /></div>
+          <div class="field"><label>Subject ID</label><input type="text" id="chk-sub-id" placeholder="alice" /></div>
+        </div>
+        <div class="field"><label>Relation</label><input type="text" id="chk-rel" placeholder="owner" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="field"><label>Object Type</label><input type="text" id="chk-obj-type" placeholder="document" /></div>
+          <div class="field"><label>Object ID</label><input type="text" id="chk-obj-id" placeholder="doc1" /></div>
+        </div>
+      </div>
+      <button class="btn-primary w-full justify-center" id="btn-check">Check Permission</button>
+      <div id="check-result" class="mt-3"></div>
+      <button class="btn-ghost w-full justify-center mt-2" id="btn-explain">Explain decision</button>
+      <div id="explain-result" class="mt-3"></div>
+    </div>
+
+    <!-- Concept guide -->
+    <div class="glass card">
+      <div class="h-md mb-3">Tuple Syntax</div>
+      <div class="text-xs muted leading-relaxed mb-3">A tuple states: <em>subject has relation on object</em></div>
+      <div style="background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.7">
+        <div><span class="tuple-sub">user:alice</span> &nbsp;<span class="tuple-rel">owner</span>&nbsp; <span class="tuple-obj">document:roadmap</span></div>
+        <div><span class="tuple-sub">group:eng</span> &nbsp;<span class="tuple-rel">member</span>&nbsp; <span class="tuple-obj">team:backend</span></div>
+        <div><span class="tuple-sub">user:bob</span> &nbsp;<span class="tuple-rel">viewer</span>&nbsp; <span class="tuple-obj">document:roadmap</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="text-xs muted leading-relaxed">Use <strong class="text-white">Expand</strong> to find all subjects with a relation — it resolves group memberships transitively.</div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- Write tuple modal -->
+<div class="modal-bg" id="modal-write">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">Write Tuple</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-write">&times;</button>
+    </div>
+    <p class="muted text-sm mb-4">Assert that a subject has a relation on an object. This is how you grant permissions in ReBAC.</p>
+
+    <div class="grid grid-cols-2 gap-3 mb-2">
+      <div class="field"><label>Subject Type <span class="text-red-400">*</span></label><input type="text" id="w-sub-type" placeholder="user" /></div>
+      <div class="field"><label>Subject ID <span class="text-red-400">*</span></label><input type="text" id="w-sub-id" placeholder="alice" /></div>
+    </div>
+    <div class="field mb-2"><label>Relation <span class="text-red-400">*</span></label><input type="text" id="w-rel" placeholder="owner" /></div>
+    <div class="grid grid-cols-2 gap-3 mb-2">
+      <div class="field"><label>Object Type <span class="text-red-400">*</span></label><input type="text" id="w-obj-type" placeholder="document" /></div>
+      <div class="field"><label>Object ID <span class="text-red-400">*</span></label><input type="text" id="w-obj-id" placeholder="roadmap" /></div>
+    </div>
+    <div class="field mb-4">
+      <label>Namespace (optional)</label>
+      <input type="text" id="w-ns" placeholder="default" />
+    </div>
+
+    <!-- Live preview -->
+    <div id="write-preview" class="mb-4" style="background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;min-height:36px;color:rgba(255,255,255,0.3)">
+      Fill in the fields above to preview the tuple
+    </div>
+
+    <div id="write-alert" class="mb-3"></div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-do-write">Write Tuple</button>
+      <button class="btn-ghost" data-close-modal="modal-write">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function exec(command, params = {}) {
+  const r = await fetch('/api/v1/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params })
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || 'Command failed');
+  return body.data;
+}
+
+function relTime(ts) {
+  if (!ts) return '—';
+  const d = Math.floor((Date.now() - new Date(ts)) / 1000);
+  if (d < 60) return `${d}s ago`;
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+  return `${Math.floor(d/86400)}d ago`;
+}
+
+if (!TOKEN) {
+  document.getElementById('auth-warn').innerHTML =
+    `<div class="alert alert-err mb-6">Not authenticated. <a href="/login" class="underline">Log in</a> first.</div>`;
+}
+
+let allTuples = [];
+
+// ── Load tuples ──────────────────────────────────────────────────────────────
+async function loadTuples(filters = {}) {
+  try {
+    const params = { limit: 200, ...filters };
+    // Remove empty string values
+    Object.keys(params).forEach(k => { if (params[k] === '') delete params[k]; });
+    const d = await exec('FGA.READ', params);
+    allTuples = d.tuples || [];
+    renderTuples(allTuples);
+    // Update stats
+    const objects = new Set(allTuples.map(t => t.object)).size;
+    const subjects = new Set(allTuples.map(t => t.subject)).size;
+    const namespaces = new Set(allTuples.map(t => t.namespace)).size;
+    document.getElementById('stat-total').textContent = d.total || allTuples.length;
+    document.getElementById('stat-objects').textContent = objects;
+    document.getElementById('stat-subjects').textContent = subjects;
+    document.getElementById('stat-namespaces').textContent = namespaces;
+  } catch(e) {
+    document.getElementById('tuples-wrap').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+function renderTuples(tuples) {
+  const wrap = document.getElementById('tuples-wrap');
+  if (!tuples.length) {
+    wrap.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      <div>No tuples found</div>
+      <div style="font-size:12px;margin-top:4px">Write your first tuple to get started</div>
+    </div>`;
+    return;
+  }
+  const rows = tuples.map(t => {
+    const [objType, ...objRest] = (t.object || '').split(':');
+    const [subType, ...subRest] = (t.subject || '').split(':');
+    return `<tr>
+      <td class="mono"><span class="tuple-sub">${subType}:<strong>${subRest.join(':')}</strong></span></td>
+      <td class="mono"><span class="tuple-rel">${t.relation}</span></td>
+      <td class="mono"><span class="tuple-obj">${objType}:<strong>${objRest.join(':')}</strong></span></td>
+      <td><span class="tuple-ns">${t.namespace || 'default'}</span></td>
+      <td class="muted text-xs">${relTime(t.created_at)}</td>
+      <td><button class="btn-danger" onclick="deleteTuple('${t.id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<div style="overflow-x:auto;max-height:400px;overflow-y:auto">
+    <table class="tbl">
+      <thead style="position:sticky;top:0;background:rgba(10,10,20,0.9);backdrop-filter:blur(8px)"><tr>
+        <th>Subject</th><th>Relation</th><th>Object</th><th>Namespace</th><th>Created</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+// ── Filter handler ────────────────────────────────────────────────────────────
+document.getElementById('btn-filter').addEventListener('click', () => {
+  loadTuples({
+    object_type: document.getElementById('f-obj-type').value.trim(),
+    object_id: document.getElementById('f-obj-id').value.trim(),
+    relation: document.getElementById('f-rel').value.trim(),
+    subject_type: document.getElementById('f-sub-type').value.trim(),
+    subject_id: document.getElementById('f-sub-id').value.trim(),
+  });
+});
+
+// Enter to filter
+['f-obj-type','f-obj-id','f-rel','f-sub-type','f-sub-id'].forEach(id => {
+  document.getElementById(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-filter').click();
+  });
+});
+
+// ── Delete tuple ──────────────────────────────────────────────────────────────
+async function deleteTuple(id) {
+  const t = allTuples.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Delete tuple?\n${t.subject} → ${t.relation} → ${t.object}`)) return;
+  try {
+    const [objType, ...objRest] = (t.object || '').split(':');
+    const [subType, ...subRest] = (t.subject || '').split(':');
+    await exec('FGA.DELETE', {
+      object_type: objType, object_id: objRest.join(':'),
+      relation: t.relation,
+      subject_type: subType, subject_id: subRest.join(':'),
+      namespace: t.namespace || 'default',
+    });
+    document.getElementById('tuples-alert').innerHTML = `<div class="alert alert-ok">Tuple deleted.</div>`;
+    await loadTuples();
+    setTimeout(() => document.getElementById('tuples-alert').innerHTML = '', 3000);
+  } catch(e) {
+    document.getElementById('tuples-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+// ── Permission check ──────────────────────────────────────────────────────────
+document.getElementById('btn-check').addEventListener('click', async () => {
+  const params = {
+    subject_type: document.getElementById('chk-sub-type').value.trim(),
+    subject_id: document.getElementById('chk-sub-id').value.trim(),
+    relation: document.getElementById('chk-rel').value.trim(),
+    object_type: document.getElementById('chk-obj-type').value.trim(),
+    object_id: document.getElementById('chk-obj-id').value.trim(),
+  };
+  if (!params.subject_type || !params.subject_id || !params.relation || !params.object_type || !params.object_id) {
+    document.getElementById('check-result').innerHTML = `<div class="alert alert-err">All fields required.</div>`;
+    return;
+  }
+  const btn = document.getElementById('btn-check');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  document.getElementById('check-result').innerHTML = '';
+  try {
+    const d = await exec('FGA.CHECK', params);
+    document.getElementById('check-result').innerHTML = d.allowed
+      ? `<div class="alert alert-ok text-center">
+          <div class="check-allowed">✓ ALLOWED</div>
+          <div class="mt-1 mono text-xs opacity-70">${d.subject} → ${d.relation} → ${d.object}</div>
+        </div>`
+      : `<div class="alert alert-deny text-center">
+          <div class="check-denied">✗ DENIED</div>
+          <div class="mt-1 mono text-xs opacity-70">${d.subject} → ${d.relation} → ${d.object}</div>
+        </div>`;
+  } catch(e) {
+    document.getElementById('check-result').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Check Permission';
+  }
+});
+
+// ── Expand ────────────────────────────────────────────────────────────────────
+const escFga = (s) => String(s == null ? "" : s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+document.getElementById("btn-explain").addEventListener("click", async () => {
+  const subject_type = document.getElementById("chk-sub-type").value.trim();
+  const subject_id = document.getElementById("chk-sub-id").value.trim();
+  const relation = document.getElementById("chk-rel").value.trim();
+  const object_type = document.getElementById("chk-obj-type").value.trim();
+  const object_id = document.getElementById("chk-obj-id").value.trim();
+  const out = document.getElementById("explain-result");
+  if (!subject_type || !subject_id || !relation || !object_type || !object_id) {
+    out.innerHTML = `<div class="alert alert-err">All fields required.</div>`;
+    return;
+  }
+  const btn = document.getElementById("btn-explain");
+  btn.disabled = true;
+  btn.textContent = "Explaining...";
+  out.innerHTML = "";
+  try {
+    const d = await exec("FGA.EXPLAIN", { subject_type, subject_id, relation, object_type, object_id });
+    const head = `<div class="alert ${d.allowed ? "alert-ok" : "alert-deny"}">${escFga(d.reason)}</div>`;
+    const rows = (d.trace || []).map(r => `<div style="margin-left:${r.depth * 16}px" class="text-xs mono">${r.matched ? "OK " : "- "}${escFga(r.step)} [${escFga(r.kind)}]</div>`).join("");
+    out.innerHTML = head + rows;
+  } catch (e) {
+    out.innerHTML = `<div class="alert alert-err">${escFga(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Explain decision";
+  }
+});
+
+document.getElementById('btn-expand').addEventListener('click', async () => {
+  const params = {
+    object_type: document.getElementById('exp-obj-type').value.trim(),
+    object_id: document.getElementById('exp-obj-id').value.trim(),
+    relation: document.getElementById('exp-rel').value.trim(),
+  };
+  if (!params.object_type || !params.object_id || !params.relation) {
+    document.getElementById('expand-result').innerHTML = `<div class="alert alert-err">All fields required.</div>`;
+    return;
+  }
+  const btn = document.getElementById('btn-expand');
+  btn.disabled = true; btn.textContent = 'Expanding…';
+  document.getElementById('expand-result').innerHTML = '';
+  try {
+    const d = await exec('FGA.EXPAND', params);
+    const subjects = d.subjects || [];
+    if (!subjects.length) {
+      document.getElementById('expand-result').innerHTML = `<div class="muted text-sm">No subjects found with <span class="mono">${params.relation}</span> on <span class="mono">${params.object_type}:${params.object_id}</span></div>`;
+      return;
+    }
+    document.getElementById('expand-result').innerHTML = `
+      <div class="text-xs muted mb-2">${subjects.length} subject(s) with <span class="mono text-amber-300">${params.relation}</span> on <span class="mono text-blue-300">${params.object_type}:${params.object_id}</span></div>
+      <div class="flex flex-wrap gap-2">
+        ${subjects.map(s => `<span class="pill pill-purple" style="font-family:'JetBrains Mono',monospace">${s}</span>`).join('')}
+      </div>`;
+  } catch(e) {
+    document.getElementById('expand-result').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Expand';
+  }
+});
+
+// ── Write tuple modal ─────────────────────────────────────────────────────────
+document.getElementById('btn-write').addEventListener('click', () => {
+  ['w-sub-type','w-sub-id','w-rel','w-obj-type','w-obj-id','w-ns'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('write-alert').innerHTML = '';
+  document.getElementById('write-preview').textContent = 'Fill in the fields above to preview the tuple';
+  document.getElementById('write-preview').style.color = 'rgba(255,255,255,0.3)';
+  document.getElementById('modal-write').classList.add('open');
+});
+
+// Live preview
+['w-sub-type','w-sub-id','w-rel','w-obj-type','w-obj-id'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updatePreview);
+});
+
+function updatePreview() {
+  const st = document.getElementById('w-sub-type').value || '?';
+  const si = document.getElementById('w-sub-id').value || '?';
+  const rel = document.getElementById('w-rel').value || '?';
+  const ot = document.getElementById('w-obj-type').value || '?';
+  const oi = document.getElementById('w-obj-id').value || '?';
+  const prev = document.getElementById('write-preview');
+  prev.style.color = '';
+  prev.innerHTML = `<span class="tuple-sub">${st}:${si}</span>  <span class="tuple-rel">${rel}</span>  <span class="tuple-obj">${ot}:${oi}</span>`;
+}
+
+document.getElementById('btn-do-write').addEventListener('click', async () => {
+  const params = {
+    subject_type: document.getElementById('w-sub-type').value.trim(),
+    subject_id: document.getElementById('w-sub-id').value.trim(),
+    relation: document.getElementById('w-rel').value.trim(),
+    object_type: document.getElementById('w-obj-type').value.trim(),
+    object_id: document.getElementById('w-obj-id').value.trim(),
+  };
+  const ns = document.getElementById('w-ns').value.trim();
+  if (ns) params.namespace = ns;
+  if (!params.subject_type || !params.subject_id || !params.relation || !params.object_type || !params.object_id) {
+    document.getElementById('write-alert').innerHTML = `<div class="alert alert-err">All required fields must be filled.</div>`;
+    return;
+  }
+  const btn = document.getElementById('btn-do-write');
+  btn.disabled = true; btn.textContent = 'Writing…';
+  document.getElementById('write-alert').innerHTML = '';
+  try {
+    await exec('FGA.WRITE', params);
+    document.getElementById('modal-write').classList.remove('open');
+    document.getElementById('tuples-alert').innerHTML = `<div class="alert alert-ok">Tuple written.</div>`;
+    await loadTuples();
+    setTimeout(() => document.getElementById('tuples-alert').innerHTML = '', 3000);
+  } catch(e) {
+    document.getElementById('write-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Write Tuple';
+  }
+});
+
+// ── Modal close ───────────────────────────────────────────────────────────────
+document.querySelectorAll('[data-close-modal]').forEach(btn => {
+  btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal)?.classList.remove('open'));
+});
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+loadTuples();
+</script>
+
+<script src="/static/nav.js"></script>
+</body>
+</html>

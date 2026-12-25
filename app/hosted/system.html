@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>System Admin — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(251,191,36,0.15), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: rgba(251,191,36,0.2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-blue { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15);
+    cursor: pointer; transition: all .2s; }
+  .btn-blue:hover { background: rgba(56,189,248,0.2); }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 28px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+
+  .row { display: flex; padding: 12px 14px; border-radius: 10px; align-items: center; gap: 12px; transition: background .15s; }
+  .row:hover { background: rgba(255,255,255,0.03); }
+
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+
+  .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .modal { max-width: 520px; width: 100%; border-radius: 20px; padding: 28px; }
+
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,0.6); animation: pulse-anim 2s infinite; }
+  .pulse-dot.red { background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+  @keyframes pulse-anim { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+
+  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 280px; color: #f4a56a; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .notice { padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+  .notice-amber { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); color: #fcd34d; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+
+  .tab { padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; color: rgba(255,255,255,0.55); border: 1px solid transparent; }
+  .tab:hover { color: #fafafa; background: rgba(255,255,255,0.04); }
+  .tab.active { color: #fafafa; background: rgba(232,112,42,0.08); border-color: rgba(232,112,42,0.25); }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<!-- NAV -->
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div class="flex items-center gap-3">
+      <div id="status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+        <div class="pulse-dot" id="health-dot"></div>
+        <span id="health-label" style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7)">Checking…</span>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <!-- HEADER -->
+  <div class="mb-10">
+    <div class="flex items-start justify-between flex-wrap gap-4">
+      <div>
+        <h1 class="h-xl gradient-text mb-2">System Admin</h1>
+        <p class="muted" style="font-size:15px">Infrastructure, database, backups, and security operations</p>
+      </div>
+      <div class="flex gap-3">
+        <button class="btn-ghost btn-sm" onclick="refreshAll()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          Refresh All
+        </button>
+        <button class="btn-primary" onclick="openModal('backup-modal')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Create Backup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEALTH + INFO TABS -->
+  <div class="flex gap-2 mb-6">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('database')">Database</button>
+    <button class="tab" onclick="switchTab('backups')">Backups</button>
+    <button class="tab" onclick="switchTab('security')">Security</button>
+    <button class="tab" onclick="switchTab('tools')">Tools</button>
+  </div>
+
+  <!-- ===== OVERVIEW TAB ===== -->
+  <div id="tab-overview">
+    <!-- STATS -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="stat"><div class="v" id="stat-uptime">—</div><div class="l">Uptime</div></div>
+      <div class="stat"><div class="v" id="stat-users">—</div><div class="l">Total Users</div></div>
+      <div class="stat"><div class="v" id="stat-requests">—</div><div class="l">Req / min</div></div>
+      <div class="stat"><div class="v" id="stat-db-ms">—</div><div class="l">DB Latency</div></div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- SYSTEM INFO -->
+      <div class="glass card">
+        <div class="section-h">
+          <span class="h-md">System Info</span>
+          <button class="btn-ghost btn-sm" onclick="loadInfo()">Refresh</button>
+        </div>
+        <div id="info-body">
+          <div class="muted" style="font-size:13px">Loading…</div>
+        </div>
+      </div>
+
+      <!-- HEALTH CHECK -->
+      <div class="glass card">
+        <div class="section-h">
+          <span class="h-md">Health Check</span>
+          <button class="btn-ghost btn-sm" onclick="loadHealth()">Refresh</button>
+        </div>
+        <div id="health-body">
+          <div class="muted" style="font-size:13px">Loading…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <div class="glass card mt-6">
+      <div class="section-h">
+        <span class="h-md">Live Metrics</span>
+        <button class="btn-ghost btn-sm" onclick="loadMetrics()">Refresh</button>
+      </div>
+      <pre class="json-view" id="metrics-view">Loading…</pre>
+    </div>
+  </div>
+
+  <!-- ===== DATABASE TAB ===== -->
+  <div id="tab-database" style="display:none">
+    <div class="glass card">
+      <div class="section-h">
+        <span class="h-md">Database Status</span>
+        <div class="flex gap-2">
+          <button class="btn-ghost btn-sm" onclick="loadDbStatus()">Refresh</button>
+          <button class="btn-amber" onclick="openModal('migrate-modal')">Run Migration</button>
+        </div>
+      </div>
+      <div id="db-status-body"><div class="muted" style="font-size:13px">Loading…</div></div>
+    </div>
+
+    <div class="glass card mt-6">
+      <div class="section-h">
+        <span class="h-md">Table Row Counts</span>
+      </div>
+      <div id="table-counts" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ===== BACKUPS TAB ===== -->
+  <div id="tab-backups" style="display:none">
+    <div class="glass card">
+      <div class="section-h">
+        <span class="h-md">Backups</span>
+        <button class="btn-primary" onclick="openModal('backup-modal')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          New Backup
+        </button>
+      </div>
+      <div id="backups-list">
+        <div class="muted" style="font-size:13px">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SECURITY TAB ===== -->
+  <div id="tab-security" style="display:none">
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="glass card">
+        <div class="h-md mb-1">Rotate JWT Signing Key</div>
+        <p class="muted mb-4" style="font-size:13px">Generates a new RSA keypair. All existing tokens are immediately invalidated. Users must re-authenticate.</p>
+        <div class="notice notice-red mb-4">⚠ This action cannot be undone. All active sessions will be terminated.</div>
+        <div class="mb-4">
+          <label class="fld">Audit Reason (optional)</label>
+          <input id="rotate-reason" class="inp" placeholder="Security incident, scheduled rotation…" />
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:16px">
+          <input type="checkbox" id="rotate-confirm" style="accent-color:#e8702a" />
+          I confirm I want to rotate the signing key
+        </label>
+        <button class="btn-danger" style="font-size:13px;padding:10px 18px" onclick="rotateKey()">Rotate Signing Key</button>
+        <div id="rotate-result" class="mt-3"></div>
+      </div>
+
+      <div class="glass card">
+        <div class="h-md mb-1">Test Email</div>
+        <p class="muted mb-4" style="font-size:13px">Send a test message to verify SMTP relay configuration.</p>
+        <div class="mb-3">
+          <label class="fld">Recipient</label>
+          <input id="email-to" class="inp" placeholder="you@example.com" />
+        </div>
+        <div class="mb-3">
+          <label class="fld">Subject</label>
+          <input id="email-subject" class="inp" value="Bastionary SMTP test" />
+        </div>
+        <div class="mb-4">
+          <label class="fld">Body</label>
+          <textarea id="email-body" class="inp" rows="3" style="resize:vertical">This is a test email from Bastionary. SMTP is working correctly.</textarea>
+        </div>
+        <button class="btn-primary" onclick="sendTestEmail()">Send Test Email</button>
+        <div id="email-result" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOOLS TAB ===== -->
+  <div id="tab-tools" style="display:none">
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="glass card">
+        <div class="h-md mb-1">Export Config</div>
+        <p class="muted mb-4" style="font-size:13px">Download all platform configuration as a JSON blob. Use for backups or migration between environments.</p>
+        <button class="btn-primary" onclick="exportConfig()">Export Config JSON</button>
+        <div id="export-result" class="mt-4"></div>
+      </div>
+      <div class="glass card">
+        <div class="h-md mb-1">Seed Defaults</div>
+        <p class="muted mb-4" style="font-size:13px">Re-seed default permissions, roles, and the superadmin account. Safe to run on an already-seeded database.</p>
+        <button class="btn-amber" onclick="seedDefaults()">Run Seed</button>
+        <div id="seed-result" class="mt-4"></div>
+      </div>
+      <!-- LOG.AGGREGATE -->
+      <div class="glass card">
+        <div class="h-md mb-1">Log Aggregator</div>
+        <p class="muted mb-4" style="font-size:13px">Aggregate and tail logs from one or more named services.</p>
+        <div class="mb-3">
+          <label class="fld">Service names (comma-separated)</label>
+          <input id="log-names" class="inp" placeholder="api, worker, gateway" />
+        </div>
+        <div class="mb-3">
+          <label class="fld">Lines</label>
+          <input id="log-lines" class="inp" type="number" min="10" max="1000" value="100" placeholder="100" />
+        </div>
+        <button class="btn-primary" onclick="aggregateLogs()">Fetch Logs</button>
+        <div id="log-result" class="mt-3"></div>
+        <pre id="log-out" class="result-box mt-3" style="display:none;max-height:400px;overflow:auto"></pre>
+      </div>
+
+      <!-- CONFIG.TEMPLATE -->
+      <div class="glass card">
+        <div class="h-md mb-1">Config Template</div>
+        <p class="muted mb-4" style="font-size:13px">Apply a configuration template to a service. Templates support <code style="font-size:11px;background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px">{{var}}</code> substitution.</p>
+        <div class="mb-3">
+          <label class="fld">Service Name</label>
+          <input id="tpl-service" class="inp" placeholder="api, worker, gateway…" />
+        </div>
+        <div class="mb-3">
+          <label class="fld">Template (YAML / TOML / JSON)</label>
+          <textarea id="tpl-body" class="inp" rows="5" style="font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical" placeholder="[server]&#10;port = {{PORT}}&#10;debug = false"></textarea>
+        </div>
+        <button class="btn-primary" onclick="applyTemplate()">Apply Template</button>
+        <div id="tpl-result" class="mt-3"></div>
+      </div>
+
+      <div class="glass card md:col-span-2">
+        <div class="section-h">
+          <span class="h-md">Command Registry</span>
+          <span id="cmd-count" class="pill pill-purple">— commands</span>
+        </div>
+        <input id="cmd-search" class="inp mb-4" placeholder="Search commands…" oninput="filterCommands()" />
+        <div id="cmd-list" style="max-height:400px;overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- BACKUP MODAL -->
+<div id="backup-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Create Backup</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('backup-modal')">✕</button>
+    </div>
+    <div class="mb-4">
+      <label class="fld">Backup Name (optional)</label>
+      <input id="bk-name" class="inp" placeholder="Auto-generated if blank" />
+    </div>
+    <div class="mb-6">
+      <label class="fld">Notes (optional)</label>
+      <input id="bk-notes" class="inp" placeholder="Pre-deploy snapshot, scheduled, …" />
+    </div>
+    <div class="flex justify-end gap-3">
+      <button class="btn-ghost" onclick="closeModal('backup-modal')">Cancel</button>
+      <button class="btn-primary" onclick="createBackup()">Create Backup</button>
+    </div>
+    <div id="backup-result" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- MIGRATE MODAL -->
+<div id="migrate-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Run Migration</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('migrate-modal')">✕</button>
+    </div>
+    <div class="mb-4">
+      <label class="fld">Target Revision</label>
+      <input id="mig-target" class="inp" value="head" placeholder="head or revision hash" />
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:20px">
+      <input type="checkbox" id="mig-dry" checked style="accent-color:#e8702a" />
+      Dry run (plan only, no changes)
+    </label>
+    <div class="flex justify-end gap-3">
+      <button class="btn-ghost" onclick="closeModal('migrate-modal')">Cancel</button>
+      <button class="btn-primary" onclick="runMigration()">Run</button>
+    </div>
+    <pre id="migrate-result" class="json-view mt-4" style="display:none"></pre>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let allCommands = [];
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function switchTab(name) {
+  ['overview','database','backups','security','tools'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((b, i) => {
+    const names = ['overview','database','backups','security','tools'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  if (name === 'database') loadDbStatus();
+  if (name === 'backups') loadBackups();
+  if (name === 'tools') loadCommands();
+}
+
+function kv(label, value, pill) {
+  return `<div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
+    <span class="muted" style="font-size:12px;min-width:140px;font-weight:600">${label}</span>
+    ${pill ? `<span class="pill pill-${pill}">${value}</span>` : `<span style="font-size:13px">${value}</span>`}
+  </div>`;
+}
+
+async function loadHealth() {
+  const dot = document.getElementById('health-dot');
+  const lbl = document.getElementById('health-label');
+  const r = await cmd('SYS.HEALTH');
+  const ok = r.ok;
+  dot.className = 'pulse-dot' + (ok ? '' : ' red');
+  lbl.textContent = ok ? 'Healthy' : 'Degraded';
+  const d = r.data || {};
+  document.getElementById('health-body').innerHTML =
+    kv('Status', ok ? 'healthy' : 'degraded', ok ? 'green' : 'red') +
+    Object.entries(d).filter(([k]) => k !== 'status').map(([k, v]) =>
+      kv(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
+    ).join('');
+}
+
+async function loadInfo() {
+  const r = await cmd('SYS.INFO');
+  const d = r.data || {};
+  document.getElementById('info-body').innerHTML =
+    Object.entries(d).map(([k, v]) =>
+      kv(k, typeof v === 'object' ? JSON.stringify(v) : String(v))
+    ).join('');
+  if (d.uptime !== undefined) document.getElementById('stat-uptime').textContent = fmtUptime(d.uptime);
+  if (d.version) document.getElementById('stat-requests').textContent = d.version;
+}
+
+function fmtUptime(secs) {
+  if (!secs) return '—';
+  const h = Math.floor(secs/3600), m = Math.floor((secs%3600)/60);
+  return `${h}h ${m}m`;
+}
+
+async function loadMetrics() {
+  const r = await cmd('SYS.METRICS');
+  const d = r.data || r;
+  document.getElementById('metrics-view').textContent = JSON.stringify(d, null, 2);
+  if (d.total_users !== undefined) document.getElementById('stat-users').textContent = d.total_users.toLocaleString();
+  if (d.requests_per_minute !== undefined) document.getElementById('stat-requests').textContent = d.requests_per_minute;
+  if (d.db_latency_ms !== undefined) document.getElementById('stat-db-ms').textContent = d.db_latency_ms + 'ms';
+}
+
+async function loadDbStatus() {
+  const r = await cmd('SYS.DB_STATUS', { include_tables: true });
+  const d = r.data || {};
+  const tables = d.tables || {};
+  document.getElementById('db-status-body').innerHTML =
+    kv('Backend', d.backend || '—') +
+    kv('Connection', d.connection_ok ? 'Connected' : 'Error', d.connection_ok ? 'green' : 'red') +
+    kv('Version', d.version || '—') +
+    kv('Table Count', d.table_count || Object.keys(tables).length);
+
+  const tc = document.getElementById('table-counts');
+  tc.innerHTML = Object.entries(tables).sort((a,b) => b[1]-a[1]).map(([name, count]) =>
+    `<div class="stat"><div class="v" style="font-size:22px">${count.toLocaleString()}</div><div class="l">${name}</div></div>`
+  ).join('') || '<div class="muted" style="font-size:13px">No table data</div>';
+}
+
+async function loadBackups() {
+  const r = await cmd('SYS.LIST_BACKUPS');
+  const items = (r.data?.backups || r.data || []);
+  if (!items.length) {
+    document.getElementById('backups-list').innerHTML = '<div class="muted" style="font-size:13px;padding:20px 0;text-align:center">No backups yet</div>';
+    return;
+  }
+  document.getElementById('backups-list').innerHTML = items.map(b => `
+    <div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600" class="mono">${b.name}</div>
+        <div class="muted" style="font-size:11px">${b.created_at ? new Date(b.created_at).toLocaleString() : ''} ${b.notes ? '· ' + b.notes : ''}</div>
+      </div>
+      <span class="pill pill-blue">${b.backend || 'db'}</span>
+      <button class="btn-blue btn-sm" onclick="restoreBackup('${b.name}')">Restore</button>
+      <button class="btn-danger btn-sm" onclick="deleteBackup('${b.name}')">Delete</button>
+    </div>
+  `).join('');
+}
+
+async function createBackup() {
+  const name = document.getElementById('bk-name').value.trim();
+  const notes = document.getElementById('bk-notes').value.trim();
+  const params = {};
+  if (name) params.name = name;
+  if (notes) params.notes = notes;
+  const r = await cmd('SYS.BACKUP', params);
+  const el = document.getElementById('backup-result');
+  if (r.ok) {
+    el.innerHTML = `<div class="notice notice-green">Backup created: ${r.data?.name || 'done'}</div>`;
+    loadBackups();
+    setTimeout(() => closeModal('backup-modal'), 1500);
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+async function restoreBackup(name) {
+  if (!confirm(`Restore backup "${name}"? This will overwrite the current database.`)) return;
+  const r = await cmd('SYS.RESTORE', { name, confirm: true });
+  alert(r.ok ? 'Restore initiated.' : (r.error || 'Failed'));
+}
+
+async function deleteBackup(name) {
+  if (!confirm(`Delete backup "${name}"?`)) return;
+  const r = await cmd('SYS.DELETE_BACKUP', { name, confirm: true });
+  if (r.ok) loadBackups();
+  else alert(r.error || 'Failed');
+}
+
+async function rotateKey() {
+  if (!document.getElementById('rotate-confirm').checked) {
+    alert('Please check the confirmation checkbox.');
+    return;
+  }
+  const reason = document.getElementById('rotate-reason').value.trim();
+  const r = await cmd('SYS.ROTATE_SIGNING_KEY', { confirm: true, reason: reason || undefined });
+  const el = document.getElementById('rotate-result');
+  el.innerHTML = r.ok
+    ? `<div class="notice notice-green">Key rotated. All sessions terminated.</div>`
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+async function sendTestEmail() {
+  const to = document.getElementById('email-to').value.trim();
+  if (!to) { alert('Enter a recipient email.'); return; }
+  const r = await cmd('SYS.TEST_EMAIL', {
+    to,
+    subject: document.getElementById('email-subject').value,
+    body: document.getElementById('email-body').value
+  });
+  const el = document.getElementById('email-result');
+  el.innerHTML = r.ok
+    ? `<div class="notice notice-green">Email sent successfully.</div>`
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+async function exportConfig() {
+  const r = await cmd('SYS.EXPORT_CONFIG');
+  const el = document.getElementById('export-result');
+  if (r.ok) {
+    const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'bastionary-config.json'; a.click();
+    el.innerHTML = '<div class="notice notice-green">Config downloaded.</div>';
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+async function seedDefaults() {
+  const r = await cmd('SYS.SEED');
+  const el = document.getElementById('seed-result');
+  el.innerHTML = r.ok
+    ? `<div class="notice notice-green">Seed complete.</div>`
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+async function runMigration() {
+  const target = document.getElementById('mig-target').value.trim() || 'head';
+  const dry_run = document.getElementById('mig-dry').checked;
+  const r = await cmd('SYS.DB_MIGRATE', { target, dry_run });
+  const el = document.getElementById('migrate-result');
+  el.style.display = 'block';
+  el.textContent = JSON.stringify(r.data || r, null, 2);
+}
+
+async function loadCommands() {
+  if (allCommands.length) { filterCommands(); return; }
+  const r = await cmd('SYS.COMMANDS');
+  allCommands = r.data?.commands || r.data || [];
+  document.getElementById('cmd-count').textContent = allCommands.length + ' commands';
+  filterCommands();
+}
+
+function filterCommands() {
+  const q = document.getElementById('cmd-search').value.toLowerCase();
+  const filtered = allCommands.filter(c =>
+    (c.command || c.name || '').toLowerCase().includes(q) ||
+    (c.description || '').toLowerCase().includes(q) ||
+    (c.category || '').toLowerCase().includes(q)
+  );
+  const cats = {};
+  filtered.forEach(c => {
+    const cat = c.category || 'Other';
+    if (!cats[cat]) cats[cat] = [];
+    cats[cat].push(c);
+  });
+  document.getElementById('cmd-list').innerHTML = Object.entries(cats).sort().map(([cat, cmds]) => `
+    <div style="margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);margin-bottom:6px">${cat}</div>
+      ${cmds.map(c => `
+        <div class="row" style="padding:8px 10px">
+          <span class="mono" style="font-size:12px;color:#f4a56a;min-width:200px">${c.command || c.name}</span>
+          <span class="muted" style="font-size:12px">${c.description || ''}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+async function aggregateLogs() {
+  const names = document.getElementById('log-names').value.trim();
+  const lines = parseInt(document.getElementById('log-lines').value) || 100;
+  const res = document.getElementById('log-result');
+  const out = document.getElementById('log-out');
+  if (!names) { res.innerHTML = '<span style="color:#fca5a5">Service names required</span>'; return; }
+  res.innerHTML = '<span style="color:rgba(255,255,255,0.4)">Fetching logs…</span>';
+  out.style.display = 'none';
+  try {
+    const nameList = names.split(',').map(s => s.trim()).filter(Boolean);
+    const data = await cmd('LOG.AGGREGATE', { names: nameList, lines });
+    const text = data.logs || data.output || JSON.stringify(data, null, 2);
+    out.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+    out.style.display = 'block';
+    res.innerHTML = `<span style="color:#86efac">✓ Fetched logs for ${nameList.join(', ')}</span>`;
+  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${e.message}</span>`; }
+}
+
+async function applyTemplate() {
+  const service = document.getElementById('tpl-service').value.trim();
+  const template = document.getElementById('tpl-body').value.trim();
+  const res = document.getElementById('tpl-result');
+  if (!service || !template) { res.innerHTML = '<span style="color:#fca5a5">Service name and template required</span>'; return; }
+  res.innerHTML = '<span style="color:rgba(255,255,255,0.4)">Applying…</span>';
+  try {
+    const data = await cmd('CONFIG.TEMPLATE', { service_name: service, template });
+    res.innerHTML = '<span style="color:#86efac">✓ Template applied.</span>';
+  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${e.message}</span>`; }
+}
+
+async function refreshAll() {
+  loadHealth(); loadInfo(); loadMetrics();
+}
+
+refreshAll();
+</script>
+</body>
+</html>

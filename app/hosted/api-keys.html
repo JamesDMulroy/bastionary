@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>API Keys — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 30px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+  .pill-gray   { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+  table.keys { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.keys th, table.keys td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.keys th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
+  table.keys td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; }
+  table.keys tr:last-child td { border-bottom: 0; }
+  table.keys tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: rgba(232,112,42,0.4); }
+
+  .scope-chip { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.75); cursor: pointer; transition: all .15s; user-select: none; }
+  .scope-chip:hover { border-color: rgba(255,255,255,0.25); }
+  .scope-chip.on { background: linear-gradient(135deg, rgba(232,112,42,0.25), rgba(244,165,106,0.15));
+    border-color: rgba(232,112,42,0.5); color: white; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 520px; width: 100%; }
+  .modal-wide { max-width: 640px; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+
+  .key-reveal { font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(232,112,42,0.3); border-radius: 10px;
+    padding: 14px 16px; color: #e9d5ff; word-break: break-all; user-select: all; }
+
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">API Keys</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="text-white font-semibold">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">API Keys</h1>
+  <p class="muted max-w-2xl">Mint long-lived tokens for programmatic access to the Bastionary command API. Keys carry your user identity and permissions. Store them like passwords — they're shown exactly once at creation.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats row -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="stat-total">0</div><div class="l">Total Keys</div></div>
+  <div class="stat"><div class="v" id="stat-active">0</div><div class="l">Active</div></div>
+  <div class="stat"><div class="v" id="stat-expiring">0</div><div class="l">Expiring Soon</div></div>
+  <div class="stat"><div class="v" id="stat-scopes">0</div><div class="l">Unique Scopes</div></div>
+</div>
+
+<!-- Create + Table -->
+<div class="glass card">
+  <div class="flex items-center justify-between mb-5">
+    <div>
+      <div class="h-lg">Your API keys</div>
+      <div class="muted text-sm mt-1">Tokens that identify your integrations to Bastionary.</div>
+    </div>
+    <button class="btn-primary" id="btn-new">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+      New API key
+    </button>
+  </div>
+
+  <div id="empty" class="hide">
+    <div class="text-center py-12 muted">
+      <div class="text-5xl mb-3">🔑</div>
+      <div class="h-md mb-1 text-white">No API keys yet</div>
+      <div class="text-sm">Click "New API key" to mint your first token.</div>
+    </div>
+  </div>
+
+  <div id="keys-wrap" class="hide">
+    <table class="keys">
+      <thead><tr>
+        <th>Name</th><th>Prefix</th><th>Scopes</th><th>Last used</th><th>Expires</th><th style="text-align:right">Actions</th>
+      </tr></thead>
+      <tbody id="keys-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Usage tip -->
+<div class="glass card mt-6">
+  <div class="h-lg mb-3">Using your key</div>
+  <div class="muted text-sm mb-3">Send it as a bearer token in the Authorization header (set <code>BASTIONARY_URL</code> to your server address and <code>BASTIONARY_API_KEY</code> to your key):</div>
+  <pre class="mono text-xs p-4 rounded-lg" style="background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.08); color:#e9d5ff; overflow-x:auto">curl -X POST "$BASTIONARY_URL/api/v1/execute" \
+  -H "Authorization: Bearer $BASTIONARY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"command":"USER.ME","params":{}}'</pre>
+</div>
+
+</div>
+
+<!-- Create modal -->
+<div class="modal-bg" id="m-new" data-close-modal>
+  <div class="modal glass card" onclick="event.stopPropagation()">
+    <div class="h-lg mb-1">Create API key</div>
+    <div class="muted text-sm mb-5">Give it a descriptive name and pick the scopes it needs.</div>
+
+    <div class="field mb-4">
+      <label>Name</label>
+      <input id="f-name" placeholder="e.g. Production backend integration" />
+    </div>
+
+    <div class="field mb-4">
+      <label>Scopes</label>
+      <div class="flex flex-wrap gap-2" id="scope-chips"></div>
+      <div class="muted text-xs mt-2">Click to toggle. Scopes control which commands this key can call.</div>
+    </div>
+
+    <div class="field mb-5">
+      <label>Expiration</label>
+      <select id="f-expires">
+        <option value="">Never expires</option>
+        <option value="30">30 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+      </select>
+    </div>
+
+    <div id="new-err"></div>
+
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn-primary" id="btn-create">Create key</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reveal modal (shown once after create) -->
+<div class="modal-bg" id="m-reveal">
+  <div class="modal modal-wide glass card" onclick="event.stopPropagation()">
+    <div class="h-lg mb-1">Save your API key</div>
+    <div class="alert alert-info" style="margin-top:10px">
+      ⚠ This is the only time you'll see this key. Copy it now and store it somewhere safe — you won't be able to view it again.
+    </div>
+
+    <div class="field" style="margin-top:18px">
+      <label>API key</label>
+      <div class="key-reveal" id="reveal-key"></div>
+    </div>
+
+    <div class="flex gap-3 justify-end mt-5">
+      <button class="btn-ghost" id="btn-copy">Copy to clipboard</button>
+      <button class="btn-primary" id="btn-saved">I've saved it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const STATE = { keys: [], selectedScopes: new Set(['read']) };
+const KNOWN_SCOPES = ['read','write','admin','webhooks','licenses','teams'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  return d.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'});
+}
+function fmtRel(s) {
+  if (!s) return 'never';
+  const d = new Date(s), now = new Date();
+  const diff = Math.floor((now - d) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
+  return fmtDate(s);
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function renderChips() {
+  $('scope-chips').innerHTML = KNOWN_SCOPES.map(s => {
+    const on = STATE.selectedScopes.has(s);
+    return `<div class="scope-chip${on ? ' on' : ''}" data-scope="${s}">${s}</div>`;
+  }).join('');
+  document.querySelectorAll('#scope-chips .scope-chip').forEach(el => {
+    el.onclick = () => {
+      const s = el.dataset.scope;
+      if (STATE.selectedScopes.has(s)) STATE.selectedScopes.delete(s);
+      else STATE.selectedScopes.add(s);
+      renderChips();
+    };
+  });
+}
+
+function renderKeys() {
+  const keys = STATE.keys;
+  $('stat-total').textContent = keys.length;
+  $('stat-active').textContent = keys.length;
+
+  const now = Date.now();
+  const soon = keys.filter(k => k.expires_at && (new Date(k.expires_at) - now) < 7 * 86400 * 1000).length;
+  $('stat-expiring').textContent = soon;
+
+  const scopes = new Set();
+  keys.forEach(k => (k.scopes || []).forEach(s => scopes.add(s)));
+  $('stat-scopes').textContent = scopes.size;
+
+  if (keys.length === 0) {
+    $('empty').classList.remove('hide');
+    $('keys-wrap').classList.add('hide');
+    return;
+  }
+  $('empty').classList.add('hide');
+  $('keys-wrap').classList.remove('hide');
+
+  $('keys-body').innerHTML = keys.map(k => {
+    const scopePills = (k.scopes || []).map(s => `<span class="pill pill-purple mr-1">${esc(s)}</span>`).join('');
+    const expires = k.expires_at ? fmtDate(k.expires_at) : '<span class="muted">never</span>';
+    return `
+      <tr>
+        <td><div class="font-semibold">${esc(k.name)}</div><div class="muted text-xs mono mt-0.5">${esc(k.id.slice(0,8))}…</div></td>
+        <td class="mono">${esc(k.key_prefix)}…</td>
+        <td>${scopePills || '<span class="muted text-xs">none</span>'}</td>
+        <td class="muted text-xs">${fmtRel(k.last_used_at)}</td>
+        <td class="text-xs">${expires}</td>
+        <td style="text-align:right">
+          <button class="btn-danger" data-revoke="${esc(k.id)}" data-name="${esc(k.name)}">Revoke</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-revoke]').forEach(el => {
+    el.onclick = async () => {
+      if (!confirm(`Revoke "${el.dataset.name}"? Any integration using this key will stop working immediately.`)) return;
+      try {
+        await exec('KEY.REVOKE', { key_id: el.dataset.revoke });
+        await loadKeys();
+      } catch (e) {
+        alert('Revoke failed: ' + e.message);
+      }
+    };
+  });
+}
+
+async function loadKeys() {
+  try {
+    const d = await exec('KEY.LIST', {});
+    STATE.keys = d.items || [];
+    renderKeys();
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+function openModal(id) { $(id).classList.add('open'); }
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+function wireUI() {
+  renderChips();
+
+  $('btn-new').onclick = () => {
+    $('f-name').value = '';
+    $('f-expires').value = '';
+    $('new-err').innerHTML = '';
+    STATE.selectedScopes = new Set(['read']);
+    renderChips();
+    openModal('m-new');
+    setTimeout(() => $('f-name').focus(), 50);
+  };
+
+  $('btn-create').onclick = async () => {
+    const name = $('f-name').value.trim();
+    if (!name) {
+      $('new-err').innerHTML = '<div class="alert alert-err">Name is required</div>';
+      return;
+    }
+    const scopes = Array.from(STATE.selectedScopes);
+    const expires = $('f-expires').value;
+    const params = { name, scopes };
+    if (expires) params.expires_in_days = parseInt(expires, 10);
+    $('btn-create').disabled = true;
+    try {
+      const d = await exec('KEY.CREATE', params);
+      closeModals();
+      $('reveal-key').textContent = d.key;
+      openModal('m-reveal');
+      await loadKeys();
+    } catch (e) {
+      $('new-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+    } finally {
+      $('btn-create').disabled = false;
+    }
+  };
+
+  $('btn-copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('reveal-key').textContent);
+      $('btn-copy').textContent = 'Copied ✓';
+      setTimeout(() => { $('btn-copy').textContent = 'Copy to clipboard'; }, 1500);
+    } catch {
+      alert('Clipboard copy failed — select and copy manually.');
+    }
+  };
+
+  $('btn-saved').onclick = closeModals;
+
+  document.querySelectorAll('[data-close-modal]').forEach(el => {
+    el.onclick = (ev) => { if (ev.target === el) closeModals(); };
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+}
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage API keys.</div>`;
+    return;
+  }
+  wireUI();
+  await loadKeys();
+}
+
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

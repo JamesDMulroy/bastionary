@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SAML SSO — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(0.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%,black,transparent); }
+  .glass { background:rgba(20,20,30,0.55); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 0 rgba(255,255,255,0.06) inset,0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background:linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .btn-primary { padding:10px 18px; border-radius:10px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#e8702a,#f4a56a); color:white;
+    box-shadow:0 10px 30px -10px rgba(232,112,42,0.5); transition:all .2s;
+    display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+  .btn-ghost { padding:10px 16px; border-radius:10px; font-weight:500; font-size:14px;
+    background:rgba(255,255,255,0.04); color:#fafafa; border:1px solid rgba(255,255,255,0.08);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); }
+  .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+  .logo-mark { width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:white;
+    box-shadow:0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding:22px; border-radius:16px; }
+  .h-xl { font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .h-lg { font-size:20px; font-weight:700; }
+  .h-md { font-size:14px; font-weight:600; }
+  .muted { color:rgba(255,255,255,0.55); }
+  .copy-field { position:relative; }
+  .copy-field input { width:100%; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.08);
+    border-radius:10px; padding:10px 48px 10px 14px; color:#e9d5ff; font-size:13px; font-family:'JetBrains Mono',monospace; outline:none; }
+  .copy-field button { position:absolute; right:8px; top:50%; transform:translateY(-50%);
+    padding:4px 8px; border-radius:6px; border:0; background:rgba(232,112,42,0.15); color:#ddd6fe;
+    font-size:11px; font-weight:600; cursor:pointer; transition:all .15s; }
+  .copy-field button:hover { background:rgba(232,112,42,0.3); }
+  .field label { display:block; font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .field input,.field select,.field textarea { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:10px 14px; color:#fafafa; font-size:14px; outline:none; transition:border-color .15s; }
+  .field input:focus,.field select:focus,.field textarea:focus { border-color:rgba(232,112,42,0.4); }
+  .pill { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+  .pill-green  { background:rgba(34,197,94,0.12);  color:#86efac; border:1px solid rgba(34,197,94,0.3); }
+  .pill-amber  { background:rgba(251,191,36,0.10); color:#fcd34d; border:1px solid rgba(251,191,36,0.3); }
+  .pill-gray   { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.1); }
+  .step-num { width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0; }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; margin-top:12px; }
+  .alert-ok   { background:rgba(34,197,94,0.10);  color:#bbf7d0; border:1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background:rgba(239,68,68,0.10);  color:#fecaca; border:1px solid rgba(239,68,68,0.25); }
+  .alert-info { background:rgba(56,189,248,0.10); color:#bae6fd; border:1px solid rgba(244,165,106,0.12); }
+  .divider { height:1px; background:rgba(255,255,255,0.06); margin:18px 0; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">SAML / SSO</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-5 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/saml" class="text-white font-semibold">SAML</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">SAML / Enterprise SSO</h1>
+  <p class="muted max-w-2xl">Connect your identity provider (Okta, Azure AD, Google Workspace, ADFS) so your organization's users can sign in with SSO. Takes about 5 minutes to configure.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- App selector -->
+<div class="glass card mb-6">
+  <div class="flex items-center gap-4">
+    <div class="h-md">Configure for app:</div>
+    <div class="flex-1 max-w-xs field" style="margin:0">
+      <select id="app-select" style="margin:0">
+        <option value="">Loading apps…</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Main 2-col layout -->
+<div class="grid md:grid-cols-2 gap-6">
+
+  <!-- LEFT: SP settings (read-only, copy these to your IdP) -->
+  <div class="glass card">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="step-num">1</div>
+      <div>
+        <div class="h-lg">Service Provider settings</div>
+        <div class="muted text-sm">Copy these values into your identity provider.</div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">SP Entity ID / Audience URI</div>
+        <div class="copy-field"><input id="sp-entity-id" readonly /><button onclick="copyField('sp-entity-id')">Copy</button></div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">ACS URL (Single Sign-On URL)</div>
+        <div class="copy-field"><input id="sp-acs-url" readonly /><button onclick="copyField('sp-acs-url')">Copy</button></div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">Name ID Format</div>
+        <div class="copy-field"><input value="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" readonly /><button onclick="copyField(this.previousElementSibling)">Copy</button></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <button class="btn-ghost btn-sm" id="btn-download-meta">⬇ Download SP metadata XML</button>
+  </div>
+
+  <!-- RIGHT: IdP settings (enter your IdP details) -->
+  <div class="glass card">
+    <div class="flex items-center gap-3 mb-5">
+      <div class="step-num">2</div>
+      <div>
+        <div class="h-lg">Identity Provider settings</div>
+        <div class="muted text-sm">Enter the values from your IdP.</div>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="field">
+        <label>IdP Entity ID / Issuer</label>
+        <input id="f-idp-entity" placeholder="https://accounts.google.com/o/saml2/idp?idpid=…" />
+      </div>
+      <div class="field">
+        <label>IdP SSO URL</label>
+        <input id="f-idp-sso" placeholder="https://accounts.google.com/o/saml2/idp/sso?idpid=…" />
+      </div>
+      <div class="field">
+        <label>IdP SLO URL <span class="normal-case font-normal text-white/40">(optional)</span></label>
+        <input id="f-idp-slo" placeholder="https://…/saml/logout" />
+      </div>
+    </div>
+
+    <div id="saml-err"></div>
+
+    <div class="flex gap-3 mt-5">
+      <button class="btn-primary flex-1" id="btn-save-saml">Save configuration</button>
+      <button class="btn-ghost btn-sm" id="btn-test-sso">Test SSO login</button>
+    </div>
+    <div id="saml-ok"></div>
+  </div>
+
+</div>
+
+<!-- Current config status -->
+<div class="glass card mt-6" id="config-status-card">
+  <div class="flex items-center justify-between">
+    <div>
+      <div class="h-md">Configuration status</div>
+      <div class="muted text-sm mt-1" id="config-status-text">Select an app above.</div>
+    </div>
+    <span id="config-status-pill" class="pill pill-gray">not set</span>
+  </div>
+</div>
+
+<!-- Quick-start IdP guides -->
+<div class="glass card mt-6">
+  <div class="flex items-center gap-3 mb-5">
+    <div class="step-num">3</div>
+    <div>
+      <div class="h-lg">Quick-start guides</div>
+      <div class="muted text-sm">Step-by-step for common providers.</div>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="p-4 rounded-xl border border-white/08 bg-white/02 text-center text-sm font-semibold hover:bg-white/04 transition-colors">
+      <div class="text-2xl mb-1">🔵</div>Okta
+    </div>
+    <div class="p-4 rounded-xl border border-white/08 bg-white/02 text-center text-sm font-semibold hover:bg-white/04 transition-colors">
+      <div class="text-2xl mb-1">🟦</div>Azure AD
+    </div>
+    <div class="p-4 rounded-xl border border-white/08 bg-white/02 text-center text-sm font-semibold hover:bg-white/04 transition-colors">
+      <div class="text-2xl mb-1">🔴</div>Google Workspace
+    </div>
+    <div class="p-4 rounded-xl border border-white/08 bg-white/02 text-center text-sm font-semibold hover:bg-white/04 transition-colors">
+      <div class="text-2xl mb-1">🟧</div>JumpCloud
+    </div>
+  </div>
+  <p class="muted text-xs mt-4">Full documentation at <a href="/developers" class="text-purple-300 hover:text-white">bastionary.dev/developers</a></p>
+</div>
+
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let SELECTED_APP = null;
+let SP_META = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function copyField(idOrEl) {
+  const el = typeof idOrEl === 'string' ? $(idOrEl) : idOrEl;
+  navigator.clipboard.writeText(el.value).catch(() => {});
+  const btn = el.nextElementSibling || el.parentElement.querySelector('button');
+  if (btn) { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy'; }, 1500); }
+}
+
+async function loadMeta() {
+  try {
+    const params = SELECTED_APP ? { app_id: SELECTED_APP } : {};
+    const d = await exec('SAML.METADATA', params);
+    SP_META = d.metadata_xml;
+    // Parse SP entity ID and ACS URL from metadata
+    const entityMatch = d.metadata_xml.match(/entityID="([^"]+)"/);
+    const acsMatch = d.metadata_xml.match(/Location="([^"]+)"/);
+    $('sp-entity-id').value = entityMatch ? entityMatch[1] : 'Bastionary-sp';
+    $('sp-acs-url').value = acsMatch ? acsMatch[1] : location.origin + '/api/v1/saml/acs';
+  } catch (e) {
+    $('sp-entity-id').value = 'Error loading metadata';
+    $('sp-acs-url').value = '';
+  }
+}
+
+async function loadConfig() {
+  if (!SELECTED_APP) {
+    $('config-status-text').textContent = 'Select an app to see its SAML configuration.';
+    $('config-status-pill').className = 'pill pill-gray';
+    $('config-status-pill').textContent = 'not set';
+    $('f-idp-entity').value = '';
+    $('f-idp-sso').value = '';
+    $('f-idp-slo').value = '';
+    return;
+  }
+  try {
+    const d = await exec('SAML.CONFIG_GET', { app_id: SELECTED_APP });
+    $('f-idp-entity').value = d.idp_entity_id || '';
+    $('f-idp-sso').value = d.idp_sso_url || '';
+    $('f-idp-slo').value = d.idp_slo_url || '';
+    if (d.sp_acs_url) $('sp-acs-url').value = d.sp_acs_url;
+    if (d.sp_entity_id) $('sp-entity-id').value = d.sp_entity_id;
+    $('config-status-text').textContent = 'SAML is configured for this app.';
+    $('config-status-pill').className = 'pill pill-green';
+    $('config-status-pill').textContent = 'configured';
+  } catch (e) {
+    if (e.message.includes('NOT_FOUND') || e.message.includes('not found')) {
+      $('config-status-text').textContent = 'No SAML configuration for this app yet. Fill in the IdP settings and save.';
+      $('config-status-pill').className = 'pill pill-amber';
+      $('config-status-pill').textContent = 'not configured';
+    } else {
+      $('config-status-text').textContent = 'Error loading config: ' + e.message;
+    }
+    $('f-idp-entity').value = '';
+    $('f-idp-sso').value = '';
+    $('f-idp-slo').value = '';
+  }
+}
+
+async function loadApps() {
+  try {
+    const d = await exec('APP.LIST', {});
+    const apps = d.items || [];
+    const sel = $('app-select');
+    if (apps.length === 0) {
+      sel.innerHTML = '<option value="">No apps registered — create one in Licenses</option>';
+    } else {
+      sel.innerHTML = '<option value="">Select an app…</option>' +
+        apps.map(a => `<option value="${esc(a.id)}">${esc(a.name || a.slug)}</option>`).join('');
+    }
+  } catch (e) {
+    $('app-select').innerHTML = `<option value="">Error: ${esc(e.message)}</option>`;
+  }
+}
+
+$('app-select').addEventListener('change', async () => {
+  SELECTED_APP = $('app-select').value || null;
+  await loadMeta();
+  await loadConfig();
+});
+
+$('btn-save-saml').addEventListener('click', async () => {
+  if (!SELECTED_APP) { $('saml-err').innerHTML = '<div class="alert alert-err">Select an app first.</div>'; return; }
+  const params = {
+    app_id: SELECTED_APP,
+    idp_entity_id: $('f-idp-entity').value.trim(),
+    idp_sso_url: $('f-idp-sso').value.trim(),
+    sp_entity_id: $('sp-entity-id').value.trim(),
+    sp_acs_url: $('sp-acs-url').value.trim(),
+  };
+  const slo = $('f-idp-slo').value.trim();
+  if (slo) params.idp_slo_url = slo;
+  if (!params.idp_entity_id || !params.idp_sso_url) {
+    $('saml-err').innerHTML = '<div class="alert alert-err">IdP Entity ID and SSO URL are required.</div>'; return;
+  }
+  $('btn-save-saml').disabled = true;
+  try {
+    await exec('SAML.CONFIG_UPDATE', params);
+    $('saml-err').innerHTML = '';
+    $('saml-ok').innerHTML = '<div class="alert alert-ok mt-3">SAML configuration saved.</div>';
+    setTimeout(() => { $('saml-ok').innerHTML = ''; }, 3000);
+    await loadConfig();
+  } catch (e) {
+    $('saml-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  } finally {
+    $('btn-save-saml').disabled = false;
+  }
+});
+
+$('btn-test-sso').addEventListener('click', async () => {
+  if (!SELECTED_APP) { alert('Select an app first.'); return; }
+  try {
+    const d = await exec('SAML.LOGIN', { app_id: SELECTED_APP });
+    const url = d.redirect_url || d.url;
+    if (url) { window.open(url, '_blank'); }
+    else { alert('SSO login initiated. Check your IdP.'); }
+  } catch (e) { alert('Test failed: ' + e.message); }
+});
+
+$('btn-download-meta').addEventListener('click', () => {
+  if (!SP_META) { alert('Load an app first.'); return; }
+  const blob = new Blob([SP_META], { type: 'application/xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'bastionary-sp-metadata.xml';
+  a.click();
+});
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to configure SAML.</div>`;
+    return;
+  }
+  await loadApps();
+  await loadMeta();
+}
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

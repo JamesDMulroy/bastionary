@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bastionary Developers — One API, 399 commands, shipped.</title>
+<meta name="description" content="Developer docs for Bastionary: auth, licensing, webhooks, SDKs. Copy-paste quickstarts for curl, JavaScript, Python, and Rust." />
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  html { scroll-behavior: smooth; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .accent-text { background: linear-gradient(135deg,#e8702a,#f4a56a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .pill { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: rgba(232,112,42,0.08); color: #f5f0ec; border: 1px solid rgba(232,112,42,0.15); letter-spacing: 0.03em; }
+  .pill-green { background: rgba(34,197,94,0.10); color: #86efac; border-color: rgba(34,197,94,0.25); }
+  .pill-blue  { background: rgba(56,189,248,0.10); color: #7dd3fc; border-color: rgba(244,165,106,0.12); }
+
+  /* Sidebar */
+  .side-link { display: block; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.65); transition: all .15s; }
+  .side-link:hover { background: rgba(255,255,255,0.04); color: #fff; }
+  .side-link.active { background: rgba(232,112,42,0.10); color: #e9d5ff; border-left: 2px solid #e8702a; padding-left: 10px; }
+  .side-h { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 18px 12px 6px; font-weight: 700; }
+
+  /* Code blocks */
+  .code-card { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; overflow: hidden; }
+  .code-tabs { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); }
+  .code-tab-group { display: flex; gap: 4px; }
+  .code-tab { padding: 5px 12px; font-size: 12px; font-weight: 600; border-radius: 7px; cursor: pointer; color: rgba(255,255,255,0.55); transition: all .15s; }
+  .code-tab:hover { color: #fff; background: rgba(255,255,255,0.04); }
+  .code-tab.active { color: #e9d5ff; background: rgba(232,112,42,0.15); }
+  .code-body { padding: 18px 22px; font-size: 12.5px; line-height: 1.75; overflow-x: auto; }
+  .code-body .k { color: #f4a56a; }
+  .code-body .s { color: #86efac; }
+  .code-body .n { color: #fbbf24; }
+  .code-body .c { color: #64748b; font-style: italic; }
+  .code-body .p { color: #f472b6; }
+  .copy-btn { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.55); background: transparent; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: all .15s; }
+  .copy-btn:hover { color: #fff; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.04); }
+  .copy-btn.copied { color: #4ade80; border-color: rgba(74,222,128,0.4); }
+
+  /* Content cards */
+  .card { padding: 24px; border-radius: 16px; }
+  .h-xl { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 16px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  /* Command registry grid */
+  .cmd-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 9px; cursor: pointer; transition: all .15s; border: 1px solid transparent; }
+  .cmd-row:hover { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.08); }
+  .cmd-name { flex: 1; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #e9d5ff; font-weight: 600; }
+  .cmd-desc { font-size: 12px; color: rgba(255,255,255,0.55); }
+
+  /* Error table */
+  table.err { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.err th, table.err td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: top; }
+  table.err th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.5); font-weight: 700; }
+  table.err td.c1 { font-family: 'JetBrains Mono', monospace; color: #fca5a5; white-space: nowrap; }
+  table.err td.c2 { color: rgba(255,255,255,0.75); }
+
+  /* Anchor scroll offset for sticky header */
+  section[id] { scroll-margin-top: 100px; }
+
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<!-- Top nav -->
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1400px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Developer Docs</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/flows" class="hover:text-white">Flows</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/status" class="hover:text-white">Status</a>
+    <a href="#commands" class="hover:text-white">Commands</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/login" class="btn-ghost">Sign in</a>
+    <a href="/login" class="btn-primary">Get API key →</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1400px] mx-auto px-8 pb-24">
+
+<!-- Hero -->
+<header class="pt-8 pb-14">
+  <span class="pill">DEVELOPERS · v0.4.0 · 399 commands</span>
+  <h1 class="h-xl mt-5 gradient-text" style="font-size:52px">
+    One API. One binary.<br/>
+    <span class="accent-text">Every auth primitive you need.</span>
+  </h1>
+  <p class="mt-6 text-lg text-white/60 max-w-3xl leading-relaxed">
+    Bastionary exposes every capability — login, signup, MFA, sessions, users, teams,
+    webhooks, licenses, SMS, email — through a single <span class="mono text-white/85">POST /api/v1/execute</span> endpoint.
+    No SDK required. Copy the snippets on this page and ship.
+  </p>
+  <div class="mt-8 flex flex-wrap gap-3">
+    <a href="#quickstart" class="btn-primary">60-second quickstart →</a>
+    <a href="#commands" class="btn-ghost">Browse all commands</a>
+    <a href="#commands" class="btn-ghost">Search commands</a>
+  </div>
+</header>
+
+<!-- Layout: sidebar + content -->
+<div class="grid grid-cols-12 gap-8">
+
+  <!-- Sidebar -->
+  <aside class="col-span-12 lg:col-span-3">
+    <div class="glass card sticky top-6" style="max-height: calc(100vh - 40px); overflow-y: auto;">
+      <div class="side-h">Get started</div>
+      <a class="side-link" href="#quickstart">Quickstart</a>
+      <a class="side-link" href="#auth-flow">Auth flow</a>
+      <a class="side-link" href="#envelope">Response envelope</a>
+      <a class="side-link" href="#errors">Error codes</a>
+
+      <div class="side-h">Core commands</div>
+      <a class="side-link" href="#cmd-auth">Authentication</a>
+      <a class="side-link" href="#cmd-users">Users</a>
+      <a class="side-link" href="#cmd-sessions">Sessions</a>
+      <a class="side-link" href="#cmd-teams">Teams &amp; RBAC</a>
+      <a class="side-link" href="#cmd-flows">Flows</a>
+      <a class="side-link" href="#cmd-webhooks">Webhooks</a>
+      <a class="side-link" href="#cmd-licenses">Licensing</a>
+
+      <div class="side-h">Reference</div>
+      <a class="side-link" href="#commands">All 399 commands</a>
+      <a class="side-link" href="#rate-limits">Rate limits</a>
+      <a class="side-link" href="#sdks">SDKs</a>
+
+      <div class="side-h">Guides</div>
+      <a class="side-link" href="#passkeys">Passkeys & WebAuthn</a>
+      <a class="side-link" href="#social-login">Social Login</a>
+      <a class="side-link" href="#m2m">M2M / Service Accounts</a>
+      <a class="side-link" href="#migration">Auth0 Migration</a>
+      <a class="side-link" href="#deployment">Deployment</a>
+
+      <div class="side-h">Framework Quickstarts</div>
+      <a class="side-link" href="#qs-nextjs">Next.js</a>
+      <a class="side-link" href="#qs-react">React (SPA)</a>
+      <a class="side-link" href="#qs-python">Python / FastAPI</a>
+      <a class="side-link" href="#qs-go">Go</a>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="col-span-12 lg:col-span-9 space-y-10">
+
+    <!-- Quickstart -->
+    <section id="quickstart" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-green">1 · QUICKSTART</span>
+      </div>
+      <h2 class="h-lg">Your first request in 60 seconds</h2>
+      <p class="muted mt-2">Everything goes through one endpoint: <span class="mono text-white/85">POST /api/v1/execute</span>. The body names the command you want and its params. That's it.</p>
+
+      <div class="mt-6 code-card">
+        <div class="code-tabs">
+          <div class="code-tab-group" data-group="qs">
+            <div class="code-tab active" data-lang="curl">cURL</div>
+            <div class="code-tab" data-lang="js">JavaScript</div>
+            <div class="code-tab" data-lang="py">Python</div>
+            <div class="code-tab" data-lang="rs">Rust</div>
+          </div>
+          <button class="copy-btn" data-copy-group="qs">Copy</button>
+        </div>
+        <pre class="code-body mono" data-group="qs" data-lang="curl">
+<span class="c"># 1. Sign up (or skip if you already have an account)</span>
+curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "command": "AUTH.SIGNUP",
+    "params": {
+      "email": "you@example.com",
+      "password": "CorrectHorseBatteryStaple!",
+      "display_name": "You"
+    }
+  }'</span>
+
+<span class="c"># 2. Log in → you get access_token + refresh_token</span>
+curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -d <span class="s">'{
+    "command": "AUTH.LOGIN",
+    "params": {
+      "email": "you@example.com",
+      "password": "CorrectHorseBatteryStaple!"
+    }
+  }'</span>
+
+<span class="c"># 3. Use the token on any protected command</span>
+curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+  -H <span class="s">"Content-Type: application/json"</span> \
+  -H <span class="s">"Authorization: Bearer $ACCESS_TOKEN"</span> \
+  -d <span class="s">'{"command":"USER.ME","params":{}}'</span></pre>
+
+        <pre class="code-body mono hide" data-group="qs" data-lang="js">
+<span class="k">const</span> BASE = <span class="s">"https://app.bastionary.com/api/v1/execute"</span>;
+
+<span class="k">async function</span> <span class="p">exec</span>(command, params = {}, token = <span class="k">null</span>) {
+  <span class="k">const</span> headers = { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> };
+  <span class="k">if</span> (token) headers.Authorization = <span class="s">`Bearer </span><span class="p">${token}</span><span class="s">`</span>;
+  <span class="k">const</span> r = <span class="k">await</span> <span class="p">fetch</span>(BASE, {
+    method: <span class="s">"POST"</span>, headers,
+    body: <span class="p">JSON</span>.<span class="p">stringify</span>({ command, params }),
+  });
+  <span class="k">const</span> body = <span class="k">await</span> r.<span class="p">json</span>();
+  <span class="k">if</span> (!body.ok) <span class="k">throw new</span> <span class="p">Error</span>(body.error.message);
+  <span class="k">return</span> body.data;
+}
+
+<span class="c">// Log in, then call a protected command</span>
+<span class="k">const</span> { access_token } = <span class="k">await</span> <span class="p">exec</span>(<span class="s">"AUTH.LOGIN"</span>, {
+  email: <span class="s">"you@example.com"</span>,
+  password: <span class="s">"CorrectHorseBatteryStaple!"</span>,
+});
+<span class="k">const</span> me = <span class="k">await</span> <span class="p">exec</span>(<span class="s">"USER.ME"</span>, {}, access_token);
+<span class="p">console</span>.<span class="p">log</span>(me);</pre>
+
+        <pre class="code-body mono hide" data-group="qs" data-lang="py">
+<span class="k">import</span> httpx
+
+BASE = <span class="s">"https://app.bastionary.com/api/v1/execute"</span>
+
+<span class="k">def</span> <span class="p">exec_cmd</span>(command, params=<span class="k">None</span>, token=<span class="k">None</span>):
+    headers = {<span class="s">"Content-Type"</span>: <span class="s">"application/json"</span>}
+    <span class="k">if</span> token:
+        headers[<span class="s">"Authorization"</span>] = <span class="s">f"Bearer {token}"</span>
+    r = httpx.post(BASE, json={<span class="s">"command"</span>: command, <span class="s">"params"</span>: params <span class="k">or</span> {}}, headers=headers)
+    body = r.json()
+    <span class="k">if not</span> body[<span class="s">"ok"</span>]:
+        <span class="k">raise</span> <span class="p">RuntimeError</span>(body[<span class="s">"error"</span>][<span class="s">"message"</span>])
+    <span class="k">return</span> body[<span class="s">"data"</span>]
+
+<span class="c"># Log in, then call a protected command</span>
+tokens = <span class="p">exec_cmd</span>(<span class="s">"AUTH.LOGIN"</span>, {
+    <span class="s">"email"</span>: <span class="s">"you@example.com"</span>,
+    <span class="s">"password"</span>: <span class="s">"CorrectHorseBatteryStaple!"</span>,
+})
+me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tokens[<span class="s">"access_token"</span>])
+<span class="p">print</span>(me)</pre>
+
+        <pre class="code-body mono hide" data-group="qs" data-lang="rs">
+<span class="k">use</span> serde_json::json;
+
+<span class="k">async fn</span> <span class="p">exec_cmd</span>(
+    client: &amp;reqwest::Client,
+    command: &amp;<span class="k">str</span>,
+    params: serde_json::Value,
+    token: <span class="p">Option</span>&lt;&amp;<span class="k">str</span>&gt;,
+) -&gt; <span class="p">anyhow::Result</span>&lt;serde_json::Value&gt; {
+    <span class="k">let mut</span> req = client
+        .post(<span class="s">"https://app.bastionary.com/api/v1/execute"</span>)
+        .json(&amp;json!({ <span class="s">"command"</span>: command, <span class="s">"params"</span>: params }));
+    <span class="k">if let</span> <span class="p">Some</span>(t) = token {
+        req = req.bearer_auth(t);
+    }
+    <span class="k">let</span> body: serde_json::Value = req.send().<span class="k">await</span>?.json().<span class="k">await</span>?;
+    <span class="k">if</span> body[<span class="s">"ok"</span>] == <span class="k">false</span> {
+        <span class="k">anyhow::bail!</span>(<span class="s">"{}"</span>, body[<span class="s">"error"</span>][<span class="s">"message"</span>]);
+    }
+    <span class="p">Ok</span>(body[<span class="s">"data"</span>].clone())
+}</pre>
+      </div>
+    </section>
+
+    <!-- Envelope -->
+    <section id="envelope" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-blue">2 · RESPONSE ENVELOPE</span>
+      </div>
+      <h2 class="h-lg">Every response has the same shape</h2>
+      <p class="muted mt-2">Successes and failures share a single envelope. Your client code only needs to branch on <span class="mono text-white/85">ok</span>.</p>
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="code-card">
+          <div class="code-tabs"><div class="code-tab active">Success</div></div>
+          <pre class="code-body mono">{
+  <span class="k">"ok"</span>: <span class="n">true</span>,
+  <span class="k">"command"</span>: <span class="s">"USER.ME"</span>,
+  <span class="k">"data"</span>: {
+    <span class="k">"id"</span>: <span class="s">"usr_01HX…"</span>,
+    <span class="k">"email"</span>: <span class="s">"you@example.com"</span>,
+    <span class="k">"is_superadmin"</span>: <span class="n">false</span>
+  },
+  <span class="k">"error"</span>: <span class="n">null</span>
+}</pre>
+        </div>
+        <div class="code-card">
+          <div class="code-tabs"><div class="code-tab active">Failure</div></div>
+          <pre class="code-body mono">{
+  <span class="k">"ok"</span>: <span class="n">false</span>,
+  <span class="k">"command"</span>: <span class="s">"AUTH.LOGIN"</span>,
+  <span class="k">"data"</span>: <span class="n">null</span>,
+  <span class="k">"error"</span>: {
+    <span class="k">"code"</span>: <span class="s">"AUTH_ERROR"</span>,
+    <span class="k">"message"</span>: <span class="s">"Invalid credentials"</span>
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth flow -->
+    <section id="auth-flow" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill">AUTHENTICATION FLOW</span>
+      </div>
+      <h2 class="h-lg">Tokens, sessions, refresh</h2>
+      <p class="muted mt-2">
+        <span class="mono text-white/85">AUTH.LOGIN</span> returns a short-lived <span class="mono text-white/85">access_token</span> (15 min default)
+        and a long-lived <span class="mono text-white/85">refresh_token</span>. Put the access token in the
+        <span class="mono text-white/85">Authorization: Bearer</span> header. When it expires, call
+        <span class="mono text-white/85">AUTH.REFRESH</span> with the refresh token to get a new pair.
+        Risk scoring, MFA, IP allowlists, and rate limits are all enforced by the
+        <a href="/flows" class="text-fuchsia-300 underline decoration-fuchsia-400/40 hover:decoration-fuchsia-400">Flow engine</a>
+        — you configure it visually, no code changes.
+      </p>
+
+      <div class="mt-5 grid md:grid-cols-3 gap-3">
+        <div class="glass card" style="padding:16px;">
+          <div class="h-md">1. Login</div>
+          <div class="muted text-sm mt-1 mono">AUTH.LOGIN</div>
+          <div class="muted text-sm mt-2">email + password → access &amp; refresh tokens, MFA challenge if required.</div>
+        </div>
+        <div class="glass card" style="padding:16px;">
+          <div class="h-md">2. Use</div>
+          <div class="muted text-sm mt-1 mono">Authorization: Bearer …</div>
+          <div class="muted text-sm mt-2">Send the access token on every protected command. Superadmins bypass all permission checks.</div>
+        </div>
+        <div class="glass card" style="padding:16px;">
+          <div class="h-md">3. Refresh</div>
+          <div class="muted text-sm mt-1 mono">AUTH.REFRESH</div>
+          <div class="muted text-sm mt-2">When the access token expires (HTTP error <span class="mono">TOKEN_EXPIRED</span>), rotate it using the refresh token.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core command groups -->
+    <section id="cmd-auth" class="glass card">
+      <h2 class="h-lg">Authentication commands</h2>
+      <p class="muted mt-1 text-sm">Primitives for login, signup, MFA, password resets, and OAuth bridges.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">AUTH.SIGNUP</span><span class="cmd-desc">Create account + tokens</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.LOGIN</span><span class="cmd-desc">Password login → tokens</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.REFRESH</span><span class="cmd-desc">Rotate access token</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.LOGOUT</span><span class="cmd-desc">Revoke current session</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.FORGOT_PASSWORD</span><span class="cmd-desc">Send reset email</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.RESET_PASSWORD</span><span class="cmd-desc">Consume reset token</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.MFA_SETUP_TOTP</span><span class="cmd-desc">Begin TOTP enrollment</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.MFA_VERIFY</span><span class="cmd-desc">Submit 2FA code</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-users" class="glass card">
+      <h2 class="h-lg">Users</h2>
+      <p class="muted mt-1 text-sm">CRUD, role changes, avatar uploads, profile fields. Superadmins get the full list; users get self-service.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">USER.ME</span><span class="cmd-desc">Get the caller's profile</span></div>
+        <div class="cmd-row"><span class="cmd-name">USER.LIST</span><span class="cmd-desc">Paginated user list</span></div>
+        <div class="cmd-row"><span class="cmd-name">USER.UPDATE</span><span class="cmd-desc">Patch display_name, avatar</span></div>
+        <div class="cmd-row"><span class="cmd-name">USER.CHANGE_PASSWORD</span><span class="cmd-desc">Rotate password in-session</span></div>
+        <div class="cmd-row"><span class="cmd-name">USER.DELETE</span><span class="cmd-desc">Hard delete account</span></div>
+        <div class="cmd-row"><span class="cmd-name">USER.SET_ROLE</span><span class="cmd-desc">Assign RBAC role</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-sessions" class="glass card">
+      <h2 class="h-lg">Sessions</h2>
+      <p class="muted mt-1 text-sm">Every active login is a session record. Revoke per-device or revoke-all on password change.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">SESSION.LIST</span><span class="cmd-desc">Sessions for current user</span></div>
+        <div class="cmd-row"><span class="cmd-name">SESSION.REVOKE</span><span class="cmd-desc">Kill one session by id</span></div>
+        <div class="cmd-row"><span class="cmd-name">SESSION.REVOKE_ALL</span><span class="cmd-desc">Kill every session except current</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-teams" class="glass card">
+      <h2 class="h-lg">Teams &amp; RBAC</h2>
+      <p class="muted mt-1 text-sm">Multi-tenant workspaces with per-team roles and fine-grained permissions.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">TEAM.CREATE</span><span class="cmd-desc">Create workspace</span></div>
+        <div class="cmd-row"><span class="cmd-name">TEAM.INVITE</span><span class="cmd-desc">Email invite with role</span></div>
+        <div class="cmd-row"><span class="cmd-name">TEAM.LIST_MEMBERS</span><span class="cmd-desc">Roster of a workspace</span></div>
+        <div class="cmd-row"><span class="cmd-name">ROLE.LIST</span><span class="cmd-desc">Available roles</span></div>
+        <div class="cmd-row"><span class="cmd-name">PERMISSION.CHECK</span><span class="cmd-desc">Can user X do Y on Z?</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-flows" class="glass card">
+      <h2 class="h-lg">Flow engine</h2>
+      <p class="muted mt-1 text-sm">
+        Model the auth pipeline visually at <a href="/flows" class="text-fuchsia-300 underline decoration-fuchsia-400/40">/flows</a>.
+        Every trigger (<span class="mono">login</span>, <span class="mono">signup</span>, <span class="mono">refresh</span>…) runs the
+        enabled flow before the hardcoded path, so you can force MFA, deny by risk, or branch on IP allowlists without redeploying.
+      </p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">FLOW.LIST</span><span class="cmd-desc">All flows in the workspace</span></div>
+        <div class="cmd-row"><span class="cmd-name">FLOW.GET</span><span class="cmd-desc">One flow by name</span></div>
+        <div class="cmd-row"><span class="cmd-name">FLOW.CREATE</span><span class="cmd-desc">Define a new DAG</span></div>
+        <div class="cmd-row"><span class="cmd-name">FLOW.UPDATE</span><span class="cmd-desc">Patch nodes / edges</span></div>
+        <div class="cmd-row"><span class="cmd-name">FLOW.DELETE</span><span class="cmd-desc">Remove a flow</span></div>
+        <div class="cmd-row"><span class="cmd-name">FLOW.TEST</span><span class="cmd-desc">Dry-run against a context</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-webhooks" class="glass card">
+      <h2 class="h-lg">Webhooks</h2>
+      <p class="muted mt-1 text-sm">HMAC-signed, at-least-once outbound deliveries with automatic retries and a dead-letter view.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.CREATE</span><span class="cmd-desc">Register endpoint + secret</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.LIST</span><span class="cmd-desc">Configured endpoints</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.DELIVERY_LIST</span><span class="cmd-desc">Delivery attempts + status</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.REPLAY</span><span class="cmd-desc">Retry a failed delivery</span></div>
+      </div>
+    </section>
+
+    <section id="cmd-licenses" class="glass card">
+      <h2 class="h-lg">Licensing</h2>
+      <p class="muted mt-1 text-sm">Software licenses with feature flags, seat counts, expiration, and offline activation. Replaces Keygen / Cryptlex.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">LICENSE.ISSUE</span><span class="cmd-desc">Mint a new license key</span></div>
+        <div class="cmd-row"><span class="cmd-name">LICENSE.VALIDATE</span><span class="cmd-desc">Verify + bump last_seen</span></div>
+        <div class="cmd-row"><span class="cmd-name">LICENSE.REVOKE</span><span class="cmd-desc">Kill an active key</span></div>
+        <div class="cmd-row"><span class="cmd-name">LICENSE.TRANSFER</span><span class="cmd-desc">Move a key between machines</span></div>
+      </div>
+    </section>
+
+    <!-- Command search -->
+    <section id="commands" class="glass card">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h2 class="h-lg">All 399 commands</h2>
+          <p class="muted text-sm mt-1">Searchable reference. Click any command to copy its fully-qualified name.</p>
+        </div>
+        <div class="relative">
+          <input id="cmd-search" type="text" placeholder="Search commands…"
+                 class="bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-sm w-72 focus:outline-none focus:border-fuchsia-400/50" />
+        </div>
+      </div>
+      <div id="cmd-loading" class="muted text-sm mt-4">Loading registry from /api/v1/commands…</div>
+      <div id="cmd-list" class="mt-4 max-h-[480px] overflow-y-auto pr-2 grid md:grid-cols-2 gap-1"></div>
+    </section>
+
+    <!-- Error reference -->
+    <section id="errors" class="glass card">
+      <h2 class="h-lg">Error codes</h2>
+      <p class="muted mt-1 text-sm">Every failure returns one of these in <span class="mono">error.code</span>. They're stable — safe to branch on.</p>
+      <table class="err mt-4">
+        <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="c1">AUTH_ERROR</td><td class="c2">Invalid credentials, expired session, or MFA required.</td></tr>
+          <tr><td class="c1">TOKEN_EXPIRED</td><td class="c2">Access token expired — call AUTH.REFRESH with your refresh token.</td></tr>
+          <tr><td class="c1">TOKEN_INVALID</td><td class="c2">Token signature failed or was rotated out.</td></tr>
+          <tr><td class="c1">PERMISSION_DENIED</td><td class="c2">Authenticated, but the user lacks the required role/permission.</td></tr>
+          <tr><td class="c1">NOT_FOUND</td><td class="c2">Referenced resource does not exist or is not visible to the caller.</td></tr>
+          <tr><td class="c1">VALIDATION_ERROR</td><td class="c2">Request body failed schema validation. See message for details.</td></tr>
+          <tr><td class="c1">RATE_LIMITED</td><td class="c2">Too many requests. Back off per the Retry-After header.</td></tr>
+          <tr><td class="c1">FLOW_BLOCKED</td><td class="c2">Your configured flow denied this request — inspect flow.reason.</td></tr>
+          <tr><td class="c1">UNKNOWN_COMMAND</td><td class="c2">Command name not in the registry. Check spelling and case.</td></tr>
+          <tr><td class="c1">INTERNAL_ERROR</td><td class="c2">Bastionary misbehaved. Traces go to <a href="/status" class="text-fuchsia-300 underline">/status</a>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Rate limits -->
+    <section id="rate-limits" class="glass card">
+      <h2 class="h-lg">Rate limits</h2>
+      <p class="muted mt-2 text-sm">Defaults are generous; tune per-endpoint from the <a href="/admin" class="text-fuchsia-300 underline decoration-fuchsia-400/40">admin dashboard</a>.</p>
+      <ul class="mt-4 space-y-2 text-sm text-white/75">
+        <li>• <span class="mono text-white">AUTH.LOGIN</span> — 10 req / minute per IP (spike-guarded)</li>
+        <li>• <span class="mono text-white">AUTH.FORGOT_PASSWORD</span> — 3 req / hour per email</li>
+        <li>• General <span class="mono text-white">/api/v1/execute</span> — 600 req / minute per token</li>
+        <li>• Webhook redelivery — 5 attempts, exponential backoff capped at 1h</li>
+      </ul>
+    </section>
+
+    <!-- SDKs -->
+    <section id="sdks" class="glass card">
+      <h2 class="h-lg">SDKs</h2>
+      <p class="muted mt-2 text-sm">Official SDKs are thin wrappers — they speak the same command envelope. You never lose access to the underlying protocol.</p>
+      <div class="mt-4 grid md:grid-cols-3 gap-3">
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">JavaScript / TypeScript</div>
+          <div class="muted text-xs mt-1 mono">npm install @bastionary/sdk</div>
+        </a>
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">Python</div>
+          <div class="muted text-xs mt-1 mono">pip install bastionary</div>
+        </a>
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">Go</div>
+          <div class="muted text-xs mt-1 mono">go get github.com/bastionary/sdk-go</div>
+        </a>
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">Ruby</div>
+          <div class="muted text-xs mt-1 mono">gem install bastionary</div>
+        </a>
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">Java</div>
+          <div class="muted text-xs mt-1 mono">maven: com.bastionary:sdk:0.3.0</div>
+        </a>
+        <a class="glass card block hover:border-fuchsia-400/30 transition" style="padding:14px" href="#">
+          <div class="h-md">PHP</div>
+          <div class="muted text-xs mt-1 mono">composer require bastionary/sdk</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Passkeys & WebAuthn -->
+    <section id="passkeys" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-blue">PASSKEYS</span>
+      </div>
+      <h2 class="h-lg">Passkeys &amp; WebAuthn</h2>
+      <p class="muted mt-2 text-sm">Bastionary exposes the full WebAuthn ceremony as explicit API steps. Use it for first-factor passwordless sign-in, second-factor step-up, or account recovery hardening. The command surface below is the source of truth; avoid older AUTH-prefixed examples.</p>
+      <div class="mt-4 grid md:grid-cols-2 gap-2">
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.REGISTER_OPTIONS</span><span class="cmd-desc">Generate registration challenge + RP options</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.REGISTER_VERIFY</span><span class="cmd-desc">Verify attestation and persist credential</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.LOGIN_OPTIONS</span><span class="cmd-desc">Generate authentication challenge</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.LOGIN_VERIFY</span><span class="cmd-desc">Verify assertion and mint session tokens</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.LIST_CREDENTIALS</span><span class="cmd-desc">List registered passkeys for account settings UI</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBAUTHN.REVOKE</span><span class="cmd-desc">Revoke a lost or replaced credential</span></div>
+      </div>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a">// 1. Begin registration</span>
+const begin = await fetch('/api/v1/execute', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+  body: JSON.stringify({ command: 'WEBAUTHN.REGISTER_OPTIONS' })
+}).then(r => r.json());
+
+<span style="color:#f4a56a">// 2. Call the browser WebAuthn API with the returned publicKey options</span>
+const cred = await navigator.credentials.create({ publicKey: begin.data.options });
+
+<span style="color:#f4a56a">// 3. Complete registration with the attestation payload</span>
+await fetch('/api/v1/execute', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+  body: JSON.stringify({
+    command: 'WEBAUTHN.REGISTER_VERIFY',
+    params: { credential: cred }
+  })
+});</pre>
+      <div class="mt-4 grid md:grid-cols-2 gap-4 text-sm">
+        <div class="glass" style="padding:14px;border-radius:12px">
+          <div class="font-semibold text-white mb-2">Registration ceremony</div>
+          <p class="muted">Authenticated user requests <span class="mono text-white">WEBAUTHN.REGISTER_OPTIONS</span>, browser creates a credential, server verifies attestation with <span class="mono text-white">WEBAUTHN.REGISTER_VERIFY</span>, then the credential becomes available for passwordless login or MFA.</p>
+        </div>
+        <div class="glass" style="padding:14px;border-radius:12px">
+          <div class="font-semibold text-white mb-2">Authentication ceremony</div>
+          <p class="muted">Anonymous user requests <span class="mono text-white">WEBAUTHN.LOGIN_OPTIONS</span>, signs the challenge with a synced passkey or hardware key, and exchanges the assertion through <span class="mono text-white">WEBAUTHN.LOGIN_VERIFY</span> for tokens.</p>
+        </div>
+        <div class="glass" style="padding:14px;border-radius:12px">
+          <div class="font-semibold text-white mb-2">Fallback flows</div>
+          <p class="muted">Pair passkeys with TOTP, email OTP, or recovery codes. If a user loses their authenticator, let them sign in through a secondary factor, then revoke the old credential with <span class="mono text-white">WEBAUTHN.REVOKE</span>.</p>
+        </div>
+        <div class="glass" style="padding:14px;border-radius:12px">
+          <div class="font-semibold text-white mb-2">Attestation and recovery</div>
+          <p class="muted">Store attestation results only if your compliance posture needs device provenance. Most SaaS apps can accept platform and roaming authenticators alike, then rely on recovery codes or step-up auth for account rescue.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Social Login -->
+    <section id="social-login" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-green">SOCIAL</span>
+      </div>
+      <h2 class="h-lg">Social Login Setup</h2>
+      <p class="muted mt-2 text-sm">Bastionary ships first-party social login routes for Google, GitHub, and Discord today. Each provider follows the same shape: generate an auth URL, redirect the browser, receive the provider callback, and run the shared post-auth pipeline so social logins still honor MFA, risk, and lockout policy.</p>
+      <ol class="mt-4 space-y-3 text-sm text-white/80" style="padding-left:1.2em;list-style:decimal">
+        <li>Create an OAuth app in the upstream provider console.</li>
+        <li>Set the callback URL to the Bastionary social callback for that provider.</li>
+        <li>Use <span class="mono text-white">SOCIAL.AUTH_URL</span> to start the login and <span class="mono text-white">SOCIAL.CALLBACK</span> to complete it inside the unified auth flow.</li>
+      </ol>
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-sm" style="border-collapse:collapse">
+          <thead>
+            <tr style="color:rgba(255,255,255,0.6);text-transform:uppercase;font-size:11px;letter-spacing:.08em">
+              <th style="text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08)">Provider</th>
+              <th style="text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08)">Redirect URI</th>
+              <th style="text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08)">Scopes used</th>
+              <th style="text-align:left;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.08)">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">Google</td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">/api/auth/social/google/callback</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">openid email profile</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">Best default for consumer SaaS and workforce accounts.</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">GitHub</td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">/api/auth/social/github/callback</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">user:email</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">Use for developer audiences and OSS-heavy products.</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">Discord</td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">/api/auth/social/discord/callback</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)"><span class="mono text-white">identify email</span></td>
+              <td style="padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.04)">Useful for community-led products and support portals.</td>
+            </tr>
+            <tr>
+              <td style="padding:10px 12px">Microsoft / Apple</td>
+              <td style="padding:10px 12px">Not exposed in the current router set</td>
+              <td style="padding:10px 12px">N/A</td>
+              <td style="padding:10px 12px">Treat as unsupported on this build; do not advertise until routes and provider handlers exist.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre class="code-body mono mt-3" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">POST /api/v1/execute
+{
+  "command": "SOCIAL.AUTH_URL",
+  "params": {
+    "provider": "google",
+    "redirect_uri": "https://app.bastionary.com/api/auth/social/google/callback"
+  }
+}</pre>
+      <pre class="code-body mono mt-3" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">GET /api/auth/social/google
+GET /api/auth/social/google/callback?code=...&amp;state=...
+
+POST /api/v1/execute
+{
+  "command": "SOCIAL.CALLBACK",
+  "params": {
+    "provider": "google",
+    "code": "&lt;provider callback code&gt;",
+    "redirect_uri": "https://app.bastionary.com/api/auth/social/google/callback"
+  }
+}</pre>
+      <p class="muted mt-3 text-sm">Linked-account management lives under <span class="mono text-white">AUTH.SOCIAL_LINKED</span> and <span class="mono text-white">AUTH.SOCIAL_UNLINK</span>. On first social login, Bastionary normalizes the upstream profile into the same user/session pipeline as password login.</p>
+    </section>
+
+    <!-- M2M / Service Accounts -->
+    <section id="m2m" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-blue">M2M / SERVICE ACCOUNTS</span>
+      </div>
+      <h2 class="h-lg">Service Accounts &amp; M2M Auth</h2>
+      <p class="muted mt-2 text-sm">Bastionary treats app registrations as OAuth clients. Create the app once, store the generated API key as the client secret, exchange it for an M2M token through <span class="mono text-white">M2M.TOKEN</span>, and optionally bind that token to a DPoP key for sender-constrained access.</p>
+
+      <div class="h-md mt-6 mb-2">Step 1 — Create a service account</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Creates a client_id + client_secret pair</span>
+POST /api/v1/execute
+{
+  "command": "APP.REGISTER",
+  "params": {
+    "name": "demo-worker",
+    "slug": "demo-worker",
+    "description": "Background job client",
+    "redirect_urls": []
+  }
+}
+<span style="color:#86efac">// Response — persist both values immediately:</span>
+{ "app": { "id": "uuid", "slug": "demo-worker" }, "api_key": "sk_live_..." }</pre>
+
+      <div class="h-md mt-6 mb-2">Step 2 — Exchange credentials for a token</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># curl</span>
+curl -X POST https://app.bastionary.com/api/m2m/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "client_id": "demo-worker",
+    "client_secret": "'"$API_KEY"'",
+    "scopes": ["read"],
+    "audience": "api",
+    "ttl_seconds": 3600
+  }'
+
+<span style="color:#f4a56a"># Python</span>
+resp = requests.post("https://app.bastionary.com/api/m2m/token", json={
+    "client_id": os.environ["BASTION_CLIENT_ID"],
+    "client_secret": os.environ["BASTION_CLIENT_SECRET"],
+    "scopes": ["read"],
+    "audience": "api",
+})
+token = resp.json()["data"]["access_token"]</pre>
+
+      <div class="h-md mt-6 mb-2">Step 3 — Call the API</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">curl -X POST https://app.bastionary.com/api/v1/execute \
+  -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"command":"USER.LIST","limit":50}'</pre>
+
+      <div class="h-md mt-6 mb-2">DPoP hardening (recommended for agents and internal services)</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">POST /api/v1/execute
+{
+  "command": "DPOP.REGISTER",
+  "params": {
+    "public_jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." },
+    "ttl_hours": 24
+  }
+}
+
+POST /api/v1/execute
+{
+  "command": "DPOP.THUMBPRINT",
+  "params": {
+    "public_jwk": { "kty": "EC", "crv": "P-256", "x": "...", "y": "..." }
+  }
+}</pre>
+
+      <div class="h-md mt-6 mb-2">Rotate the client secret</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">POST /api/v1/execute
+{
+  "command": "APP.ROTATE_KEY",
+  "params": {
+    "app_id": "&lt;uuid from APP.REGISTER&gt;"
+  }
+}</pre>
+
+      <p class="muted mt-6 text-sm">Introspection validates an M2M token's signature, revocation state, and <span class="mono text-white">m2m</span> token type. It requires no auth, so resource servers can call it freely to verify a presented token before honoring a request. An expired, revoked, or non-M2M token returns <span class="mono text-white">{"active": false, "error": "..."}</span>.</p>
+      <div class="h-md mt-6 mb-2">Step 4 — Introspect a token</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Introspect — no auth required</span>
+curl -X POST https://app.bastionary.com/api/m2m/introspect \
+  -H "Content-Type: application/json" \
+  -d '{"token": "&lt;access_token&gt;"}'
+
+<span style="color:#86efac">// data on success:</span>
+{
+  "active": true,
+  "sub": "demo-worker",
+  "azp": "demo-worker",
+  "scope": "read",
+  "exp": 1717000000,
+  "iat": 1716996400,
+  "jti": "3f9c1e2a-...",
+  "client_name": "demo-worker"
+}</pre>
+
+      <p class="muted mt-6 text-sm">Revocation requires a superadmin Bearer token. It takes the token's <span class="mono text-white">jti</span> — returned by <span class="mono text-white">M2M.TOKEN</span> at issuance or surfaced by introspection — and takes effect immediately, so every later introspection of that <span class="mono text-white">jti</span> returns <span class="mono text-white">active: false</span>.</p>
+      <div class="h-md mt-6 mb-2">Step 5 — Revoke a token</div>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Revoke — superadmin token required</span>
+curl -X POST https://app.bastionary.com/api/m2m/revoke \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"jti": "&lt;jti from token issuance&gt;"}'
+
+<span style="color:#86efac">// data on success:</span>
+{ "revoked": true, "jti": "3f9c1e2a-..." }</pre>
+
+      <div class="grid md:grid-cols-2 gap-2 text-sm mt-4">
+        <div class="cmd-row"><span class="cmd-name">M2M.TOKEN</span><span class="cmd-desc">Client-credentials token issuance</span></div>
+        <div class="cmd-row"><span class="cmd-name">M2M.INTROSPECT</span><span class="cmd-desc">Validate token state and claims</span></div>
+        <div class="cmd-row"><span class="cmd-name">M2M.REVOKE</span><span class="cmd-desc">Revoke a token by JTI</span></div>
+        <div class="cmd-row"><span class="cmd-name">DPOP.REGISTER</span><span class="cmd-desc">Bind a public key to the caller</span></div>
+        <div class="cmd-row"><span class="cmd-name">DPOP.VERIFY</span><span class="cmd-desc">Validate a proof JWT against method/URL</span></div>
+        <div class="cmd-row"><span class="cmd-name">DPOP.LIST</span><span class="cmd-desc">List current bindings</span></div>
+        <div class="cmd-row"><span class="cmd-name">DPOP.REVOKE</span><span class="cmd-desc">Revoke a binding</span></div>
+        <div class="cmd-row"><span class="cmd-name">DPOP.THUMBPRINT</span><span class="cmd-desc">Compute RFC 7638 JWK thumbprint</span></div>
+      </div>
+
+      <div class="mt-4 p-3 rounded-xl" style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2)">
+        <p class="text-sm" style="color:#fca5a5"><strong>Security:</strong> Never commit the app API key / client secret to source control. Store it in env vars or a real secrets manager, rotate it with <span class="mono">APP.ROTATE_KEY</span>, and prefer DPoP for long-lived agents that can hold a private key safely.</p>
+      </div>
+    </section>
+
+    <!-- Migration Guide -->
+    <section id="migration" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-amber">MIGRATION</span>
+      </div>
+      <h2 class="h-lg">Migrating from Auth0</h2>
+      <p class="muted mt-2 text-sm">Bastionary uses the same OIDC protocol and JWT structure as Auth0. Most migrations are under an hour — swap the domain, import users, update redirect URIs.</p>
+      <ol class="mt-4 space-y-3 text-sm text-white/80" style="padding-left:1.2em;list-style:decimal">
+        <li><strong class="text-white">Export users</strong> — Use the Auth0 Management API: <span class="mono">GET /api/v2/users?per_page=100</span>. Export email, sub, app_metadata, and user_metadata fields.</li>
+        <li><strong class="text-white">Import users</strong> — Call <span class="mono text-white">USER.BULK_IMPORT</span> with the exported JSON. Map: <span class="mono">sub → external_id</span>, <span class="mono">email → email</span>, <span class="mono">app_metadata → metadata_json</span>.</li>
+        <li><strong class="text-white">Update OIDC config</strong> — Replace your Auth0 domain (<span class="mono">yourapp.auth0.com</span>) with <span class="mono text-white">app.bastionary.com</span> in your application config.</li>
+        <li><strong class="text-white">Swap SDK</strong> — Replace <span class="mono">auth0</span> package with <span class="mono text-white">@bastionary/sdk</span>. The command surface maps 1:1 for login, signup, token refresh, and MFA.</li>
+        <li><strong class="text-white">Update redirect URIs</strong> — In your OAuth app config, update the allowed callback URL to your Bastionary instance. Test the full login → token → verify flow.</li>
+      </ol>
+      <div class="mt-4 p-3 rounded-xl" style="background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.2)">
+        <p class="text-sm" style="color:#86efac">Keycloak and Clerk migrations follow the same pattern. Keycloak users: export the realm JSON and use <span class="mono">USER.BULK_IMPORT</span>. Clerk users: export via the Clerk Dashboard → Users → Export.</p>
+      </div>
+    </section>
+
+    <!-- Deployment -->
+    <section id="deployment" class="glass card">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="pill pill-purple">DEPLOYMENT</span>
+      </div>
+      <h2 class="h-lg">Self-Hosting &amp; Deployment</h2>
+      <p class="muted mt-2 text-sm">One command gets you running. PostgreSQL 14+ required. Works on any Linux host, Docker, or Kubernetes.</p>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Docker one-liner</span>
+docker run -d -p 8400:8400 \
+  -e DATABASE_URL="postgresql+asyncpg://user:pass@host/bastionary" \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e BASTION_HOST="https://app.yourapp.com" \
+  bastionary/server:latest</pre>
+      <div class="mt-4">
+        <div class="h-md mb-2">Key environment variables</div>
+        <div class="grid md:grid-cols-2 gap-2 text-sm">
+          <div class="cmd-row"><span class="cmd-name">DATABASE_URL</span><span class="cmd-desc">PostgreSQL async DSN (required)</span></div>
+          <div class="cmd-row"><span class="cmd-name">JWT_SECRET</span><span class="cmd-desc">32+ byte secret for JWT signing (required)</span></div>
+          <div class="cmd-row"><span class="cmd-name">BASTION_HOST</span><span class="cmd-desc">Public URL of your instance</span></div>
+          <div class="cmd-row"><span class="cmd-name">BASTION_ENABLE_PUBLIC_REGISTRATION</span><span class="cmd-desc">Set false to disable self-signup</span></div>
+          <div class="cmd-row"><span class="cmd-name">BASTION_ENCRYPTION_KEY</span><span class="cmd-desc">Fernet key for PII field encryption (optional)</span></div>
+        </div>
+      </div>
+      <div class="mt-4 p-3 rounded-xl" style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2)">
+        <p class="text-sm" style="color:#7dd3fc"><strong>HA setup:</strong> Run 2+ gunicorn workers (<span class="mono">--workers 4</span>) behind Caddy or nginx. A <span class="mono">docker-compose.yml</span> with PostgreSQL + Bastionary + Caddy is included in the repo.</p>
+      </div>
+
+      <div class="h-md mt-6 mb-2">Kubernetes deployment</div>
+      <p class="muted text-sm mb-3">The service is stateless — scale replicas freely. Use a managed PostgreSQL (RDS, Cloud SQL, Supabase, Neon). Store secrets in a Kubernetes Secret or external secrets operator.</p>
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># secret.yaml — never commit this, use sealed-secrets or external-secrets</span>
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bastionary-secrets
+type: Opaque
+stringData:
+  DATABASE_URL: "postgresql+asyncpg://bastionary:pass@pg-host/bastionary"
+  JWT_SECRET: "your-32-byte-secret"
+  BASTION_HOST: "https://auth.yourapp.com"
+---
+<span style="color:#f4a56a"># deployment.yaml</span>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bastionary
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: bastionary
+  template:
+    metadata:
+      labels:
+        app: bastionary
+    spec:
+      containers:
+        - name: bastionary
+          image: bastionary/server:latest
+          ports:
+            - containerPort: 8400
+          envFrom:
+            - secretRef:
+                name: bastionary-secrets
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8400
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8400
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+---
+<span style="color:#f4a56a"># service.yaml</span>
+apiVersion: v1
+kind: Service
+metadata:
+  name: bastionary
+spec:
+  selector:
+    app: bastionary
+  ports:
+    - port: 80
+      targetPort: 8400</pre>
+
+      <div class="mt-4">
+        <div class="h-md mb-2">Backup &amp; restore</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Backup (run from host or cron)</span>
+pg_dump -Fc $DATABASE_URL > bastionary-$(date +%Y%m%d).dump
+
+<span style="color:#f4a56a"># Restore</span>
+pg_restore -d $DATABASE_URL bastionary-20260401.dump
+
+<span style="color:#f4a56a"># Key rotation (JWT signing keys) — zero-downtime with key overlap</span>
+curl -X POST $BASTION_HOST/api/v1/execute \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -d '{"command":"JWT_KEY.ROTATE","algorithm":"ES256","overlap_hours":24}'</pre>
+      </div>
+    </section>
+
+    <!-- Framework Quickstarts -->
+    <section id="qs-nextjs" class="glass card">
+      <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">NEXT.JS</span></div>
+      <h2 class="h-lg">Next.js Quickstart</h2>
+      <p class="muted mt-2 text-sm">Add Bastionary auth to a Next.js 14+ app using the App Router. Works with Server Components and middleware.</p>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Install</span>
+npm install bastionary-js
+
+<span style="color:#f4a56a"># .env.local</span>
+NEXT_PUBLIC_BASTIONARY_URL=https://app.bastionary.com
+BASTIONARY_APP_ID=your_app_id</pre>
+      <div class="mt-4">
+        <div class="h-md mb-2">middleware.ts</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> { bastionaryMiddleware } <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'bastionary-js/next'</span>
+<span style="color:#7dd3fc">export default</span> bastionaryMiddleware({
+  publicRoutes: [<span style="color:#86efac">'/'</span>, <span style="color:#86efac">'/about'</span>],
+  loginUrl: <span style="color:#86efac">'/login'</span>,
+})
+<span style="color:#7dd3fc">export const</span> config = { matcher: [<span style="color:#86efac">'/((?!_next|static|favicon).*)'</span>] }</pre>
+      </div>
+      <div class="mt-4">
+        <div class="h-md mb-2">app/api/auth/[...bastionary]/route.ts</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> { handleAuth } <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'bastionary-js/next'</span>
+<span style="color:#7dd3fc">export const</span> { GET, POST } = handleAuth()</pre>
+      </div>
+      <div class="mt-4">
+        <div class="h-md mb-2">app/dashboard/page.tsx — read the session</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> { getSession } <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'bastionary-js/next/server'</span>
+<span style="color:#7dd3fc">export default async function</span> <span style="color:#f4a56a">Dashboard</span>() {
+  <span style="color:#7dd3fc">const</span> session = <span style="color:#7dd3fc">await</span> getSession()  <span style="color:#6b7280">// { user, access_token }</span>
+  <span style="color:#7dd3fc">return</span> &lt;div&gt;Hello {session.user.email}&lt;/div&gt;
+}</pre>
+      </div>
+    </section>
+
+    <section id="qs-react" class="glass card">
+      <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">REACT SPA</span></div>
+      <h2 class="h-lg">React SPA Quickstart</h2>
+      <p class="muted mt-2 text-sm">Client-side React with Vite or CRA. Token stored in memory (not localStorage) for XSS protection.</p>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Install</span>
+npm install bastionary-js</pre>
+      <div class="mt-4">
+        <div class="h-md mb-2">main.tsx — wrap your app</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> { BastionaryProvider } <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'bastionary-js/react'</span>
+<span style="color:#7dd3fc">import</span> App <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'./App'</span>
+
+createRoot(document.getElementById(<span style="color:#86efac">'root'</span>)!).render(
+  &lt;BastionaryProvider url=<span style="color:#86efac">"https://app.bastionary.com"</span>&gt;
+    &lt;App /&gt;
+  &lt;/BastionaryProvider&gt;
+)</pre>
+      </div>
+      <div class="mt-4">
+        <div class="h-md mb-2">Anywhere in your app</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> { useAuth } <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'bastionary-js/react'</span>
+
+<span style="color:#7dd3fc">function</span> <span style="color:#f4a56a">Nav</span>() {
+  <span style="color:#7dd3fc">const</span> { user, signIn, signOut, isLoading } = useAuth()
+  <span style="color:#7dd3fc">if</span> (isLoading) <span style="color:#7dd3fc">return</span> null
+  <span style="color:#7dd3fc">return</span> user
+    ? &lt;button onClick={signOut}&gt;Sign out {user.email}&lt;/button&gt;
+    : &lt;button onClick={() =&gt; signIn()}&gt;Sign in&lt;/button&gt;
+}</pre>
+      </div>
+    </section>
+
+    <section id="qs-python" class="glass card">
+      <div class="flex items-center gap-3 mb-2"><span class="pill pill-green">PYTHON</span></div>
+      <h2 class="h-lg">Python / FastAPI Quickstart</h2>
+      <p class="muted mt-2 text-sm">Protect FastAPI routes with Bastionary JWT verification. Zero session storage — stateless verification using the JWKS endpoint.</p>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Install</span>
+pip install bastionary python-jose[cryptography] httpx</pre>
+      <div class="mt-4">
+        <div class="h-md mb-2">auth.py — JWT verification middleware</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">import</span> httpx
+<span style="color:#7dd3fc">from</span> jose <span style="color:#7dd3fw">import</span> jwt, JWTError
+<span style="color:#7dd3fc">from</span> fastapi <span style="color:#7dd3fw">import</span> Depends, HTTPException, status
+<span style="color:#7dd3fc">from</span> fastapi.security <span style="color:#7dd3fw">import</span> OAuth2PasswordBearer
+
+BASTIONARY_URL = <span style="color:#86efac">"https://app.bastionary.com"</span>
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span style="color:#86efac">"/token"</span>)
+
+<span style="color:#f4a56a">_jwks_cache</span> = None
+
+<span style="color:#7dd3fc">async def</span> <span style="color:#f4a56a">get_jwks</span>():
+    <span style="color:#7dd3fc">global</span> _jwks_cache
+    <span style="color:#7dd3fc">if not</span> _jwks_cache:
+        <span style="color:#7dd3fc">async with</span> httpx.AsyncClient() <span style="color:#7dd3fc">as</span> c:
+            r = <span style="color:#7dd3fc">await</span> c.get(f<span style="color:#86efac">"{BASTIONARY_URL}/.well-known/jwks.json"</span>)
+            _jwks_cache = r.json()[<span style="color:#86efac">"keys"</span>]
+    <span style="color:#7dd3fc">return</span> _jwks_cache
+
+<span style="color:#7dd3fc">async def</span> <span style="color:#f4a56a">require_user</span>(token: str = Depends(oauth2_scheme)):
+    keys = <span style="color:#7dd3fc">await</span> get_jwks()
+    <span style="color:#7dd3fc">try</span>:
+        payload = jwt.decode(token, keys, algorithms=[<span style="color:#86efac">"RS256"</span>])
+        <span style="color:#7dd3fc">return</span> payload
+    <span style="color:#7dd3fc">except</span> JWTError:
+        <span style="color:#7dd3fc">raise</span> HTTPException(status.HTTP_401_UNAUTHORIZED)
+
+<span style="color:#6b7280"># Usage:</span>
+<span style="color:#f4a56a">@app.get</span>(<span style="color:#86efac">"/me"</span>)
+<span style="color:#7dd3fc">async def</span> <span style="color:#f4a56a">me</span>(user = Depends(require_user)):
+    <span style="color:#7dd3fc">return</span> {<span style="color:#86efac">"sub"</span>: user[<span style="color:#86efac">"sub"</span>], <span style="color:#86efac">"email"</span>: user.get(<span style="color:#86efac">"email"</span>)}</pre>
+      </div>
+    </section>
+
+    <section id="qs-go" class="glass card">
+      <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">GO</span></div>
+      <h2 class="h-lg">Go Quickstart</h2>
+      <p class="muted mt-2 text-sm">Verify Bastionary JWTs in any Go HTTP server. Uses standard library + <code style="font-family:monospace;font-size:11px;background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px">golang-jwt/jwt</code>.</p>
+      <pre class="code-body mono mt-4" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Install</span>
+go get github.com/golang-jwt/jwt/v5
+go get github.com/MicahParks/keyfunc/v3</pre>
+      <div class="mt-4">
+        <div class="h-md mb-2">auth/middleware.go</div>
+        <pre class="code-body mono" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#7dd3fc">package</span> auth
+
+<span style="color:#7dd3fc">import</span> (
+    <span style="color:#86efac">"net/http"</span>
+    <span style="color:#86efac">"strings"</span>
+    keyfunc <span style="color:#86efac">"github.com/MicahParks/keyfunc/v3"</span>
+    jwt <span style="color:#86efac">"github.com/golang-jwt/jwt/v5"</span>
+)
+
+<span style="color:#7dd3fc">const</span> jwksURL = <span style="color:#86efac">"https://app.bastionary.com/.well-known/jwks.json"</span>
+
+<span style="color:#7dd3fc">var</span> jwks, _ = keyfunc.NewDefaultCtx(context.Background(), []<span style="color:#7dd3fc">string</span>{jwksURL})
+
+<span style="color:#7dd3fc">func</span> <span style="color:#f4a56a">RequireAuth</span>(next http.Handler) http.Handler {
+    <span style="color:#7dd3fc">return</span> http.HandlerFunc(<span style="color:#7dd3fc">func</span>(w http.ResponseWriter, r *http.Request) {
+        raw := strings.TrimPrefix(r.Header.Get(<span style="color:#86efac">"Authorization"</span>), <span style="color:#86efac">"Bearer "</span>)
+        token, err := jwt.Parse(raw, jwks.Keyfunc)
+        <span style="color:#7dd3fc">if</span> err != nil || !token.Valid {
+            http.Error(w, <span style="color:#86efac">"Unauthorized"</span>, <span style="color:#fca5a5">401</span>)
+            <span style="color:#7dd3fc">return</span>
+        }
+        next.ServeHTTP(w, r)
+    })
+}</pre>
+      </div>
+    </section>
+
+    <div class="pt-6 text-center">
+      <a href="#commands" class="btn-ghost">Browse all commands →</a>
+    </div>
+  </main>
+</div>
+</div>
+
+<script>
+// ─── Code tab switching ─────────────────────────────────────────────
+document.querySelectorAll('.code-tab-group').forEach(group => {
+  const groupKey = group.dataset.group;
+  group.querySelectorAll('.code-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const lang = tab.dataset.lang;
+      group.querySelectorAll('.code-tab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll(`pre[data-group="${groupKey}"]`).forEach(pre => {
+        pre.classList.toggle('hide', pre.dataset.lang !== lang);
+      });
+    });
+  });
+});
+
+// ─── Copy buttons ───────────────────────────────────────────────────
+document.querySelectorAll('.copy-btn[data-copy-group]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const group = btn.dataset.copyGroup;
+    const visible = document.querySelector(`pre[data-group="${group}"]:not(.hide)`);
+    if (!visible) return;
+    try {
+      await navigator.clipboard.writeText(visible.innerText);
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1600);
+    } catch (e) {
+      btn.textContent = 'Failed';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    }
+  });
+});
+
+// ─── Command search (loads /api/v1/commands if available) ──────────
+(async function loadCommands() {
+  const listEl = document.getElementById('cmd-list');
+  const loadEl = document.getElementById('cmd-loading');
+  const searchEl = document.getElementById('cmd-search');
+  let commands = [];
+
+  try {
+    const r = await fetch('/api/v1/commands');
+    if (r.ok) {
+      const body = await r.json();
+      commands = body.commands || body.data || body || [];
+      if (!Array.isArray(commands)) commands = Object.keys(commands);
+    }
+  } catch (e) { /* fall through */ }
+
+  if (!commands.length) {
+    try {
+      const r = await fetch('/api/openapi.json');
+      if (r.ok) {
+        const spec = await r.json();
+        const bag = new Set();
+        Object.values(spec.paths || {}).forEach(methods => {
+          Object.values(methods).forEach(op => {
+            (op.tags || []).forEach(t => bag.add(t));
+            if (op.operationId) bag.add(op.operationId);
+          });
+        });
+        commands = [...bag];
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  if (!commands.length) {
+    loadEl.textContent = 'Registry endpoint unavailable. Reference the core command groups above.';
+    return;
+  }
+
+  loadEl.classList.add('hide');
+
+  const normalized = commands
+    .map(c => typeof c === 'string'
+      ? { code: c, description: '' }
+      : { code: c.code || c.name || c.command || '', description: c.description || c.desc || '', category: c.category || '' })
+    .filter(c => c.code);
+
+  function render(filter = '') {
+    const f = filter.trim().toLowerCase();
+    const matches = normalized
+      .filter(c => !f || c.code.toLowerCase().includes(f) || (c.description || '').toLowerCase().includes(f))
+      .sort((a, b) => a.code.localeCompare(b.code));
+    listEl.innerHTML = matches.slice(0, 400).map(c =>
+      `<div class="cmd-row" data-name="${c.code}">
+         <span class="cmd-name">${c.code}</span>
+         ${c.description ? `<span class="cmd-desc">${c.description.replace(/</g, '&lt;')}</span>` : ''}
+       </div>`
+    ).join('') || '<div class="muted text-sm col-span-2 px-3">No commands match.</div>';
+    listEl.querySelectorAll('.cmd-row').forEach(row => {
+      row.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(row.dataset.name); } catch (e) {}
+        const name = row.querySelector('.cmd-name');
+        const orig = name.textContent;
+        name.textContent = orig + ' · copied';
+        setTimeout(() => { name.textContent = orig; }, 1200);
+      });
+    });
+  }
+
+  render();
+  searchEl.addEventListener('input', e => render(e.target.value));
+})();
+
+// ─── Active sidebar link on scroll ──────────────────────────────────
+const sections = [...document.querySelectorAll('section[id], header[id]')];
+const links = [...document.querySelectorAll('.side-link')];
+function updateActive() {
+  const y = window.scrollY + 140;
+  let current = sections[0]?.id;
+  for (const s of sections) {
+    if (s.offsetTop <= y) current = s.id;
+  }
+  links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current));
+}
+window.addEventListener('scroll', updateActive, { passive: true });
+updateActive();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

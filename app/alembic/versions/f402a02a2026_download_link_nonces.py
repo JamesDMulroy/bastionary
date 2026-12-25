@@ -4,10 +4,10 @@ One row per issued presigned download link (services.download_links); the
 nonce is spent once by an atomic UPDATE, so a copied or replayed link is
 refused even across workers.
 
-Self-hosted edition: the upstream revision with this id also created two
-tables for paid product sites, which this edition does not ship. Only the
-download-link table is created here; the revision id is unchanged so the
-alembic chain stays intact (installed by the export strip step).
+An earlier revision with this id also created two tables for paid product
+sites. Payments are no longer part of the product, so only the download-link
+table is created here; the revision id is unchanged so the alembic chain
+stays intact.
 
 The app's init_db create_all may already have built the table, so the create
 (table and index) is guarded by an inspector check, and downgrade only drops

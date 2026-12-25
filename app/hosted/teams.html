@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Teams — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field textarea, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(232,112,42,0.4); }
+
+  .team-row { padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center;
+    gap: 14px; margin-bottom: 10px; cursor: pointer; transition: all .15s; }
+  .team-row:hover { background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.12); }
+  .team-row.active { background: rgba(232,112,42,0.08); border-color: rgba(232,112,42,0.3); }
+  .team-avatar { width: 44px; height: 44px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 17px;
+    flex-shrink: 0;
+  }
+
+  .member-row { display: grid; grid-template-columns: 36px 1fr auto auto; gap: 12px; padding: 10px 14px;
+    border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 8px; align-items: center; font-size: 13px; }
+  .avatar-sm { width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 13px; }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 500px; width: 100%; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Teams</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="text-white font-semibold">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8 flex items-end justify-between flex-wrap gap-4">
+  <div>
+    <span class="pill pill-blue">WORKSPACES &amp; RBAC</span>
+    <h1 class="h-xl mt-4 gradient-text">Teams</h1>
+    <p class="mt-3 text-white/60 max-w-2xl">Multi-tenant workspaces with per-member roles. Invite teammates by email, assign roles, and manage access.</p>
+  </div>
+  <button id="btn-create" class="btn-primary">+ Create team</button>
+</header>
+
+<div id="auth-warn"></div>
+
+<div class="grid grid-cols-12 gap-6">
+  <!-- LEFT: team list -->
+  <div class="col-span-12 lg:col-span-4">
+    <section class="glass card">
+      <div class="flex items-center justify-between">
+        <div class="h-lg">Your teams</div>
+        <span class="pill pill-purple" id="team-count">—</span>
+      </div>
+      <div id="team-list" class="mt-4"></div>
+      <div id="team-alert"></div>
+    </section>
+  </div>
+
+  <!-- RIGHT: selected team detail -->
+  <div class="col-span-12 lg:col-span-8">
+    <section class="glass card hide" id="team-detail-empty-hide">
+      <div id="detail-empty" class="text-center py-16">
+        <div class="muted text-sm">Select a team on the left or create a new one.</div>
+      </div>
+    </section>
+
+    <section class="glass card" id="team-detail">
+      <div class="flex items-start justify-between flex-wrap gap-3">
+        <div class="flex items-start gap-4">
+          <div class="team-avatar" id="d-avatar" style="width:56px; height:56px; font-size:22px;">·</div>
+          <div>
+            <div class="h-lg" id="d-name">—</div>
+            <div class="muted text-xs mt-1 mono" id="d-slug">—</div>
+            <div class="muted text-xs mt-1" id="d-meta">—</div>
+          </div>
+        </div>
+        <div class="flex gap-2 items-center">
+          <button id="btn-invite" class="btn-primary btn-sm">+ Invite member</button>
+          <button id="btn-delete-team" class="btn-danger">Delete team</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="flex items-center justify-between mb-3">
+        <div class="h-md">Members</div>
+        <div class="muted text-xs" id="d-member-count">—</div>
+      </div>
+      <div id="d-members"></div>
+      <div id="d-alert"></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<!-- Create team modal -->
+<div id="modal-create" class="modal-bg">
+  <div class="modal glass card" style="padding: 28px;">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="h-lg">Create a team</div>
+        <div class="muted text-sm mt-1">You become the team owner with full privileges.</div>
+      </div>
+      <button class="btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <div class="divider"></div>
+    <div class="space-y-4">
+      <div class="field"><label>Name</label><input id="c-name" placeholder="Acme Engineering"/></div>
+      <div class="field"><label>Slug (optional)</label><input id="c-slug" class="mono" placeholder="acme-eng"/></div>
+      <div class="field"><label>Description (optional)</label><input id="c-desc"/></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="field"><label>Plan</label>
+          <select id="c-plan">
+            <option value="free">free</option>
+            <option value="pro">pro</option>
+            <option value="team">team</option>
+            <option value="enterprise">enterprise</option>
+          </select>
+        </div>
+        <div class="field"><label>Max members</label><input id="c-max" type="number" min="1" value="10"/></div>
+      </div>
+    </div>
+    <div class="mt-6 flex items-center gap-3 justify-end">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button id="btn-submit-create" class="btn-primary">Create team</button>
+    </div>
+    <div id="create-alert"></div>
+  </div>
+</div>
+
+<!-- Invite member modal -->
+<div id="modal-invite" class="modal-bg">
+  <div class="modal glass card" style="padding: 28px; max-width: 460px;">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="h-lg">Invite a teammate</div>
+        <div class="muted text-sm mt-1">They'll receive an email with a secure accept link.</div>
+      </div>
+      <button class="btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <div class="divider"></div>
+    <div class="space-y-4">
+      <div class="field"><label>Email</label><input id="i-email" placeholder="teammate@example.com"/></div>
+      <div class="field"><label>Role</label>
+        <select id="i-role">
+          <option value="member">member</option>
+          <option value="admin">admin</option>
+          <option value="owner">owner</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-6 flex items-center gap-3 justify-end">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button id="btn-submit-invite" class="btn-primary">Send invite</button>
+    </div>
+    <div id="invite-alert"></div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+let STATE = { teams: [], selected: null, members: [], me: null };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function initials(s) {
+  const parts = String(s || '?').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] || '?').slice(0, 2).toUpperCase();
+}
+function relTime(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!r.ok || body.ok === false) {
+    const msg = (body.error && (body.error.message || body.error)) || body.detail || 'Command failed';
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return body.data;
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+if (!TOKEN) {
+  $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage teams.</div>`;
+}
+
+// ────────────────────────────────────────────────────────────────────
+async function loadMe() {
+  try { STATE.me = await exec('USER.ME', {}); } catch (e) {}
+}
+async function loadTeams() {
+  try {
+    const d = await exec('TEAM.LIST', {});
+    STATE.teams = Array.isArray(d) ? d : (d.items || d.teams || []);
+    renderTeams();
+    if (STATE.teams.length && !STATE.selected) selectTeam(STATE.teams[0]);
+    else if (!STATE.teams.length) { STATE.selected = null; showDetail(); }
+  } catch (e) {
+    showAlert('team-alert', 'err', e.message);
+  }
+}
+
+function renderTeams() {
+  $('team-count').textContent = STATE.teams.length;
+  const list = $('team-list');
+  if (!STATE.teams.length) {
+    list.innerHTML = '<div class="muted text-sm">No teams yet. Create one to get started.</div>';
+    return;
+  }
+  list.innerHTML = STATE.teams.map(t => {
+    const isActive = STATE.selected && t.id === STATE.selected.id;
+    const name = t.name || t.slug || 'Team';
+    return `
+      <div class="team-row ${isActive ? 'active' : ''}" data-team-id="${esc(t.id)}">
+        <div class="team-avatar">${esc(initials(name))}</div>
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-semibold truncate">${esc(name)}</div>
+          <div class="mono text-[11px] text-white/40 truncate">${esc(t.slug || '')}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  list.querySelectorAll('[data-team-id]').forEach(row => {
+    row.addEventListener('click', () => {
+      const t = STATE.teams.find(x => x.id === row.dataset.teamId);
+      if (t) selectTeam(t);
+    });
+  });
+}
+
+function selectTeam(t) {
+  STATE.selected = t;
+  renderTeams();
+  showDetail();
+  loadMembers();
+}
+
+function showDetail() {
+  const show = !!STATE.selected;
+  $('team-detail').classList.toggle('hide', !show);
+  $('team-detail-empty-hide').classList.toggle('hide', show);
+  if (!show) return;
+  const t = STATE.selected;
+  $('d-avatar').textContent = initials(t.name || t.slug);
+  $('d-name').textContent = t.name || t.slug || 'Team';
+  $('d-slug').textContent = t.slug || '';
+  const bits = [];
+  if (t.plan) bits.push(t.plan);
+  if (t.max_members) bits.push(`max ${t.max_members} members`);
+  if (t.created_at) bits.push('created ' + relTime(t.created_at));
+  $('d-meta').textContent = bits.join(' · ');
+}
+
+async function loadMembers() {
+  if (!STATE.selected) return;
+  try {
+    const d = await exec('MEMBER.LIST', { team_id: STATE.selected.id });
+    STATE.members = d.items || d.members || [];
+    renderMembers();
+  } catch (e) {
+    $('d-members').innerHTML = `<div class="muted text-sm">${esc(e.message)}</div>`;
+  }
+}
+
+function renderMembers() {
+  const members = STATE.members;
+  $('d-member-count').textContent = `${members.length} member${members.length === 1 ? '' : 's'}`;
+  if (!members.length) {
+    $('d-members').innerHTML = '<div class="muted text-sm">No members yet. Invite your first teammate.</div>';
+    return;
+  }
+  const meId = STATE.me?.id;
+  $('d-members').innerHTML = members.map(m => {
+    const name = m.user_display_name || m.display_name || m.user_email || m.email || m.user_id;
+    const email = m.user_email || m.email || '';
+    const role = (m.role || 'member').toLowerCase();
+    const roleCls = role === 'owner' ? 'pill-red' : (role === 'admin' ? 'pill-amber' : 'pill-purple');
+    const isMe = meId && m.user_id === meId;
+    const canModify = !isMe && role !== 'owner';
+    return `
+      <div class="member-row">
+        <div class="avatar-sm">${esc(initials(name))}</div>
+        <div class="min-w-0">
+          <div class="font-semibold truncate">${esc(name)} ${isMe ? '<span class="pill pill-blue ml-1">you</span>' : ''}</div>
+          <div class="muted text-[11px] mono truncate">${esc(email)}</div>
+        </div>
+        <div><span class="pill ${roleCls}">${esc(role)}</span></div>
+        <div>
+          ${canModify ? `
+            <select class="bg-black/40 border border-white/10 rounded-md px-2 py-1 text-xs mr-1" data-role="${esc(m.user_id)}">
+              <option value="member" ${role==='member'?'selected':''}>member</option>
+              <option value="admin" ${role==='admin'?'selected':''}>admin</option>
+            </select>
+            <button class="btn-danger" data-remove="${esc(m.user_id)}">Remove</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('d-members').querySelectorAll('[data-role]').forEach(sel => {
+    sel.addEventListener('change', async () => {
+      try {
+        await exec('MEMBER.UPDATE_ROLE', { team_id: STATE.selected.id, user_id: sel.dataset.role, role: sel.value });
+        showAlert('d-alert', 'ok', 'Role updated.');
+        loadMembers();
+      } catch (e) { showAlert('d-alert', 'err', e.message); }
+    });
+  });
+  $('d-members').querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Remove this member from the team?')) return;
+      btn.disabled = true;
+      try {
+        await exec('MEMBER.REMOVE', { team_id: STATE.selected.id, user_id: btn.dataset.remove });
+        showAlert('d-alert', 'ok', 'Member removed.');
+        loadMembers();
+      } catch (e) { showAlert('d-alert', 'err', e.message); }
+      finally { btn.disabled = false; }
+    });
+  });
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Modals
+// ────────────────────────────────────────────────────────────────────
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+document.querySelectorAll('[data-close-modal]').forEach(b =>
+  b.addEventListener('click', () => document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open')))
+);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open')); });
+
+$('btn-create').addEventListener('click', () => {
+  $('c-name').value = $('c-slug').value = $('c-desc').value = '';
+  $('c-max').value = 10;
+  $('c-plan').value = 'free';
+  $('create-alert').innerHTML = '';
+  openModal('modal-create');
+  setTimeout(() => $('c-name').focus(), 50);
+});
+
+$('btn-submit-create').addEventListener('click', async () => {
+  const params = { name: $('c-name').value.trim() };
+  if (!params.name) { showAlert('create-alert', 'err', 'Name required.'); return; }
+  const slug = $('c-slug').value.trim(); if (slug) params.slug = slug;
+  const desc = $('c-desc').value.trim(); if (desc) params.description = desc;
+  params.plan = $('c-plan').value;
+  const mx = parseInt($('c-max').value, 10); if (mx > 0) params.max_members = mx;
+  const btn = $('btn-submit-create'); btn.disabled = true;
+  try {
+    const d = await exec('TEAM.CREATE', params);
+    showAlert('create-alert', 'ok', 'Team created.');
+    setTimeout(async () => {
+      closeModal('modal-create');
+      await loadTeams();
+      const created = STATE.teams.find(t => t.id === d.id);
+      if (created) selectTeam(created);
+    }, 500);
+  } catch (e) { showAlert('create-alert', 'err', e.message); }
+  finally { btn.disabled = false; }
+});
+
+$('btn-invite').addEventListener('click', () => {
+  $('i-email').value = '';
+  $('i-role').value = 'member';
+  $('invite-alert').innerHTML = '';
+  openModal('modal-invite');
+  setTimeout(() => $('i-email').focus(), 50);
+});
+$('btn-submit-invite').addEventListener('click', async () => {
+  const email = $('i-email').value.trim();
+  const role = $('i-role').value;
+  if (!email) { showAlert('invite-alert', 'err', 'Email required.'); return; }
+  const btn = $('btn-submit-invite'); btn.disabled = true;
+  try {
+    await exec('MEMBER.INVITE', { team_id: STATE.selected.id, email, role });
+    showAlert('invite-alert', 'ok', 'Invite sent.');
+    setTimeout(() => { closeModal('modal-invite'); loadMembers(); }, 600);
+  } catch (e) { showAlert('invite-alert', 'err', e.message); }
+  finally { btn.disabled = false; }
+});
+
+$('btn-delete-team').addEventListener('click', async () => {
+  if (!STATE.selected) return;
+  if (!confirm(`Delete team "${STATE.selected.name}"? This cannot be undone.`)) return;
+  try {
+    await exec('TEAM.DELETE', { team_id: STATE.selected.id });
+    STATE.selected = null;
+    await loadTeams();
+    showAlert('team-alert', 'ok', 'Team deleted.');
+  } catch (e) {
+    showAlert('d-alert', 'err', e.message);
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+if (TOKEN) {
+  (async () => {
+    await loadMe();
+    await loadTeams();
+  })();
+}
+
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

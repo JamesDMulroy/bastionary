@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise Connections — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(34,197,94,0.12), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25);
+    cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: rgba(251,191,36,0.2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-green { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(34,197,94,0.10); color: #86efac; border: 1px solid rgba(34,197,94,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-green:hover { background: rgba(34,197,94,0.2); }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .modal { max-width: 560px; width: 100%; border-radius: 20px; padding: 28px; }
+  .conn-card { border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); transition: border-color .2s; }
+  .conn-card:hover { border-color: rgba(232,112,42,0.25); }
+  .notice { padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .notice-amber { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); color: #fcd34d; }
+  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 260px; color: #f4a56a; }
+  .provider-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+  .pi-saml { background: rgba(56,189,248,0.15); color: #f4a56a; }
+  .pi-oidc { background: rgba(232,112,42,0.10); color: #e8702a; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <div class="flex items-start justify-between flex-wrap gap-4">
+      <div>
+        <h1 class="h-xl gradient-text mb-2">Enterprise Connections</h1>
+        <p class="muted" style="font-size:15px">Configure SAML and OIDC identity providers for enterprise SSO</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('create-modal')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add Connection
+      </button>
+    </div>
+  </div>
+
+  <!-- ORG SELECTOR -->
+  <div class="glass card mb-6">
+    <div class="flex items-center gap-4 flex-wrap">
+      <div style="flex:1;min-width:200px">
+        <label class="fld">Organization ID</label>
+        <input id="org-id" class="inp" placeholder="org_xxx or UUID" oninput="debounceLoad()" />
+      </div>
+      <div style="padding-top:22px">
+        <button class="btn-primary" onclick="loadConnections()">Load Connections</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONNECTIONS LIST -->
+  <div class="glass card">
+    <div class="section-h">
+      <span class="h-md">Identity Providers</span>
+      <span id="conn-count" class="pill pill-purple hidden">0 connections</span>
+    </div>
+    <div id="conn-list">
+      <div class="muted" style="font-size:13px;padding:30px 0;text-align:center">Enter an Org ID above to load connections</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- CREATE MODAL -->
+<div id="create-modal" class="modal-bg" style="display:none">
+  <div class="glass modal" style="max-width:600px">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Add Connection</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('create-modal')">✕</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="fld">Organization ID *</label>
+        <input id="c-org" class="inp" placeholder="org_xxx" />
+      </div>
+      <div>
+        <label class="fld">Connection Name *</label>
+        <input id="c-name" class="inp" placeholder="Okta SAML, Azure AD…" />
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="fld">Protocol *</label>
+      <div class="flex gap-3 mt-1">
+        <label class="flex-1 flex items-center gap-3 p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)" onclick="selectType('saml')">
+          <input type="radio" name="ctype" value="saml" checked style="accent-color:#f4a56a" />
+          <span class="provider-icon pi-saml">S</span>
+          <div><div style="font-size:13px;font-weight:600">SAML 2.0</div><div class="muted" style="font-size:11px">Okta, Azure AD, OneLogin</div></div>
+        </label>
+        <label class="flex-1 flex items-center gap-3 p-3 rounded-xl cursor-pointer" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)" onclick="selectType('oidc')">
+          <input type="radio" name="ctype" value="oidc" style="accent-color:#e8702a" />
+          <span class="provider-icon pi-oidc">O</span>
+          <div><div style="font-size:13px;font-weight:600">OIDC</div><div class="muted" style="font-size:11px">Google, Auth0, Cognito</div></div>
+        </label>
+      </div>
+    </div>
+
+    <!-- SAML CONFIG -->
+    <div id="saml-config">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:10px">SAML Configuration</div>
+      <div class="grid gap-3">
+        <div>
+          <label class="fld">IdP SSO URL</label>
+          <input id="saml-sso" class="inp mono" placeholder="https://idp.example.com/sso/saml" />
+        </div>
+        <div>
+          <label class="fld">IdP Entity ID</label>
+          <input id="saml-entity" class="inp mono" placeholder="https://idp.example.com/entity" />
+        </div>
+        <div>
+          <label class="fld">IdP X.509 Certificate (PEM)</label>
+          <textarea id="saml-cert" class="inp mono" rows="3" placeholder="-----BEGIN CERTIFICATE-----&#10;…&#10;-----END CERTIFICATE-----" style="resize:vertical"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- OIDC CONFIG -->
+    <div id="oidc-config" style="display:none">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:10px">OIDC Configuration</div>
+      <div class="grid gap-3">
+        <div>
+          <label class="fld">Issuer URL</label>
+          <input id="oidc-issuer" class="inp mono" placeholder="https://accounts.google.com" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="fld">Client ID</label>
+            <input id="oidc-client-id" class="inp mono" placeholder="client_id" />
+          </div>
+          <div>
+            <label class="fld">Client Secret</label>
+            <input id="oidc-client-secret" class="inp mono" type="password" placeholder="••••••••" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 mt-6">
+      <button class="btn-ghost" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn-primary" onclick="createConnection()">Add Connection</button>
+    </div>
+    <div id="create-result" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Edit Connection</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('edit-modal')">✕</button>
+    </div>
+    <input type="hidden" id="edit-id" />
+    <div class="mb-4">
+      <label class="fld">Name</label>
+      <input id="edit-name" class="inp" />
+    </div>
+    <div class="mb-4">
+      <label class="fld">Config JSON</label>
+      <textarea id="edit-config" class="inp mono" rows="6" style="resize:vertical"></textarea>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:20px">
+      <input type="checkbox" id="edit-enabled" style="accent-color:#e8702a" />
+      Enabled
+    </label>
+    <div class="flex justify-end gap-3">
+      <button class="btn-ghost" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+    <div id="edit-result" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- TEST RESULT MODAL -->
+<div id="test-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Connection Test</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('test-modal')">✕</button>
+    </div>
+    <pre id="test-result" class="json-view"></pre>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let debTimer;
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function debounceLoad() { clearTimeout(debTimer); debTimer = setTimeout(loadConnections, 600); }
+
+function selectType(t) {
+  document.getElementById('saml-config').style.display = t === 'saml' ? '' : 'none';
+  document.getElementById('oidc-config').style.display = t === 'oidc' ? '' : 'none';
+}
+
+async function loadConnections() {
+  const org_id = document.getElementById('org-id').value.trim();
+  if (!org_id) return;
+  const r = await cmd('ENTERPRISE.CONNECTION.LIST', { org_id });
+  const items = r.data?.connections || r.data || [];
+  const cnt = document.getElementById('conn-count');
+  cnt.textContent = items.length + ' connection' + (items.length !== 1 ? 's' : '');
+  cnt.classList.remove('hidden');
+
+  if (!items.length) {
+    document.getElementById('conn-list').innerHTML = `
+      <div style="padding:40px 0;text-align:center">
+        <div class="muted" style="font-size:13px;margin-bottom:12px">No connections configured for this organization</div>
+        <button class="btn-primary" onclick="document.getElementById('c-org').value=document.getElementById('org-id').value;openModal('create-modal')">Add First Connection</button>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('conn-list').innerHTML = items.map(c => `
+    <div class="conn-card mb-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="provider-icon ${c.type === 'saml' ? 'pi-saml' : 'pi-oidc'}">${c.type === 'saml' ? 'S' : 'O'}</div>
+          <div>
+            <div style="font-size:14px;font-weight:600">${c.name}</div>
+            <div class="muted mono" style="font-size:11px">${c.connection_id || c.id}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="pill ${c.type === 'saml' ? 'pill-blue' : 'pill-purple'}">${c.type}</span>
+          <span class="pill ${c.enabled !== false ? 'pill-green' : 'pill-red'}">${c.enabled !== false ? 'Active' : 'Disabled'}</span>
+          <button class="btn-green btn-sm" onclick="testConn('${c.connection_id || c.id}')">Test</button>
+          <button class="btn-amber btn-sm" onclick="editConn(${JSON.stringify(c).replace(/"/g,'&quot;')})">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteConn('${c.connection_id || c.id}', '${c.name}')">Delete</button>
+        </div>
+      </div>
+      ${c.config ? `<div class="mt-3"><pre class="json-view" style="max-height:80px">${JSON.stringify(c.config, null, 2)}</pre></div>` : ''}
+    </div>
+  `).join('');
+}
+
+async function createConnection() {
+  const org_id = document.getElementById('c-org').value.trim();
+  const name = document.getElementById('c-name').value.trim();
+  const type = document.querySelector('input[name="ctype"]:checked').value;
+  if (!org_id || !name) { alert('Org ID and name are required.'); return; }
+
+  let config = {};
+  if (type === 'saml') {
+    config = {
+      sso_url: document.getElementById('saml-sso').value.trim(),
+      entity_id: document.getElementById('saml-entity').value.trim(),
+      certificate: document.getElementById('saml-cert').value.trim(),
+    };
+  } else {
+    config = {
+      issuer: document.getElementById('oidc-issuer').value.trim(),
+      client_id: document.getElementById('oidc-client-id').value.trim(),
+      client_secret: document.getElementById('oidc-client-secret').value.trim(),
+    };
+  }
+
+  const r = await cmd('ENTERPRISE.CONNECTION.CREATE', { org_id, name, type, config });
+  const el = document.getElementById('create-result');
+  if (r.ok) {
+    el.innerHTML = '<div class="notice notice-green">Connection created.</div>';
+    document.getElementById('org-id').value = org_id;
+    loadConnections();
+    setTimeout(() => closeModal('create-modal'), 1200);
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+function editConn(c) {
+  document.getElementById('edit-id').value = c.connection_id || c.id;
+  document.getElementById('edit-name').value = c.name;
+  document.getElementById('edit-config').value = JSON.stringify(c.config || {}, null, 2);
+  document.getElementById('edit-enabled').checked = c.enabled !== false;
+  document.getElementById('edit-result').innerHTML = '';
+  openModal('edit-modal');
+}
+
+async function saveEdit() {
+  const id = document.getElementById('edit-id').value;
+  let config;
+  try { config = JSON.parse(document.getElementById('edit-config').value); } catch { alert('Invalid JSON in config.'); return; }
+  const r = await cmd('ENTERPRISE.CONNECTION.UPDATE', {
+    connection_id: id,
+    name: document.getElementById('edit-name').value.trim(),
+    config,
+    enabled: document.getElementById('edit-enabled').checked
+  });
+  const el = document.getElementById('edit-result');
+  if (r.ok) {
+    el.innerHTML = '<div class="notice notice-green">Updated.</div>';
+    loadConnections();
+    setTimeout(() => closeModal('edit-modal'), 1200);
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+async function testConn(id) {
+  const r = await cmd('ENTERPRISE.CONNECTION.TEST', { connection_id: id });
+  document.getElementById('test-result').textContent = JSON.stringify(r.data || r, null, 2);
+  openModal('test-modal');
+}
+
+async function deleteConn(id, name) {
+  if (!confirm(`Delete connection "${name}"?`)) return;
+  const r = await cmd('ENTERPRISE.CONNECTION.DELETE', { connection_id: id });
+  if (r.ok) loadConnections();
+  else alert(r.error || 'Failed');
+}
+</script>
+</body>
+</html>

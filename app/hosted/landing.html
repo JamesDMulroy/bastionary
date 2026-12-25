@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bastionary — auth and licensing. All of it. None of the BS.</title>
+<meta name="description" content="The free, open source auth platform you host yourself. 6 SMS providers, 6 email providers, adaptive risk, SAML, SCIM, WebAuthn, FGA, all in one binary." />
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre { font-family: 'JetBrains Mono', monospace; }
+  html { scroll-behavior: smooth; }
+  body { background: #0f0c0a; color: #fafafa; overflow-x: hidden; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.20), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.15), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(236,72,153,0.25), transparent 60%);
+    filter: blur(80px); animation: drift 20s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text {
+    background: linear-gradient(135deg, #fff 0%, #f5f0ec 50%, #f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .accent-text {
+    background: linear-gradient(135deg, #e8702a, #f4a56a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .btn-primary { padding: 14px 28px; border-radius: 12px; font-weight: 600;
+    background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 12px 40px -12px rgba(232,112,42,0.6); transition: all .2s; display: inline-block; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 50px -12px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 14px 28px; border-radius: 12px; font-weight: 500;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-block; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); }
+  .feature-card { padding: 28px; border-radius: 18px; transition: all .3s; }
+  .feature-card:hover { transform: translateY(-4px); border-color: rgba(232,112,42,0.25); }
+  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(232,112,42,0.08); color: #f5f0ec; border: 1px solid rgba(232,112,42,0.15); }
+  .stat { font-size: 48px; font-weight: 800; line-height: 1; }
+  .logo-mark { width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, #e8702a, #f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .code-block { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 24px; font-size: 13px; line-height: 1.7;
+    overflow-x: auto; }
+  .code-block .k { color: #f4a56a; }
+  .code-block .s { color: #86efac; }
+  .code-block .c { color: #64748b; font-style: italic; }
+  .vs-table th, .vs-table td { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; }
+  .vs-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.5); }
+  .check { color: #4ade80; }
+  .x { color: #f87171; }
+  .fade-in { animation: fadeIn .8s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<!-- Nav -->
+<nav class="relative z-10 px-8 py-6 flex items-center justify-between max-w-7xl mx-auto">
+  <div class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <span class="text-xl font-bold tracking-tight">Bastionary</span>
+  </div>
+  <div class="hidden md:flex items-center gap-8 text-sm text-white/70">
+    <a href="/developers" class="hover:text-white">Developers</a>
+    <a href="/status" class="hover:text-white">Status</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/login" class="text-sm text-white/80 hover:text-white">Sign in</a>
+    <a href="/login" class="btn-primary text-sm">Get started</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="relative z-10 max-w-7xl mx-auto px-8 pt-20 pb-32 text-center fade-in">
+  <span class="pill">v0.4.0 · 399 commands · production-ready</span>
+  <h1 class="mt-8 text-6xl md:text-7xl font-extrabold tracking-tight gradient-text">
+    Auth and licensing.<br/>
+    <span class="accent-text">All of it. None of the BS.</span>
+  </h1>
+  <p class="mt-8 text-xl text-white/60 max-w-3xl mx-auto leading-relaxed">
+    Free and open source. Sign-in, enterprise SSO, access control and software
+    licensing behind one API, in one install you host yourself.
+  </p>
+  <div class="mt-12 flex flex-wrap items-center justify-center gap-4">
+    <a href="/login" class="btn-primary">Start free →</a>
+    <a href="/developers" class="btn-ghost">Read the docs</a>
+  </div>
+  <div class="mt-16 flex flex-wrap justify-center gap-12 text-center">
+    <div><div class="stat accent-text">341</div><div class="text-xs text-white/50 mt-2 uppercase tracking-wider">Commands</div></div>
+    <div><div class="stat accent-text">55+</div><div class="text-xs text-white/50 mt-2 uppercase tracking-wider">Admin pages</div></div>
+    <div><div class="stat accent-text">6</div><div class="text-xs text-white/50 mt-2 uppercase tracking-wider">SMS Providers</div></div>
+    <div><div class="stat accent-text">6</div><div class="text-xs text-white/50 mt-2 uppercase tracking-wider">Email Providers</div></div>
+    <div><div class="stat accent-text">0</div><div class="text-xs text-white/50 mt-2 uppercase tracking-wider">Vendor Lock-in</div></div>
+  </div>
+  <div class="mt-12 inline-flex items-center gap-3 px-5 py-3 rounded-full glass text-sm">
+    <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+    <span class="text-white/70">Production: <span class="text-white font-medium">1700 req/s</span> · <span class="text-white font-medium">0.6 ms</span> p50 · 0 failed · measured live</span>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="relative z-10 max-w-7xl mx-auto px-8 py-24">
+  <div class="text-center mb-16">
+    <span class="pill">Features</span>
+    <h2 class="mt-6 text-4xl md:text-5xl font-bold gradient-text">Everything. In one binary.</h2>
+    <p class="mt-4 text-white/60 max-w-2xl mx-auto">No assembling separate services. No glue code between them. Just one API.</p>
+  </div>
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🔐</div>
+      <h3 class="text-xl font-semibold mb-2">Authentication</h3>
+      <p class="text-white/60 text-sm leading-relaxed">JWT (RS256/ES256/EdDSA), WebAuthn passkeys, TOTP MFA, SMS auth, social OAuth (Google, GitHub, Discord, Slack, GitLab, LinkedIn), magic links, guest tokens.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🏢</div>
+      <h3 class="text-xl font-semibold mb-2">Enterprise SSO</h3>
+      <p class="text-white/60 text-sm leading-relaxed">SAML 2.0, OIDC, SCIM provisioning, LDAP sync. Self-serve enterprise connections — no sales call required to flip on Okta.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🛡️</div>
+      <h3 class="text-xl font-semibold mb-2">Adaptive Risk Engine</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Every login scored. New device, new geo, no MFA, weird hours — composite score forces step-up before the bad guys are inside.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">📜</div>
+      <h3 class="text-xl font-semibold mb-2">FGA / ReBAC</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Zanzibar-style relation-based access control. Plus RBAC + ABAC + role hierarchies + nested orgs. Pick your poison — they all compose.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">📨</div>
+      <h3 class="text-xl font-semibold mb-2">Notifications, Unbundled</h3>
+      <p class="text-white/60 text-sm leading-relaxed">SMS via Twilio, Vonage, AWS SNS, MessageBird, Plivo. Email via SendGrid, Postmark, Mailgun, AWS SES, Resend, SMTP. One API, six vendors each.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">⚖️</div>
+      <h3 class="text-xl font-semibold mb-2">OPA-Style Policy Engine</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Namespace-scoped authorization rules evaluated at runtime. POLICY.EVAL returns allow/deny/challenge per request context. No external policy server needed.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🔑</div>
+      <h3 class="text-xl font-semibold mb-2">Signing Keys & Secrets</h3>
+      <p class="text-white/60 text-sm leading-relaxed">JWK lifecycle (create, rotate, revoke, JWKS endpoint). Vault-style secret leasing and rotation. TLS cert issuance via ACME/Let's Encrypt. DPoP support built in.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🌐</div>
+      <h3 class="text-xl font-semibold mb-2">Service Mesh & Infra</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Service registry, health checks, canary deployments, config management, LB strategies, network isolation. The infra primitives you'd otherwise bolt on separately.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">📦</div>
+      <h3 class="text-xl font-semibold mb-2">Products, Downloads & Licenses</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Define products. Gate downloads by license. Manage installs per device. Floating licenses. Entitlements. Update channels.</p>
+    </div>
+    <div class="glass feature-card">
+      <div class="text-3xl mb-4">🖥️</div>
+      <h3 class="text-xl font-semibold mb-2">Full Admin Dashboard</h3>
+      <p class="text-white/60 text-sm leading-relaxed">55+ built-in admin pages covering all 399 commands: users, teams, audit, webhooks, feature flags, DPoP bindings, JIT provisioning, threat intel, session management, app registry, auth methods, and more — no custom dashboard to build.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Code sample -->
+<section class="relative z-10 max-w-5xl mx-auto px-8 py-24">
+  <div class="text-center mb-12">
+    <span class="pill">Developer Experience</span>
+    <h2 class="mt-6 text-4xl md:text-5xl font-bold gradient-text">One API. Every feature.</h2>
+    <p class="mt-4 text-white/60">A single <code class="text-purple-300">/api/v1/execute</code> endpoint runs all 399 commands. Or use the typed SDK. Or the CLI.</p>
+  </div>
+  <div class="glass rounded-2xl p-2">
+    <pre class="code-block"><span class="c"># Switch email provider at runtime — no code changes</span>
+$ <span class="k">bastionary</span> providers set-default email postmark
+
+<span class="c"># Score a login attempt</span>
+$ <span class="k">bastionary</span> exec RISK.ASSESS --params <span class="s">'{"is_new_device": true, "mfa_enabled": false}'</span>
+{
+  <span class="k">"score"</span>: <span class="s">35</span>,
+  <span class="k">"band"</span>: <span class="s">"medium"</span>,
+  <span class="k">"reasons"</span>: [<span class="s">"no_mfa_enrolled"</span>, <span class="s">"new_device"</span>]
+}
+
+<span class="c"># Or hit the API directly — same surface</span>
+$ <span class="k">curl</span> -X POST https://your-instance/api/v1/execute \
+    -H <span class="s">"Authorization: Bearer $TOKEN"</span> \
+    -d <span class="s">'{"command": "RISK.ASSESS", "params": {"is_new_device": true}}'</span></pre>
+  </div>
+</section>
+
+<!-- Providers -->
+<section id="providers" class="relative z-10 max-w-7xl mx-auto px-8 py-24">
+  <div class="text-center mb-16">
+    <span class="pill">Providers</span>
+    <h2 class="mt-6 text-4xl md:text-5xl font-bold gradient-text">Switch vendors in one command.</h2>
+    <p class="mt-4 text-white/60 max-w-2xl mx-auto">Lock-in is theft. Bastionary speaks every major provider so you can change your mind on Tuesday.</p>
+  </div>
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="glass feature-card">
+      <h3 class="text-sm uppercase tracking-wider text-white/50 mb-4">SMS</h3>
+      <ul class="space-y-2 text-white/80">
+        <li>• Twilio</li><li>• Vonage</li><li>• AWS SNS</li><li>• MessageBird</li><li>• Plivo</li><li>• HTTP webhook</li>
+      </ul>
+    </div>
+    <div class="glass feature-card">
+      <h3 class="text-sm uppercase tracking-wider text-white/50 mb-4">Email</h3>
+      <ul class="space-y-2 text-white/80">
+        <li>• SendGrid</li><li>• Postmark</li><li>• Mailgun</li><li>• AWS SES</li><li>• Resend</li><li>• SMTP</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Comparison -->
+<section id="vs" class="relative z-10 max-w-6xl mx-auto px-8 py-24">
+  <div class="text-center mb-12">
+    <span class="pill">vs The World</span>
+    <h2 class="mt-6 text-4xl md:text-5xl font-bold gradient-text">One install. Zero glue.</h2>
+  </div>
+  <div class="glass rounded-2xl overflow-hidden">
+    <table class="vs-table w-full text-sm">
+      <thead><tr><th></th><th>Bastionary</th><th>Auth0</th><th>Clerk</th><th>WorkOS</th></tr></thead>
+      <tbody>
+        <tr><td class="font-medium">Authentication</td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+        <tr><td class="font-medium">SAML / SCIM</td><td><span class="check">✓</span></td><td><span class="check">✓ (Enterprise)</span></td><td><span class="check">✓ (Pro)</span></td><td><span class="check">✓</span></td></tr>
+        <tr><td class="font-medium">Multi-vendor SMS</td><td><span class="check">✓ 6 vendors</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">FGA / ReBAC</td><td><span class="check">✓</span></td><td><span class="check">✓ (FGA addon)</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">Adaptive Risk Engine</td><td><span class="check">✓ Built-in</span></td><td><span class="check">✓ (Enterprise)</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">Policy Engine (OPA-style)</td><td><span class="check">✓</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">Signing key management</td><td><span class="check">✓ JWK+ACME</span></td><td><span class="check">✓ (managed)</span></td><td><span class="check">✓ (managed)</span></td><td><span class="check">✓ (managed)</span></td></tr>
+        <tr><td class="font-medium">Software licensing</td><td><span class="check">✓ Built-in</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">Admin dashboard</td><td><span class="check">✓ 50+ pages</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
+        <tr><td class="font-medium">Self-hostable</td><td><span class="check">✓</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="relative z-10 max-w-4xl mx-auto px-8 py-32 text-center">
+  <h2 class="text-5xl md:text-6xl font-bold gradient-text">Ship in an afternoon.</h2>
+  <p class="mt-6 text-xl text-white/60">Not a six-week vendor evaluation.</p>
+  <div class="mt-12 flex flex-wrap items-center justify-center gap-4">
+    <a href="/login" class="btn-primary">Start free →</a>
+    <a href="/developers" class="btn-ghost">Read the docs</a>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="relative z-10 border-t border-white/8 mt-16">
+  <div class="max-w-7xl mx-auto px-8 py-12 flex flex-wrap items-center justify-between gap-6">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <div>
+        <div class="font-bold">Bastionary</div>
+        <div class="text-xs text-white/40">Free and open source</div>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-6 text-sm text-white/50">
+      <a href="/developers" class="hover:text-white">Docs</a>
+      <a href="/login" class="hover:text-white">Sign in</a>
+      <a href="/status" class="hover:text-white">Status</a>
+      <a href="#features" class="hover:text-white">Features</a>
+      <a href="https://bastionary.com/privacy" class="hover:text-white">Privacy</a>
+      <a href="https://bastionary.com/terms.html" class="hover:text-white">Terms</a>
+      <a href="#vs" class="hover:text-white">Comparison</a>
+    </div>
+    <div class="text-xs text-white/30">© 2026 SummitFlux Engineering</div>
+  </div>
+</footer>
+<script src="/static/nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SSO Enforcement — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(251,191,36,0.12), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: rgba(239,68,68,0.10); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-danger:hover { background: rgba(239,68,68,0.18); }
+  .btn-amber-full { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-amber-full:hover { background: rgba(251,191,36,0.18); }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .notice { padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .notice-amber { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); color: #fcd34d; }
+  .status-card { border-radius: 16px; padding: 24px; border: 1px solid rgba(255,255,255,0.08); }
+  .big-toggle { width: 56px; height: 30px; border-radius: 999px; cursor: pointer; transition: background .2s; position: relative; flex-shrink: 0; border: none; }
+  .big-toggle .knob { width: 22px; height: 22px; border-radius: 50%; background: white; position: absolute; top: 4px; transition: left .2s; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .big-toggle.on { background: linear-gradient(135deg,#e8702a,#f4a56a); }
+  .big-toggle.on .knob { left: 30px; }
+  .big-toggle.off { background: rgba(255,255,255,0.12); }
+  .big-toggle.off .knob { left: 4px; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-4xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <h1 class="h-xl gradient-text mb-2">SSO Enforcement</h1>
+    <p class="muted" style="font-size:15px">Require single sign-on for organization members and manage bypass exceptions</p>
+  </div>
+
+  <!-- ORG LOOKUP -->
+  <div class="glass card mb-6">
+    <div class="flex items-end gap-4">
+      <div style="flex:1">
+        <label class="fld">Organization ID</label>
+        <input id="org-id" class="inp" placeholder="org_xxx or UUID" />
+      </div>
+      <button class="btn-primary" onclick="loadOrgStatus()">Load Status</button>
+    </div>
+  </div>
+
+  <!-- STATUS CARD -->
+  <div id="status-section" style="display:none">
+    <div class="status-card glass mb-6">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <div class="h-md mb-1">SSO Enforcement</div>
+          <p class="muted" style="font-size:13px">When enabled, all members of this organization must authenticate via SSO. Password login is blocked.</p>
+        </div>
+        <div class="flex items-center gap-4">
+          <span id="enforce-badge" class="pill pill-red">Disabled</span>
+          <button id="enforce-toggle" class="big-toggle off" onclick="toggleEnforcement()"></button>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-4">
+        <div style="padding:14px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
+          <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:6px">SSO Required</div>
+          <div id="st-required" style="font-size:20px;font-weight:700">—</div>
+        </div>
+        <div style="padding:14px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
+          <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:6px">Provider</div>
+          <div id="st-provider" style="font-size:20px;font-weight:700">—</div>
+        </div>
+        <div style="padding:14px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
+          <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:6px">Active Bypasses</div>
+          <div id="st-bypasses" style="font-size:20px;font-weight:700">—</div>
+        </div>
+      </div>
+      <div id="enforce-result" class="mt-4"></div>
+    </div>
+
+    <!-- BYPASS MANAGEMENT -->
+    <div class="glass card">
+      <div class="h-md mb-2">Bypass Exemptions</div>
+      <p class="muted mb-4" style="font-size:13px">Grant temporary SSO bypass to specific organizations (e.g., during migration or for service accounts).</p>
+
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="fld">Target Org ID</label>
+          <input id="bypass-org" class="inp" placeholder="org_xxx (defaults to selected org)" />
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button class="btn-amber-full" onclick="toggleBypass(true)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Grant Bypass
+        </button>
+        <button class="btn-danger" onclick="toggleBypass(false)">Remove Bypass</button>
+      </div>
+      <div id="bypass-result" class="mt-4"></div>
+    </div>
+
+    <!-- GLOBAL STATUS -->
+    <div class="glass card mt-6">
+      <div class="section-h">
+        <span class="h-md">Global Platform Status</span>
+        <button class="btn-ghost btn-sm" onclick="loadGlobalStatus()">Check</button>
+      </div>
+      <div id="global-status" class="muted" style="font-size:13px">Click Check to load global SSO enforcement status.</div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let currentEnforced = false;
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function getOrgId() {
+  const id = document.getElementById('org-id').value.trim();
+  if (!id) { alert('Enter an Organization ID.'); return null; }
+  return id;
+}
+
+async function loadOrgStatus() {
+  const org_id = getOrgId();
+  if (!org_id) return;
+  const r = await cmd('SSO.ORG_STATUS', { org_id });
+  const d = r.data || {};
+  document.getElementById('status-section').style.display = '';
+
+  currentEnforced = d.require_sso || d.sso_required || false;
+  updateToggleUI(currentEnforced);
+
+  document.getElementById('st-required').textContent = currentEnforced ? 'Yes' : 'No';
+  document.getElementById('st-provider').textContent = d.provider || d.connection_type || '—';
+  document.getElementById('st-bypasses').textContent = d.bypass_count ?? d.bypasses?.length ?? '—';
+}
+
+function updateToggleUI(on) {
+  const toggle = document.getElementById('enforce-toggle');
+  const badge = document.getElementById('enforce-badge');
+  toggle.innerHTML = '<div class="knob"></div>';
+  toggle.className = 'big-toggle ' + (on ? 'on' : 'off');
+  badge.textContent = on ? 'Enforced' : 'Disabled';
+  badge.className = 'pill ' + (on ? 'pill-green' : 'pill-red');
+}
+
+async function toggleEnforcement() {
+  const org_id = getOrgId();
+  if (!org_id) return;
+  const newVal = !currentEnforced;
+  const r = await cmd('SSO.ENFORCE_ORG', { org_id, require_sso: newVal });
+  const el = document.getElementById('enforce-result');
+  if (r.ok) {
+    currentEnforced = newVal;
+    updateToggleUI(newVal);
+    el.innerHTML = `<div class="notice ${newVal ? 'notice-green' : 'notice-amber'}">SSO enforcement ${newVal ? 'enabled' : 'disabled'} for this organization.</div>`;
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+async function toggleBypass(grant) {
+  const mainOrg = getOrgId();
+  const targetOrg = document.getElementById('bypass-org').value.trim() || mainOrg;
+  if (!targetOrg) return;
+  const r = await cmd('SSO.BYPASS_ORG', { org_id: targetOrg });
+  document.getElementById('bypass-result').innerHTML = r.ok
+    ? `<div class="notice notice-amber">${grant ? 'Bypass granted' : 'Bypass removed'} for org ${targetOrg}.</div>`
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+async function loadGlobalStatus() {
+  const org_id = getOrgId();
+  if (!org_id) return;
+  const r = await cmd('SSO.STATUS', { org_id });
+  const el = document.getElementById('global-status');
+  const d = r.data || {};
+  el.innerHTML = `
+    <div class="grid md:grid-cols-2 gap-4 mt-2">
+      ${Object.entries(d).map(([k, v]) => `
+        <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
+          <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">${k}</div>
+          <div style="font-size:13px">${typeof v === 'boolean' ? (v ? '<span class="pill pill-green">Yes</span>' : '<span class="pill pill-red">No</span>') : String(v)}</div>
+        </div>`).join('')}
+    </div>`;
+}
+</script>
+</body>
+</html>

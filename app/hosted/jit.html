@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JIT Provisioning — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-role { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .pill-group { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .arrow { color: rgba(255,255,255,0.25); font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">JIT Provisioning</h1>
+    <p class="text-white/50 text-sm">Map IdP groups to Bastionary roles. When users log in via SSO, they're provisioned into the right role automatically.</p>
+  </div>
+
+  <!-- Map form -->
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-5">Create Group → Role Mapping</h2>
+    <div class="grid md:grid-cols-3 gap-4 items-end">
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Organization ID</label>
+        <input id="map-org" class="input" placeholder="org_..." />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">IdP Group name</label>
+        <input id="map-group" class="input" placeholder="engineering@acme.com" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Bastionary Role</label>
+        <input id="map-role" class="input" placeholder="developer" />
+      </div>
+    </div>
+    <div class="flex justify-end mt-4">
+      <button onclick="createMapping()" class="btn btn-primary text-sm">Create Mapping</button>
+    </div>
+    <div id="map-msg" class="mt-3 text-sm"></div>
+
+    <!-- Visual flow hint -->
+    <div class="mt-5 flex items-center gap-3 text-sm text-white/50">
+      <span class="pill pill-group">IdP Group</span>
+      <span class="arrow">→</span>
+      <span class="text-white/60">User logs in via SAML/OIDC</span>
+      <span class="arrow">→</span>
+      <span class="pill pill-role">Role assigned automatically</span>
+    </div>
+  </div>
+
+  <!-- Mappings list -->
+  <div class="glass rounded-2xl p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-lg font-semibold">Active Mappings</h2>
+      <div class="flex items-center gap-3">
+        <input id="list-org" class="input text-sm" style="width:180px" placeholder="Org ID to load…" />
+        <button onclick="loadMappings()" class="btn btn-ghost text-sm">Load</button>
+      </div>
+    </div>
+    <div id="mapping-list" class="space-y-3">
+      <div class="text-white/40 text-sm">Enter an org ID and click Load.</div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="grid md:grid-cols-3 gap-4 mt-6">
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-2">1. User authenticates via SSO</div>
+      <div class="text-xs text-white/50">User hits your SAML/OIDC endpoint. IdP returns group membership in the SAML assertion or OIDC claims.</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-2">2. Groups matched against rules</div>
+      <div class="text-xs text-white/50">Bastionary checks the group list against your JIT mappings. First matching rule wins (ordered by priority).</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-2">3. Role provisioned instantly</div>
+      <div class="text-xs text-white/50">User is created or updated with the mapped role. No manual admin action needed. Changes in IdP propagate on next login.</div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+async function createMapping() {
+  const org = document.getElementById('map-org').value.trim();
+  const group = document.getElementById('map-group').value.trim();
+  const role = document.getElementById('map-role').value.trim();
+  const msg = document.getElementById('map-msg');
+  if (!org || !group || !role) { msg.innerHTML = '<span class="text-red-300">All fields required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  try {
+    await cmd('JIT.GROUP_ROLE.MAP', { org_id: org, idp_group: group, role });
+    msg.innerHTML = '<span class="text-green-300">✓ Mapping created.</span>';
+    // Auto-load for the same org
+    document.getElementById('list-org').value = org;
+    loadMappings();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function loadMappings() {
+  const org = document.getElementById('list-org').value.trim();
+  const list = document.getElementById('mapping-list');
+  if (!org) { list.innerHTML = '<div class="text-red-300 text-sm">Org ID required</div>'; return; }
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('JIT.GROUP_ROLE.LIST', { org_id: org });
+    const mappings = data.mappings || data.items || (Array.isArray(data) ? data : []);
+    if (!mappings.length) { list.innerHTML = '<div class="text-white/40 text-sm">No mappings for this org. Create one above.</div>'; return; }
+    list.innerHTML = mappings.map(m => `
+      <div class="glass rounded-xl p-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="pill pill-group mono">${m.idp_group}</span>
+          <span class="arrow">→</span>
+          <span class="pill pill-role">${m.role}</span>
+        </div>
+        <button class="btn btn-danger text-xs py-1.5" onclick="deleteMapping('${org}','${m.idp_group}')">Remove</button>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+async function deleteMapping(org, group) {
+  if (!confirm(`Remove mapping for group "${group}"?`)) return;
+  try {
+    await cmd('JIT.GROUP_ROLE.DELETE', { org_id: org, idp_group: group });
+    loadMappings();
+  } catch (e) { alert(e.message); }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

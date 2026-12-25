@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Security — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-ok { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-warn { background: rgba(251,191,36,0.15); color: #fde68a; }
+  .pill-bad { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .pill-mfa { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .pill-passkey { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; background: none; border: none; color: rgba(255,255,255,0.5); }
+  .tab-btn.active { background: rgba(232,112,42,0.15); color: #f4a56a; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 50; display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .cred-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 14px 16px; }
+  .secret-card { background: rgba(232,112,42,0.06); border: 1px solid rgba(232,112,42,0.10);
+    border-radius: 12px; padding: 16px; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">Security Center</h1>
+    <p class="text-white/50 text-sm">Manage passkeys, MFA, and secrets. All in one place.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+    <button class="tab-btn active" onclick="switchTab('passkeys', this)">Passkeys</button>
+    <button class="tab-btn" onclick="switchTab('mfa', this)">MFA</button>
+    <button class="tab-btn" onclick="switchTab('secrets', this)">Secrets</button>
+  </div>
+
+  <!-- Passkeys Tab -->
+  <div id="tab-passkeys">
+    <div class="glass rounded-2xl p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold">Passkey Credentials (WebAuthn)</h2>
+        <div class="flex items-center gap-3">
+          <input id="passkey-uid" class="input" style="width:220px" placeholder="User ID…" />
+          <button onclick="loadPasskeys()" class="btn btn-ghost text-sm">Load</button>
+        </div>
+      </div>
+      <div id="passkey-list" class="space-y-3">
+        <div class="text-white/40 text-sm">Enter a user ID and click Load.</div>
+      </div>
+    </div>
+
+    <!-- Register new passkey (admin sim) -->
+    <div class="glass rounded-2xl p-6 mt-5">
+      <h2 class="text-lg font-semibold mb-4">Registration Options</h2>
+      <p class="text-white/50 text-sm mb-4">Get WebAuthn registration challenge options for a user. The user's browser will complete the actual hardware attestation.</p>
+      <div class="flex items-center gap-3">
+        <input id="reg-uid" class="input" placeholder="User ID…" />
+        <button onclick="getRegOptions()" class="btn btn-primary text-sm">Get Options</button>
+      </div>
+      <pre id="reg-options-out" class="result-box mt-4 hidden"></pre>
+    </div>
+  </div>
+
+  <!-- MFA Tab -->
+  <div id="tab-mfa" class="hidden">
+    <div class="glass rounded-2xl p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold">MFA Status</h2>
+      </div>
+      <div class="grid md:grid-cols-3 gap-4 mb-6">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <input id="mfa-uid" class="input" placeholder="usr_..." />
+        </div>
+        <div class="flex items-end gap-2">
+          <button onclick="mfaSetup()" class="btn btn-primary text-sm">Setup MFA</button>
+          <button onclick="mfaDisable()" class="btn btn-danger text-sm">Disable</button>
+        </div>
+      </div>
+      <div id="mfa-msg" class="text-sm"></div>
+      <pre id="mfa-setup-out" class="result-box mt-4 hidden"></pre>
+    </div>
+
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Verify MFA Code</h2>
+      <div class="grid md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <input id="verify-uid" class="input" placeholder="usr_..." />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">TOTP Code</label>
+          <input id="verify-code" class="input mono" placeholder="123456" maxlength="8" />
+        </div>
+        <div class="flex items-end">
+          <button onclick="mfaVerify()" class="btn btn-ghost text-sm w-full">Verify</button>
+        </div>
+      </div>
+      <div id="verify-msg" class="mt-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Secrets Tab -->
+  <div id="tab-secrets" class="hidden">
+    <div class="glass rounded-2xl p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold">Secret Management</h2>
+        <button onclick="secretAudit()" class="btn btn-ghost text-sm">Audit Log</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Lease a secret -->
+        <div class="secret-card">
+          <div class="font-semibold text-sm mb-3">Lease Secret</div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs text-white/60 mb-1.5">Secret name</label>
+              <input id="lease-name" class="input text-sm" placeholder="db/prod/password" />
+            </div>
+            <div>
+              <label class="block text-xs text-white/60 mb-1.5">TTL (seconds)</label>
+              <input id="lease-ttl" class="input text-sm" type="number" placeholder="3600" value="3600" />
+            </div>
+            <button onclick="secretLease()" class="btn btn-primary text-sm w-full">Lease</button>
+          </div>
+          <pre id="lease-out" class="result-box mt-3 hidden"></pre>
+        </div>
+
+        <!-- Rotate a secret -->
+        <div class="secret-card">
+          <div class="font-semibold text-sm mb-3">Rotate Secret</div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs text-white/60 mb-1.5">Secret name</label>
+              <input id="rotate-name" class="input text-sm" placeholder="db/prod/password" />
+            </div>
+            <div>
+              <label class="block text-xs text-white/60 mb-1.5">New value (leave blank to auto-generate)</label>
+              <input id="rotate-val" class="input text-sm mono" placeholder="auto-generated" />
+            </div>
+            <button onclick="secretRotate()" class="btn btn-warn-alt text-sm w-full" style="background:rgba(251,191,36,0.12);color:#fde68a;border:1px solid rgba(251,191,36,0.2);border-radius:10px;font-weight:600;cursor:pointer;padding:10px 18px;">Rotate</button>
+          </div>
+          <div id="rotate-msg" class="mt-3 text-sm"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audit log -->
+    <div class="glass rounded-2xl p-6 hidden" id="audit-panel">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold">Secret Audit Log</h2>
+        <button onclick="document.getElementById('audit-panel').classList.add('hidden')" class="text-white/40 hover:text-white">&times;</button>
+      </div>
+      <pre id="audit-out" class="result-box"></pre>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+function fmtDate(d) {
+  if (!d) return 'Never';
+  return new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+// --- Passkeys ---
+async function loadPasskeys() {
+  const uid = document.getElementById('passkey-uid').value.trim();
+  const list = document.getElementById('passkey-list');
+  if (!uid) { list.innerHTML = '<div class="text-red-300 text-sm">Enter a user ID</div>'; return; }
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('WEBAUTHN.LIST_CREDENTIALS', { user_id: uid });
+    const creds = data.credentials || data.items || (Array.isArray(data) ? data : []);
+    if (!creds.length) { list.innerHTML = '<div class="text-white/40 text-sm">No passkeys registered.</div>'; return; }
+    list.innerHTML = creds.map(c => `
+      <div class="cred-card flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-medium text-sm">${c.name || c.aaguid || 'Unnamed credential'}</span>
+            <span class="pill pill-passkey">WebAuthn</span>
+          </div>
+          <div class="text-xs text-white/50 mono">${c.credential_id || c.id || '—'}</div>
+          <div class="text-xs text-white/40 mt-0.5">Created: ${fmtDate(c.created_at)} · Last used: ${fmtDate(c.last_used_at)}</div>
+        </div>
+        <button class="btn btn-danger text-xs py-1.5" onclick="revokePasskey('${c.credential_id || c.id}', '${uid}')">Revoke</button>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+async function revokePasskey(credId, uid) {
+  if (!confirm('Revoke this passkey?')) return;
+  try {
+    await cmd('WEBAUTHN.REVOKE', { credential_id: credId, user_id: uid });
+    loadPasskeys();
+  } catch (e) { alert(e.message); }
+}
+
+async function getRegOptions() {
+  const uid = document.getElementById('reg-uid').value.trim();
+  const out = document.getElementById('reg-options-out');
+  if (!uid) { alert('User ID required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Loading…';
+  try {
+    const data = await cmd('WEBAUTHN.REGISTER_OPTIONS', { user_id: uid });
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+// --- MFA ---
+async function mfaSetup() {
+  const uid = document.getElementById('mfa-uid').value.trim();
+  const msg = document.getElementById('mfa-msg');
+  const out = document.getElementById('mfa-setup-out');
+  if (!uid) { msg.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Setting up…</span>';
+  try {
+    const data = await cmd('MFA.SETUP', { user_id: uid });
+    msg.innerHTML = '<span class="text-green-300">✓ MFA setup initiated. Share the QR / secret with the user.</span>';
+    out.classList.remove('hidden');
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; out.classList.add('hidden'); }
+}
+
+async function mfaDisable() {
+  const uid = document.getElementById('mfa-uid').value.trim();
+  const msg = document.getElementById('mfa-msg');
+  if (!uid) { msg.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
+  if (!confirm(`Disable MFA for user ${uid}?`)) return;
+  msg.innerHTML = '<span class="text-white/40">Disabling…</span>';
+  try {
+    await cmd('MFA.DISABLE', { user_id: uid });
+    msg.innerHTML = '<span class="text-green-300">✓ MFA disabled.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function mfaVerify() {
+  const uid = document.getElementById('verify-uid').value.trim();
+  const code = document.getElementById('verify-code').value.trim();
+  const msg = document.getElementById('verify-msg');
+  if (!uid || !code) { msg.innerHTML = '<span class="text-red-300">User ID and code required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  try {
+    const data = await cmd('MFA.VERIFY', { user_id: uid, code });
+    msg.innerHTML = data.valid === false
+      ? '<span class="text-red-300">✗ Invalid code.</span>'
+      : '<span class="text-green-300">✓ Code valid.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// --- Secrets ---
+async function secretLease() {
+  const name = document.getElementById('lease-name').value.trim();
+  const ttl = parseInt(document.getElementById('lease-ttl').value) || 3600;
+  const out = document.getElementById('lease-out');
+  if (!name) { alert('Secret name required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Leasing…';
+  try {
+    const data = await cmd('SECRET.LEASE', { name, ttl_seconds: ttl });
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function secretRotate() {
+  const name = document.getElementById('rotate-name').value.trim();
+  const val = document.getElementById('rotate-val').value.trim();
+  const msg = document.getElementById('rotate-msg');
+  if (!name) { msg.innerHTML = '<span class="text-red-300">Secret name required</span>'; return; }
+  if (!confirm(`Rotate secret "${name}"?`)) return;
+  msg.innerHTML = '<span class="text-white/40">Rotating…</span>';
+  try {
+    const params = { name };
+    if (val) params.new_value = val;
+    await cmd('SECRET.ROTATE', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Rotated.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function secretAudit() {
+  const panel = document.getElementById('audit-panel');
+  const out = document.getElementById('audit-out');
+  panel.classList.remove('hidden');
+  out.textContent = 'Loading…';
+  try {
+    const data = await cmd('SECRET.AUDIT', {});
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+// Init
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

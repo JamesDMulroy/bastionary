@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Policies — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  textarea.input { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-allow { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-deny { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .pill-ns { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; background: none; border: none; color: rgba(255,255,255,0.5); }
+  .tab-btn.active { background: rgba(232,112,42,0.15); color: #f4a56a; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 50; display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; overflow-x: auto; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .rule-chip { display: flex; align-items: center; gap: 8px;
+    background: rgba(232,112,42,0.08); border: 1px solid rgba(232,112,42,0.15);
+    border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+  .rule-chip select, .rule-chip input { background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 6px;
+    color: #fafafa; padding: 4px 8px; font-size: 12px; }
+  .priority-badge { display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    background: rgba(232,112,42,0.15); color: #f4a56a; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-10">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-bold">Policies</h1>
+      <p class="text-white/50 mt-1 text-sm">OPA-style authorization rules. Define who can do what, evaluated at runtime.</p>
+    </div>
+    <button onclick="openCreate()" class="btn btn-primary">+ New Policy</button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+    <button class="tab-btn active" onclick="switchTab('policies', this)">Policies</button>
+    <button class="tab-btn" onclick="switchTab('eval', this)">Evaluate</button>
+    <button class="tab-btn" onclick="switchTab('namespaces', this)">Namespaces</button>
+  </div>
+
+  <!-- Policies Tab -->
+  <div id="tab-policies">
+    <div class="glass rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-5">
+        <input id="ns-filter" class="input" style="max-width:200px" placeholder="Namespace filter…" oninput="loadPolicies()" />
+        <button onclick="loadPolicies()" class="btn btn-ghost text-sm">Refresh</button>
+      </div>
+      <div id="policy-list" class="space-y-3">
+        <div class="text-white/40 text-sm">Loading policies…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evaluate Tab -->
+  <div id="tab-eval" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Evaluate Policies</h2>
+      <div class="grid md:grid-cols-2 gap-5">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Namespace</label>
+          <input id="eval-ns" class="input" value="default" placeholder="default" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Policy names (comma-separated, empty = all)</label>
+          <input id="eval-names" class="input" placeholder="policy-a, policy-b" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-white/60 mb-2">Context (JSON)</label>
+          <textarea id="eval-ctx" class="input" rows="8" placeholder='{"user": {"id": "usr_123", "roles": ["admin"]}, "resource": "reports", "action": "read"}'>{
+  "user": {
+    "id": "usr_example",
+    "roles": ["viewer"],
+    "org_id": "org_example"
+  },
+  "resource": "dashboard",
+  "action": "read"
+}</textarea>
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button onclick="evalPolicies()" class="btn btn-primary">Evaluate</button>
+        </div>
+      </div>
+      <div id="eval-result" class="mt-5 hidden">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-sm font-semibold">Result</span>
+          <span id="eval-decision-badge" class="pill"></span>
+        </div>
+        <pre id="eval-output" class="result-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Namespaces Tab -->
+  <div id="tab-namespaces" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Policy Namespaces</h2>
+      <p class="text-white/50 text-sm mb-5">Namespaces isolate policy sets. Use different namespaces for different apps, tenants, or enforcement layers.</p>
+      <div id="ns-list" class="space-y-2">
+        <div class="text-white/40 text-sm">Loading…</div>
+      </div>
+      <button onclick="loadNamespaces()" class="btn btn-ghost text-sm mt-4">Refresh</button>
+    </div>
+
+    <!-- Namespace info cards -->
+    <div class="grid md:grid-cols-3 gap-4 mt-6">
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-semibold mb-1">default</div>
+        <div class="text-xs text-white/50">General-purpose policies evaluated for all requests. Applied when no namespace is specified.</div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-semibold mb-1">reports</div>
+        <div class="text-xs text-white/50">Controls access to reports operations. Evaluate with resource=reports context.</div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <div class="text-sm font-semibold mb-1">enterprise</div>
+        <div class="text-xs text-white/50">Enterprise tenant isolation rules. Evaluated before SSO and SCIM provisioning.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Create / Edit Modal -->
+<div id="modal-create" class="modal-bg">
+  <div class="glass rounded-2xl p-8 w-full max-w-2xl mx-4" style="max-height:90vh;overflow-y:auto">
+    <div class="flex items-center justify-between mb-6">
+      <h2 id="modal-title" class="text-xl font-bold">New Policy</h2>
+      <button onclick="closeModal('modal-create')" class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+    <div class="space-y-4">
+      <input type="hidden" id="edit-id" />
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Policy name</label>
+          <input id="p-name" class="input" placeholder="allow-admin-read" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Namespace</label>
+          <input id="p-ns" class="input" placeholder="default" value="default" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Description</label>
+        <input id="p-desc" class="input" placeholder="Allow admins to read any resource" />
+      </div>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Priority <span class="text-white/30">(higher = evaluated first)</span></label>
+          <input id="p-priority" class="input" type="number" value="0" min="0" max="999" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Default effect</label>
+          <select id="p-effect" class="input">
+            <option value="allow">allow</option>
+            <option value="deny">deny</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <label class="block text-xs text-white/60">Rules</label>
+          <button onclick="addRule()" class="text-xs text-purple-400 hover:text-purple-300 font-medium">+ Add rule</button>
+        </div>
+        <div id="rules-container" class="space-y-2"></div>
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Raw rules JSON <span class="text-white/30">(overrides builder above)</span></label>
+        <textarea id="p-rules-raw" class="input" rows="6" placeholder='[{"effect": "allow", "conditions": {"user.roles": {"$contains": "admin"}}}]'></textarea>
+      </div>
+    </div>
+    <div id="modal-msg" class="mt-4 text-sm"></div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="closeModal('modal-create')" class="btn btn-ghost">Cancel</button>
+      <button id="modal-save-btn" onclick="savePolicy()" class="btn btn-primary">Save Policy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Policy Detail Modal -->
+<div id="modal-detail" class="modal-bg">
+  <div class="glass rounded-2xl p-8 w-full max-w-2xl mx-4" style="max-height:90vh;overflow-y:auto">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="detail-title" class="text-xl font-bold"></h2>
+      <button onclick="closeModal('modal-detail')" class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+    <pre id="detail-json" class="result-box"></pre>
+    <div class="flex justify-end gap-3 mt-6">
+      <button id="detail-delete-btn" class="btn btn-danger">Delete Policy</button>
+      <button onclick="closeModal('modal-detail')" class="btn btn-ghost">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+let editingId = null;
+
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+  if (name === 'namespaces') loadNamespaces();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function effectBadge(effect) {
+  const cls = effect === 'deny' ? 'pill-deny' : 'pill-allow';
+  return `<span class="pill ${cls}">${effect || 'allow'}</span>`;
+}
+
+async function loadPolicies() {
+  const ns = document.getElementById('ns-filter').value.trim() || undefined;
+  const list = document.getElementById('policy-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('POLICY.LIST', ns ? { namespace: ns } : {});
+    const items = data.policies || data.items || (Array.isArray(data) ? data : []);
+    if (!items.length) {
+      list.innerHTML = '<div class="text-white/40 text-sm">No policies found. Create one to get started.</div>';
+      return;
+    }
+    list.innerHTML = items.map(p => `
+      <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="priority-badge">${p.priority ?? 0}</div>
+          <div class="min-w-0">
+            <div class="font-semibold truncate">${p.name}</div>
+            <div class="text-xs text-white/50 mt-0.5">${p.description || '—'}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="pill pill-ns">${p.namespace || 'default'}</span>
+          ${effectBadge(p.effect || p.default_effect)}
+          <span class="text-xs text-white/40">${(p.rules || []).length} rule${(p.rules || []).length === 1 ? '' : 's'}</span>
+          <button class="btn btn-ghost text-xs py-1.5" onclick='viewPolicy(${JSON.stringify(p)})'>View</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick='editPolicy(${JSON.stringify(p)})'>Edit</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+  }
+}
+
+async function loadNamespaces() {
+  const el = document.getElementById('ns-list');
+  el.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('POLICY.LIST', {});
+    const items = data.policies || data.items || (Array.isArray(data) ? data : []);
+    const nsMap = {};
+    items.forEach(p => {
+      const ns = p.namespace || 'default';
+      nsMap[ns] = (nsMap[ns] || 0) + 1;
+    });
+    const namespaces = Object.entries(nsMap);
+    if (!namespaces.length) {
+      el.innerHTML = '<div class="text-white/40 text-sm">No namespaces found.</div>';
+      return;
+    }
+    el.innerHTML = namespaces.map(([ns, count]) => `
+      <div class="glass rounded-xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="pill pill-ns">${ns}</span>
+          <span class="text-sm text-white/60">${count} polic${count === 1 ? 'y' : 'ies'}</span>
+        </div>
+        <button class="btn btn-ghost text-xs py-1.5" onclick="filterNs('${ns}')">View policies</button>
+      </div>`).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+  }
+}
+
+function filterNs(ns) {
+  document.getElementById('ns-filter').value = ns;
+  switchTab('policies', document.querySelector('.tab-btn'));
+  loadPolicies();
+}
+
+// Rule builder
+let ruleCount = 0;
+function addRule(rule = null) {
+  ruleCount++;
+  const id = `rule-${ruleCount}`;
+  const effect = rule?.effect || 'allow';
+  const field = rule?.field || '';
+  const op = rule?.op || '$eq';
+  const val = rule?.value !== undefined ? rule.value : '';
+  const div = document.createElement('div');
+  div.className = 'rule-chip';
+  div.id = id;
+  div.innerHTML = `
+    <select style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px">
+      <option value="allow" ${effect === 'allow' ? 'selected' : ''}>allow</option>
+      <option value="deny" ${effect === 'deny' ? 'selected' : ''}>deny</option>
+    </select>
+    <span class="text-white/40 text-xs">if</span>
+    <input placeholder="user.roles" value="${field}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px;width:130px" />
+    <select style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px">
+      <option value="$eq" ${op === '$eq' ? 'selected' : ''}>=</option>
+      <option value="$neq" ${op === '$neq' ? 'selected' : ''}>≠</option>
+      <option value="$contains" ${op === '$contains' ? 'selected' : ''}>contains</option>
+      <option value="$in" ${op === '$in' ? 'selected' : ''}>in</option>
+      <option value="$exists" ${op === '$exists' ? 'selected' : ''}>exists</option>
+    </select>
+    <input placeholder="admin" value="${val}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px;width:120px" />
+    <button onclick="document.getElementById('${id}').remove()" style="background:none;border:none;color:rgba(239,68,68,0.7);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;">&times;</button>
+  `;
+  document.getElementById('rules-container').appendChild(div);
+}
+
+function collectRules() {
+  const rawVal = document.getElementById('p-rules-raw').value.trim();
+  if (rawVal) {
+    try { return JSON.parse(rawVal); } catch { throw new Error('Invalid rules JSON'); }
+  }
+  const chips = document.getElementById('rules-container').querySelectorAll('.rule-chip');
+  const rules = [];
+  chips.forEach(chip => {
+    const [effectSel, fieldIn, opSel, valIn] = chip.querySelectorAll('select, input');
+    if (!fieldIn.value.trim()) return;
+    rules.push({
+      effect: effectSel.value,
+      conditions: { [fieldIn.value.trim()]: { [opSel.value]: valIn.value || true } },
+    });
+  });
+  return rules;
+}
+
+function openCreate() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'New Policy';
+  document.getElementById('modal-save-btn').textContent = 'Create Policy';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-ns').value = 'default';
+  document.getElementById('p-desc').value = '';
+  document.getElementById('p-priority').value = '0';
+  document.getElementById('p-effect').value = 'allow';
+  document.getElementById('p-rules-raw').value = '';
+  document.getElementById('rules-container').innerHTML = '';
+  document.getElementById('modal-msg').innerHTML = '';
+  document.getElementById('modal-create').classList.add('open');
+}
+
+function editPolicy(p) {
+  editingId = p.id;
+  document.getElementById('modal-title').textContent = 'Edit Policy';
+  document.getElementById('modal-save-btn').textContent = 'Update Policy';
+  document.getElementById('edit-id').value = p.id;
+  document.getElementById('p-name').value = p.name || '';
+  document.getElementById('p-ns').value = p.namespace || 'default';
+  document.getElementById('p-desc').value = p.description || '';
+  document.getElementById('p-priority').value = p.priority ?? 0;
+  document.getElementById('p-effect').value = p.effect || p.default_effect || 'allow';
+  document.getElementById('p-rules-raw').value = JSON.stringify(p.rules || [], null, 2);
+  document.getElementById('rules-container').innerHTML = '';
+  document.getElementById('modal-msg').innerHTML = '';
+  document.getElementById('modal-create').classList.add('open');
+}
+
+function viewPolicy(p) {
+  document.getElementById('detail-title').textContent = p.name;
+  document.getElementById('detail-json').textContent = JSON.stringify(p, null, 2);
+  document.getElementById('detail-delete-btn').onclick = () => deletePolicy(p.id);
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+async function savePolicy() {
+  const msg = document.getElementById('modal-msg');
+  msg.innerHTML = '<span class="text-white/40">Saving…</span>';
+  try {
+    const rules = collectRules();
+    const params = {
+      name: document.getElementById('p-name').value.trim(),
+      namespace: document.getElementById('p-ns').value.trim() || 'default',
+      description: document.getElementById('p-desc').value.trim(),
+      priority: parseInt(document.getElementById('p-priority').value) || 0,
+      effect: document.getElementById('p-effect').value,
+      rules,
+    };
+    if (!params.name) throw new Error('Policy name is required');
+    if (editingId) {
+      await cmd('POLICY.UPDATE', { policy_id: editingId, ...params });
+    } else {
+      await cmd('POLICY.CREATE', params);
+    }
+    msg.innerHTML = '<span class="text-green-300">✓ Saved.</span>';
+    setTimeout(() => closeModal('modal-create'), 800);
+    loadPolicies();
+  } catch (e) {
+    msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`;
+  }
+}
+
+async function deletePolicy(id) {
+  if (!confirm('Delete this policy? This cannot be undone.')) return;
+  try {
+    await cmd('POLICY.DELETE', { policy_id: id });
+    closeModal('modal-detail');
+    loadPolicies();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function evalPolicies() {
+  const el = document.getElementById('eval-result');
+  const out = document.getElementById('eval-output');
+  const badge = document.getElementById('eval-decision-badge');
+  el.classList.remove('hidden');
+  out.textContent = 'Evaluating…';
+  badge.textContent = '';
+  badge.className = 'pill';
+  try {
+    const ctxRaw = document.getElementById('eval-ctx').value.trim();
+    const ctx = ctxRaw ? JSON.parse(ctxRaw) : {};
+    const ns = document.getElementById('eval-ns').value.trim() || 'default';
+    const namesRaw = document.getElementById('eval-names').value.trim();
+    const params = { context: ctx, namespace: ns };
+    if (namesRaw) params.policy_names = namesRaw.split(',').map(s => s.trim()).filter(Boolean);
+    const result = await cmd('POLICY.EVAL', params);
+    out.textContent = JSON.stringify(result, null, 2);
+    const decision = result.decision || result.effect || result.result;
+    if (decision === 'allow') {
+      badge.textContent = 'ALLOW';
+      badge.classList.add('pill-allow');
+    } else if (decision === 'deny') {
+      badge.textContent = 'DENY';
+      badge.classList.add('pill-deny');
+    } else {
+      badge.textContent = String(decision || 'evaluated').toUpperCase();
+      badge.classList.add('pill-ns');
+    }
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+  }
+}
+
+// Init
+loadPolicies();
+
+// Show user
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

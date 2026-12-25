@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Channels — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(34,197,94,0.12), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-blue { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px; background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); cursor: pointer; transition: all .2s; }
+  .btn-blue:hover { background: rgba(56,189,248,0.2); }
+  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px; background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: rgba(251,191,36,0.2); }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .notice { padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .tab { padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; color: rgba(255,255,255,0.55); border: 1px solid transparent; }
+  .tab:hover { color: #fafafa; background: rgba(255,255,255,0.04); }
+  .tab.active { color: #fafafa; background: rgba(232,112,42,0.08); border-color: rgba(232,112,42,0.25); }
+  .provider-row { border-radius: 12px; padding: 16px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); margin-bottom: 8px; }
+  .prov-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <h1 class="h-xl gradient-text mb-2">Channels</h1>
+    <p class="muted" style="font-size:15px">Configure email and SMS providers, test delivery, and set defaults</p>
+  </div>
+
+  <div class="flex gap-2 mb-6">
+    <button class="tab active" onclick="switchTab('email')">Email</button>
+    <button class="tab" onclick="switchTab('sms')">SMS</button>
+  </div>
+
+  <!-- ===== EMAIL TAB ===== -->
+  <div id="tab-email">
+    <div class="grid md:grid-cols-2 gap-6">
+
+      <!-- PROVIDERS -->
+      <div class="glass card">
+        <div class="section-h">
+          <span class="h-md">Email Providers</span>
+          <button class="btn-ghost btn-sm" onclick="loadEmailProviders()">Refresh</button>
+        </div>
+        <div id="email-providers"><div class="muted" style="font-size:13px">Loading…</div></div>
+        <div class="mt-4">
+          <label class="fld">Set Default Provider</label>
+          <div class="flex gap-2">
+            <input id="email-default-input" class="inp" placeholder="smtp, sendgrid, ses, mailgun…" />
+            <button class="btn-blue btn-sm" style="white-space:nowrap" onclick="setEmailDefault()">Set Default</button>
+          </div>
+          <div id="email-default-result" class="mt-2"></div>
+        </div>
+      </div>
+
+      <!-- SEND TEST -->
+      <div class="glass card">
+        <div class="h-md mb-2">Send Test Email</div>
+        <div class="grid gap-3">
+          <div>
+            <label class="fld">To *</label>
+            <input id="em-to" class="inp" placeholder="recipient@example.com" />
+          </div>
+          <div>
+            <label class="fld">Subject *</label>
+            <input id="em-subject" class="inp" placeholder="Test message" />
+          </div>
+          <div>
+            <label class="fld">HTML Body *</label>
+            <textarea id="em-html" class="inp" rows="4" style="resize:vertical" placeholder="<p>Hello from Bastionary!</p>"></textarea>
+          </div>
+          <div>
+            <label class="fld">Plain Text (optional)</label>
+            <input id="em-text" class="inp" placeholder="Hello from Bastionary!" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="fld">From Address</label>
+              <input id="em-from" class="inp" placeholder="noreply@yourdomain.com" />
+            </div>
+            <div>
+              <label class="fld">Provider (optional)</label>
+              <input id="em-provider" class="inp" placeholder="uses default" />
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary mt-4" onclick="sendEmail()">Send Email</button>
+        <div id="email-send-result" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SMS TAB ===== -->
+  <div id="tab-sms" style="display:none">
+    <div class="grid md:grid-cols-2 gap-6">
+
+      <!-- PROVIDERS -->
+      <div class="glass card">
+        <div class="section-h">
+          <span class="h-md">SMS Providers</span>
+          <button class="btn-ghost btn-sm" onclick="loadSmsProviders()">Refresh</button>
+        </div>
+        <div id="sms-providers"><div class="muted" style="font-size:13px">Loading…</div></div>
+        <div class="mt-4">
+          <label class="fld">Set Default Provider</label>
+          <div class="flex gap-2">
+            <input id="sms-default-input" class="inp" placeholder="twilio, vonage, aws_sns…" />
+            <button class="btn-blue btn-sm" style="white-space:nowrap" onclick="setSmsDefault()">Set Default</button>
+          </div>
+          <div id="sms-default-result" class="mt-2"></div>
+        </div>
+      </div>
+
+      <!-- SEND TEST -->
+      <div class="glass card">
+        <div class="h-md mb-2">Send Test SMS</div>
+        <div class="grid gap-3">
+          <div>
+            <label class="fld">To (E.164 format) *</label>
+            <input id="sms-to" class="inp" placeholder="+14155551234" />
+          </div>
+          <div>
+            <label class="fld">Message *</label>
+            <textarea id="sms-msg" class="inp" rows="3" style="resize:vertical" placeholder="Test message from Bastionary"></textarea>
+          </div>
+          <div>
+            <label class="fld">Provider (optional)</label>
+            <input id="sms-provider" class="inp" placeholder="uses default" />
+          </div>
+        </div>
+        <button class="btn-primary mt-4" onclick="sendSms()">Send SMS</button>
+        <div id="sms-send-result" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function switchTab(name) {
+  ['email','sms'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((b, i) => {
+    b.classList.toggle('active', ['email','sms'][i] === name);
+  });
+  if (name === 'email') loadEmailProviders();
+  if (name === 'sms') loadSmsProviders();
+}
+
+const PROV_COLORS = {
+  smtp: '#f4a56a', sendgrid: '#22c55e', ses: '#f59e0b', mailgun: '#e8702a',
+  twilio: '#ef4444', vonage: '#06b6d4', aws_sns: '#f97316',
+};
+
+function provCard(p) {
+  const name = p.name || p.provider || p;
+  const isDefault = p.is_default || p.default;
+  const color = PROV_COLORS[name] || '#e8702a';
+  return `
+    <div class="provider-row flex items-center gap-3">
+      <div class="prov-icon" style="background:${color}18;border:1px solid ${color}40;color:${color}">${name.substring(0,2).toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${name}</div>
+        ${p.configured !== undefined ? `<div class="muted" style="font-size:11px">${p.configured ? 'Configured' : 'Not configured'}</div>` : ''}
+      </div>
+      ${isDefault ? '<span class="pill pill-green">Default</span>' : ''}
+    </div>`;
+}
+
+async function loadEmailProviders() {
+  const r = await cmd('EMAIL.LIST_PROVIDERS');
+  const items = r.data?.providers || r.data || [];
+  document.getElementById('email-providers').innerHTML = items.length
+    ? items.map(p => provCard(p)).join('')
+    : '<div class="muted" style="font-size:13px">No providers configured</div>';
+}
+
+async function setEmailDefault() {
+  const provider = document.getElementById('email-default-input').value.trim();
+  if (!provider) { alert('Enter a provider name.'); return; }
+  const r = await cmd('EMAIL.SET_DEFAULT_PROVIDER', { provider });
+  document.getElementById('email-default-result').innerHTML = r.ok
+    ? '<div class="notice notice-green">Default set.</div>'
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  if (r.ok) loadEmailProviders();
+}
+
+async function sendEmail() {
+  const to = document.getElementById('em-to').value.trim();
+  const subject = document.getElementById('em-subject').value.trim();
+  const html = document.getElementById('em-html').value.trim();
+  if (!to || !subject || !html) { alert('To, subject, and HTML body are required.'); return; }
+  const params = { to, subject, html };
+  const text = document.getElementById('em-text').value.trim();
+  const from_addr = document.getElementById('em-from').value.trim();
+  const provider = document.getElementById('em-provider').value.trim();
+  if (text) params.text = text;
+  if (from_addr) params.from_addr = from_addr;
+  if (provider) params.provider = provider;
+  const r = await cmd('EMAIL.SEND', params);
+  document.getElementById('email-send-result').innerHTML = r.ok
+    ? '<div class="notice notice-green">Email sent.</div>'
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+async function loadSmsProviders() {
+  const r = await cmd('SMS.LIST_PROVIDERS');
+  const items = r.data?.providers || r.data || [];
+  document.getElementById('sms-providers').innerHTML = items.length
+    ? items.map(p => provCard(p)).join('')
+    : '<div class="muted" style="font-size:13px">No SMS providers configured</div>';
+}
+
+async function setSmsDefault() {
+  const provider = document.getElementById('sms-default-input').value.trim();
+  if (!provider) { alert('Enter a provider name.'); return; }
+  const r = await cmd('SMS.SET_DEFAULT_PROVIDER', { provider });
+  document.getElementById('sms-default-result').innerHTML = r.ok
+    ? '<div class="notice notice-green">Default set.</div>'
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  if (r.ok) loadSmsProviders();
+}
+
+async function sendSms() {
+  const to = document.getElementById('sms-to').value.trim();
+  const message = document.getElementById('sms-msg').value.trim();
+  if (!to || !message) { alert('To and message are required.'); return; }
+  const params = { to, message };
+  const provider = document.getElementById('sms-provider').value.trim();
+  if (provider) params.provider = provider;
+  const r = await cmd('SMS.SEND', params);
+  document.getElementById('sms-send-result').innerHTML = r.ok
+    ? '<div class="notice notice-green">SMS sent.</div>'
+    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+}
+
+loadEmailProviders();
+</script>
+</body>
+</html>
