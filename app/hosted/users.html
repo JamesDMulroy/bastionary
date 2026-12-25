@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Users — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(0.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%,black,transparent); }
+  .glass { background:rgba(20,20,30,0.55); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 0 rgba(255,255,255,0.06) inset,0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background:linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .btn-primary { padding:10px 18px; border-radius:10px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#e8702a,#f4a56a); color:white; box-shadow:0 10px 30px -10px rgba(232,112,42,0.5);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-ghost { padding:10px 16px; border-radius:10px; font-weight:500; font-size:14px;
+    background:rgba(255,255,255,0.04); color:#fafafa; border:1px solid rgba(255,255,255,0.08);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); }
+  .btn-danger { padding:6px 12px; border-radius:8px; font-weight:600; font-size:12px;
+    background:rgba(239,68,68,0.12); color:#fca5a5; border:1px solid rgba(239,68,68,0.3); cursor:pointer; transition:all .2s; }
+  .btn-danger:hover { background:rgba(239,68,68,0.2); }
+  .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+  .logo-mark { width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:white;
+    box-shadow:0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding:22px; border-radius:16px; }
+  .h-xl { font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .h-lg { font-size:20px; font-weight:700; }
+  .h-md { font-size:14px; font-weight:600; }
+  .muted { color:rgba(255,255,255,0.55); }
+  .stat { padding:16px 20px; border-radius:13px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size:30px; font-weight:800; line-height:1; background:linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .stat .l { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.55); margin-top:6px; font-weight:600; }
+  .pill { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+  .pill-green  { background:rgba(34,197,94,0.12);  color:#86efac; border:1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background:rgba(239,68,68,0.12);  color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background:rgba(251,191,36,0.10); color:#fcd34d; border:1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background:rgba(232,112,42,0.08); color:#ddd6fe; border:1px solid rgba(232,112,42,0.25); }
+  .pill-gray   { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.1); }
+  /* Avatar */
+  .avatar { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:13px; flex-shrink:0; }
+  /* Table */
+  table.users { width:100%; border-collapse:collapse; font-size:13px; }
+  table.users th, table.users td { padding:11px 12px; border-bottom:1px solid rgba(255,255,255,0.05); text-align:left; vertical-align:middle; }
+  table.users th { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.55); font-weight:700; }
+  table.users tr:hover td { background:rgba(255,255,255,0.02); cursor:pointer; }
+  table.users tr.selected td { background:rgba(232,112,42,0.08); }
+  /* Slide-over detail */
+  .detail-panel { position:fixed; top:0; right:0; height:100vh; width:420px; z-index:40;
+    background:rgba(12,12,20,0.97); backdrop-filter:blur(20px); border-left:1px solid rgba(255,255,255,0.1);
+    transform:translateX(100%); transition:transform .3s ease; overflow-y:auto; padding:24px; }
+  .detail-panel.open { transform:translateX(0); }
+  .detail-overlay { position:fixed; inset:0; z-index:39; display:none; }
+  .detail-overlay.open { display:block; }
+  /* Search */
+  .search-wrap { position:relative; }
+  .search-wrap input { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:10px 14px 10px 38px; color:#fafafa; font-size:14px; outline:none; transition:border-color .15s; }
+  .search-wrap input:focus { border-color:rgba(232,112,42,0.4); }
+  .search-wrap svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,0.4); }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; margin-top:12px; }
+  .alert-ok   { background:rgba(34,197,94,0.10);  color:#bbf7d0; border:1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background:rgba(239,68,68,0.10);  color:#fecaca; border:1px solid rgba(239,68,68,0.25); }
+  .alert-info { background:rgba(56,189,248,0.10); color:#bae6fd; border:1px solid rgba(244,165,106,0.12); }
+  .field label { display:block; font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .field input,.field select { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:8px 12px; color:#fafafa; font-size:13px; outline:none; transition:border-color .15s; }
+  .field input:focus,.field select:focus { border-color:rgba(232,112,42,0.4); }
+  .divider { height:1px; background:rgba(255,255,255,0.06); margin:14px 0; }
+  .page-btn { padding:6px 12px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    color:#fafafa; font-size:12px; cursor:pointer; }
+  .page-btn:hover { background:rgba(255,255,255,0.08); }
+  .page-btn:disabled { opacity:.4; cursor:not-allowed; }
+  .page-btn.active { background:linear-gradient(135deg,rgba(232,112,42,0.25),rgba(244,165,106,0.15)); border-color:rgba(232,112,42,0.5); }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1400px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Users</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-5 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/users-ui" class="text-white font-semibold">Users</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1400px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-6">
+  <h1 class="h-xl gradient-text mb-2">Users</h1>
+  <p class="muted max-w-xl">Search, inspect, and manage every account in your system. Click a row for full details.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="stat-total">0</div><div class="l">Total users</div></div>
+  <div class="stat"><div class="v" id="stat-verified">0</div><div class="l">Verified email</div></div>
+  <div class="stat"><div class="v" id="stat-mfa">0</div><div class="l">MFA enabled</div></div>
+  <div class="stat"><div class="v" id="stat-admin">0</div><div class="l">Superadmins</div></div>
+</div>
+
+<!-- Search + table -->
+<div class="glass card">
+  <div class="flex items-center gap-4 mb-4">
+    <div class="search-wrap flex-1">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="search-input" placeholder="Search by email, name, or username…" />
+    </div>
+    <select id="per-page" class="text-sm" style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;color:#fafafa;outline:none">
+      <option value="25">25 / page</option>
+      <option value="50" selected>50 / page</option>
+      <option value="100">100 / page</option>
+    </select>
+  </div>
+
+  <div id="table-empty" class="hide text-center py-10 muted">
+    <div class="text-4xl mb-2">👥</div>
+    <div class="text-white font-semibold mb-1">No users found</div>
+    <div class="text-sm">Try a different search query.</div>
+  </div>
+
+  <div id="table-wrap" class="hide overflow-x-auto">
+    <table class="users">
+      <thead><tr>
+        <th>User</th><th>Email</th><th>Status</th><th>MFA</th><th>Joined</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="users-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex items-center justify-between mt-4 px-1" id="pager">
+    <div class="muted text-xs" id="pager-info">—</div>
+    <div class="flex gap-2" id="pager-controls"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- Detail slide-over -->
+<div class="detail-overlay" id="detail-overlay"></div>
+<aside class="detail-panel" id="detail-panel">
+  <div class="flex items-center justify-between mb-5">
+    <div class="h-md" id="dp-title">User details</div>
+    <button id="dp-close" class="btn-ghost btn-sm">✕</button>
+  </div>
+
+  <div id="dp-body">
+    <!-- Avatar + name -->
+    <div class="flex items-center gap-3 mb-4">
+      <div class="avatar text-white" id="dp-avatar" style="background:linear-gradient(135deg,#e8702a,#f4a56a);width:48px;height:48px;font-size:18px"></div>
+      <div>
+        <div class="font-bold text-lg" id="dp-name">—</div>
+        <div class="mono text-xs muted" id="dp-id">—</div>
+      </div>
+    </div>
+
+    <!-- Info rows -->
+    <div class="space-y-2 text-sm mb-4">
+      <div class="flex justify-between"><span class="muted">Email</span><span id="dp-email" class="mono text-xs">—</span></div>
+      <div class="flex justify-between"><span class="muted">Username</span><span id="dp-username" class="mono text-xs">—</span></div>
+      <div class="flex justify-between"><span class="muted">Superadmin</span><span id="dp-superadmin">—</span></div>
+      <div class="flex justify-between"><span class="muted">Email verified</span><span id="dp-verified">—</span></div>
+      <div class="flex justify-between"><span class="muted">MFA</span><span id="dp-mfa">—</span></div>
+      <div class="flex justify-between"><span class="muted">Active</span><span id="dp-active">—</span></div>
+      <div class="flex justify-between"><span class="muted">Joined</span><span id="dp-joined" class="text-xs">—</span></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Roles -->
+    <div class="h-md mb-2">Roles & permissions</div>
+    <div id="dp-roles" class="flex flex-wrap gap-2 mb-1"></div>
+    <div id="dp-roles-empty" class="muted text-xs mb-3">No roles assigned.</div>
+    <div class="flex gap-2 mb-1">
+      <select id="dp-role-sel" class="flex-1 text-xs" style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 10px;color:#fafafa;outline:none">
+        <option value="">Assign role…</option>
+      </select>
+      <button class="btn-primary btn-sm" id="dp-assign-btn">Assign</button>
+    </div>
+    <div id="dp-role-alert"></div>
+
+    <div class="divider"></div>
+
+    <!-- Metadata -->
+    <div class="h-md mb-2">User metadata</div>
+    <div id="dp-meta" class="font-mono text-xs text-white/70 mb-2 break-all">—</div>
+    <div class="flex gap-2">
+      <input id="dp-meta-key" placeholder="key" class="flex-1 text-xs" style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 10px;color:#fafafa;outline:none" />
+      <input id="dp-meta-val" placeholder="value" class="flex-1 text-xs" style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:6px 10px;color:#fafafa;outline:none" />
+      <button class="btn-ghost btn-sm" id="dp-meta-set">Set</button>
+    </div>
+    <div id="dp-meta-alert"></div>
+
+    <div class="divider"></div>
+
+    <!-- Actions -->
+    <div class="h-md mb-3">Actions</div>
+    <div class="flex flex-col gap-2">
+      <button class="btn-ghost w-full justify-center" id="dp-impersonate">Impersonate this user</button>
+      <button class="btn-danger w-full" id="dp-delete">Delete account</button>
+    </div>
+    <div id="dp-action-alert"></div>
+  </div>
+</aside>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const STATE = { users: [], total: 0, page: 1, perPage: 50, query: '', selected: null, roles: [] };
+let searchTimeout = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  return d.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+}
+function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] || '?').slice(0, 2).toUpperCase();
+}
+function avatarColor(id) {
+  const colors = ['#e8702a,#f4a56a','#ec4899,#e8702a','#f4a56a,#22c55e','#f59e0b,#ef4444','#e8702a,#ec4899'];
+  const i = (id || '').charCodeAt(0) % colors.length;
+  return colors[i];
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+function renderUsers() {
+  const users = STATE.users;
+  if (users.length === 0) {
+    $('table-empty').classList.remove('hide');
+    $('table-wrap').classList.add('hide');
+    return;
+  }
+  $('table-empty').classList.add('hide');
+  $('table-wrap').classList.remove('hide');
+
+  $('users-body').innerHTML = users.map(u => {
+    const name = u.display_name || u.username || u.email || '?';
+    const col = avatarColor(u.id);
+    const statusPill = u.is_active
+      ? '<span class="pill pill-green">active</span>'
+      : '<span class="pill pill-red">inactive</span>';
+    const superPill = u.is_superadmin ? '<span class="pill pill-red ml-1">superadmin</span>' : '';
+    const selected = STATE.selected?.id === u.id;
+    return `
+      <tr data-uid="${esc(u.id)}" class="${selected ? 'selected' : ''}">
+        <td>
+          <div class="flex items-center gap-2">
+            <div class="avatar" style="background:linear-gradient(135deg,${col});width:32px;height:32px;font-size:11px">${esc(initials(name))}</div>
+            <div class="font-semibold text-sm">${esc(name)}</div>
+          </div>
+        </td>
+        <td class="mono text-xs" style="color:rgba(255,255,255,0.75)">${esc(u.email || '—')}</td>
+        <td>${statusPill}${superPill}</td>
+        <td>${u.mfa_enabled ? '<span class="pill pill-purple">on</span>' : '<span class="pill pill-gray">off</span>'}</td>
+        <td class="muted text-xs">${fmtDate(u.created_at)}</td>
+        <td>
+          <button class="btn-ghost btn-sm" data-view="${esc(u.id)}">Details</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-uid]').forEach(row => {
+    row.onclick = (e) => {
+      if (!e.target.dataset.view) return;
+      const u = STATE.users.find(x => x.id === e.target.dataset.view);
+      if (u) openDetail(u);
+    };
+  });
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const u = STATE.users.find(x => x.id === btn.dataset.view);
+      if (u) openDetail(u);
+    };
+  });
+}
+
+function renderPager() {
+  const totalPages = Math.max(1, Math.ceil(STATE.total / STATE.perPage));
+  const start = STATE.total === 0 ? 0 : (STATE.page - 1) * STATE.perPage + 1;
+  const end = Math.min(STATE.page * STATE.perPage, STATE.total);
+  $('pager-info').textContent = `${start}–${end} of ${STATE.total.toLocaleString()} users`;
+
+  const controls = $('pager-controls');
+  let html = `<button class="page-btn" ${STATE.page <= 1 ? 'disabled' : ''} data-goto="${STATE.page - 1}">‹ Prev</button>`;
+  const first = Math.max(1, STATE.page - 2);
+  const last = Math.min(totalPages, first + 4);
+  for (let p = first; p <= last; p++) {
+    html += `<button class="page-btn${p === STATE.page ? ' active' : ''}" data-goto="${p}">${p}</button>`;
+  }
+  html += `<button class="page-btn" ${STATE.page >= totalPages ? 'disabled' : ''} data-goto="${STATE.page + 1}">Next ›</button>`;
+  controls.innerHTML = html;
+  controls.querySelectorAll('[data-goto]').forEach(btn => {
+    btn.onclick = () => {
+      const p = parseInt(btn.dataset.goto, 10);
+      if (p >= 1 && p <= totalPages && p !== STATE.page) { STATE.page = p; load(); }
+    };
+  });
+}
+
+async function load() {
+  try {
+    let d;
+    if (STATE.query.length > 0) {
+      d = await exec('USER.SEARCH', { query: STATE.query, page: STATE.page, per_page: STATE.perPage });
+    } else {
+      d = await exec('USER.LIST', { page: STATE.page, per_page: STATE.perPage });
+    }
+    STATE.users = d.items || [];
+    STATE.total = d.total || 0;
+
+    // Update stats from first page only
+    if (STATE.page === 1 && !STATE.query) {
+      $('stat-total').textContent = d.total || 0;
+      $('stat-verified').textContent = STATE.users.filter(u => u.email_verified).length;
+      $('stat-mfa').textContent = STATE.users.filter(u => u.mfa_enabled).length;
+      $('stat-admin').textContent = STATE.users.filter(u => u.is_superadmin).length;
+    }
+
+    renderUsers();
+    renderPager();
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+async function loadRoles() {
+  try {
+    const d = await exec('ROLE.LIST', {});
+    STATE.roles = d.items || [];
+    const sel = $('dp-role-sel');
+    sel.innerHTML = '<option value="">Assign role…</option>' +
+      STATE.roles.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+  } catch (e) {}
+}
+
+async function openDetail(user) {
+  STATE.selected = user;
+  renderUsers();
+  const col = avatarColor(user.id);
+  const name = user.display_name || user.username || user.email || '?';
+  $('dp-avatar').textContent = initials(name);
+  $('dp-avatar').style.background = `linear-gradient(135deg,${col})`;
+  $('dp-name').textContent = name;
+  $('dp-id').textContent = user.id;
+  $('dp-email').textContent = user.email || '—';
+  $('dp-username').textContent = user.username || '—';
+  $('dp-superadmin').innerHTML = user.is_superadmin ? '<span class="pill pill-red">yes</span>' : '<span class="pill pill-gray">no</span>';
+  $('dp-verified').innerHTML = user.email_verified ? '<span class="pill pill-green">yes</span>' : '<span class="pill pill-amber">no</span>';
+  $('dp-mfa').innerHTML = user.mfa_enabled ? '<span class="pill pill-purple">enabled</span>' : '<span class="pill pill-gray">off</span>';
+  $('dp-active').innerHTML = user.is_active ? '<span class="pill pill-green">active</span>' : '<span class="pill pill-red">inactive</span>';
+  $('dp-joined').textContent = fmtDate(user.created_at);
+
+  // Load roles
+  try {
+    const pd = await exec('PERM.USER_PERMS', { user_id: user.id });
+    const roles = pd.roles || [];
+    $('dp-roles').innerHTML = roles.map(r => `<span class="pill pill-purple">${esc(r.name || r)}</span>`).join('');
+    $('dp-roles-empty').classList.toggle('hide', roles.length > 0);
+  } catch (e) { $('dp-roles-empty').textContent = 'Could not load roles.'; }
+
+  // Load metadata
+  try {
+    const md = await exec('USER.GET_METADATA', { user_id: user.id });
+    const meta = md.metadata || md;
+    $('dp-meta').textContent = Object.keys(meta).length ? JSON.stringify(meta, null, 2) : '(no metadata)';
+  } catch (e) { $('dp-meta').textContent = '—'; }
+
+  $('dp-role-alert').innerHTML = '';
+  $('dp-meta-alert').innerHTML = '';
+  $('dp-action-alert').innerHTML = '';
+
+  $('detail-panel').classList.add('open');
+  $('detail-overlay').classList.add('open');
+}
+
+function closeDetail() {
+  STATE.selected = null;
+  $('detail-panel').classList.remove('open');
+  $('detail-overlay').classList.remove('open');
+  renderUsers();
+}
+
+$('dp-close').onclick = closeDetail;
+$('detail-overlay').onclick = closeDetail;
+
+$('dp-assign-btn').onclick = async () => {
+  const rid = $('dp-role-sel').value;
+  if (!rid || !STATE.selected) return;
+  try {
+    await exec('PERM.ASSIGN_ROLE', { user_id: STATE.selected.id, role_id: rid });
+    showAlert('dp-role-alert', 'ok', 'Role assigned.');
+    // Refresh roles
+    const pd = await exec('PERM.USER_PERMS', { user_id: STATE.selected.id });
+    const roles = pd.roles || [];
+    $('dp-roles').innerHTML = roles.map(r => `<span class="pill pill-purple">${esc(r.name || r)}</span>`).join('');
+    $('dp-roles-empty').classList.toggle('hide', roles.length > 0);
+  } catch (e) { showAlert('dp-role-alert', 'err', e.message); }
+};
+
+$('dp-meta-set').onclick = async () => {
+  const key = $('dp-meta-key').value.trim();
+  const val = $('dp-meta-val').value.trim();
+  if (!key || !STATE.selected) return;
+  try {
+    await exec('USER.SET_METADATA', { user_id: STATE.selected.id, key, value: val });
+    showAlert('dp-meta-alert', 'ok', 'Metadata set.');
+    const md = await exec('USER.GET_METADATA', { user_id: STATE.selected.id });
+    const meta = md.metadata || md;
+    $('dp-meta').textContent = Object.keys(meta).length ? JSON.stringify(meta, null, 2) : '(no metadata)';
+    $('dp-meta-key').value = ''; $('dp-meta-val').value = '';
+  } catch (e) { showAlert('dp-meta-alert', 'err', e.message); }
+};
+
+$('dp-impersonate').onclick = async () => {
+  if (!STATE.selected) return;
+  if (!confirm('Impersonate ' + (STATE.selected.email || STATE.selected.id) + '?')) return;
+  try {
+    const d = await exec('USER.IMPERSONATE', { target_user_id: STATE.selected.id });
+    const tok = d.access_token || d.token;
+    if (tok) {
+      sessionStorage.setItem('bastionary_token', tok);
+      alert('Impersonation active. Token set in session storage. Navigate to any page to act as this user. Sign out and back in to end.');
+    }
+  } catch (e) { showAlert('dp-action-alert', 'err', e.message); }
+};
+
+$('dp-delete').onclick = async () => {
+  if (!STATE.selected) return;
+  if (!confirm('Permanently delete ' + (STATE.selected.email || STATE.selected.id) + '? This cannot be undone.')) return;
+  try {
+    await exec('USER.DELETE', { user_id: STATE.selected.id });
+    closeDetail();
+    await load();
+  } catch (e) { showAlert('dp-action-alert', 'err', e.message); }
+};
+
+$('search-input').addEventListener('input', () => {
+  clearTimeout(searchTimeout);
+  STATE.page = 1;
+  searchTimeout = setTimeout(() => { STATE.query = $('search-input').value.trim(); load(); }, 300);
+});
+$('per-page').onchange = () => { STATE.perPage = parseInt($('per-page').value, 10); STATE.page = 1; load(); };
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to manage users.</div>`;
+    return;
+  }
+  await Promise.all([load(), loadRoles()]);
+}
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

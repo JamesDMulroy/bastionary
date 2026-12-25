@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Threat Intelligence — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(239,68,68,0.2), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(232,112,42,0.15), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  textarea.input { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-safe { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-warn { background: rgba(251,191,36,0.15); color: #fde68a; }
+  .pill-danger { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; overflow-x: auto; }
+  .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; background: none; border: none; color: rgba(255,255,255,0.5); }
+  .tab-btn.active { background: rgba(232,112,42,0.15); color: #f4a56a; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  .score-ring { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-6xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">Threat Intelligence</h1>
+    <p class="text-white/50 text-sm">Bot detection, password breach checking, geo-validation, and permission auditing.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit flex-wrap">
+    <button class="tab-btn active" onclick="switchTab('bot', this)">Bot Detection</button>
+    <button class="tab-btn" onclick="switchTab('hibp', this)">Breach Check</button>
+    <button class="tab-btn" onclick="switchTab('geo', this)">Geo Validate</button>
+    <button class="tab-btn" onclick="switchTab('perms', this)">Permissions</button>
+  </div>
+
+  <!-- Bot Detection -->
+  <div id="tab-bot">
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-5">Bot Detect</h2>
+        <p class="text-white/50 text-sm mb-4">Classify a request as human or bot using heuristics: email pattern, IP reputation, user agent, and timing.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Email</label>
+            <input id="bot-email" class="input" placeholder="user@example.com" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">IP address</label>
+            <input id="bot-ip" class="input mono" placeholder="203.0.113.42" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">User-Agent</label>
+            <input id="bot-ua" class="input mono" placeholder="Mozilla/5.0 ..." />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Form fill time (ms)</label>
+            <input id="bot-timing" class="input" type="number" placeholder="3400" />
+          </div>
+          <button onclick="botDetect()" class="btn btn-primary text-sm w-full">Analyze</button>
+        </div>
+        <div id="bot-result" class="mt-4 hidden">
+          <div class="flex items-center gap-4 p-4 glass rounded-xl">
+            <div id="bot-ring" class="score-ring"></div>
+            <div>
+              <div id="bot-verdict" class="font-bold text-lg"></div>
+              <div id="bot-reasons" class="text-xs text-white/50 mt-1"></div>
+            </div>
+          </div>
+          <pre id="bot-out" class="result-box mt-3"></pre>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-5">Bot Score</h2>
+        <p class="text-white/50 text-sm mb-4">Score a rate-limit profile. Returns a 0–100 bot probability score based on IP + UA + attempt frequency.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">IP address</label>
+            <input id="score-ip" class="input mono" placeholder="203.0.113.42" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">User-Agent</label>
+            <input id="score-ua" class="input mono" placeholder="Mozilla/5.0 ..." />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Login attempts (last hour)</label>
+            <input id="score-attempts" class="input" type="number" placeholder="5" />
+          </div>
+          <button onclick="botScore()" class="btn btn-ghost text-sm w-full">Score</button>
+        </div>
+        <div id="score-result" class="mt-4 hidden">
+          <div class="flex items-center gap-4 p-4 glass rounded-xl">
+            <div id="score-ring" class="score-ring"></div>
+            <div>
+              <div id="score-label" class="font-bold text-lg"></div>
+              <div class="text-xs text-white/50 mt-1">Bot probability score (0 = human, 100 = bot)</div>
+            </div>
+          </div>
+          <pre id="score-out" class="result-box mt-3"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIBP -->
+  <div id="tab-hibp" class="hidden">
+    <div class="glass rounded-2xl p-6 max-w-lg">
+      <h2 class="text-lg font-semibold mb-4">HaveIBeenPwned — Password Check</h2>
+      <p class="text-white/50 text-sm mb-5">Check if a password appears in known data breaches using the k-anonymity HIBP API. Password is hashed locally before being sent — the plaintext never leaves the server.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Password to check</label>
+          <input id="hibp-pw" class="input mono" type="password" placeholder="••••••••••••" />
+        </div>
+        <button onclick="hibpCheck()" class="btn btn-primary text-sm w-full">Check Breach Database</button>
+      </div>
+      <div id="hibp-result" class="mt-5 hidden">
+        <div id="hibp-verdict" class="p-4 rounded-xl glass flex items-center gap-3"></div>
+        <pre id="hibp-out" class="result-box mt-3"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Geo Validate -->
+  <div id="tab-geo" class="hidden">
+    <div class="glass rounded-2xl p-6 max-w-2xl">
+      <h2 class="text-lg font-semibold mb-4">Geo Validation</h2>
+      <p class="text-white/50 text-sm mb-5">Validate whether a session IP is within a user's trusted locations. Flags anomalous logins from unexpected regions.</p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Session IP</label>
+          <input id="geo-ip" class="input mono" placeholder="203.0.113.42" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Expected location</label>
+          <input id="geo-expected" class="input" placeholder="US" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-white/60 mb-2">Trusted locations (comma-separated)</label>
+          <input id="geo-trusted" class="input" placeholder="US, CA, GB" />
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button onclick="geoValidate()" class="btn btn-primary text-sm">Validate</button>
+        </div>
+      </div>
+      <div id="geo-result" class="mt-5 hidden">
+        <div id="geo-verdict" class="p-4 rounded-xl glass flex items-center gap-3 mb-3"></div>
+        <pre id="geo-out" class="result-box"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permissions -->
+  <div id="tab-perms" class="hidden">
+    <div class="grid md:grid-cols-2 gap-5 mb-5">
+      <!-- Check perm -->
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Check Permission</h2>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">User ID</label>
+            <input id="pc-uid" class="input" placeholder="usr_..." />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Permission code</label>
+            <input id="pc-perm" class="input mono" placeholder="reports:read" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Team ID (optional)</label>
+            <input id="pc-team" class="input" placeholder="team_..." />
+          </div>
+          <button onclick="checkPerm()" class="btn btn-ghost text-sm w-full">Check</button>
+        </div>
+        <div id="pc-result" class="mt-3 text-sm"></div>
+      </div>
+
+      <!-- User perms -->
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">User Permissions</h2>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">User ID</label>
+            <input id="up-uid" class="input" placeholder="usr_..." />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Team ID (optional)</label>
+            <input id="up-team" class="input" placeholder="team_..." />
+          </div>
+          <button onclick="userPerms()" class="btn btn-ghost text-sm w-full">List All Perms</button>
+        </div>
+        <pre id="up-out" class="result-box mt-3 hidden"></pre>
+      </div>
+    </div>
+
+    <!-- Assign/remove role -->
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Assign / Remove Role</h2>
+      <div class="grid md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <input id="ar-uid" class="input" placeholder="usr_..." />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Role ID</label>
+          <input id="ar-role" class="input" placeholder="role_..." />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Team ID (optional)</label>
+          <input id="ar-team" class="input" placeholder="team_..." />
+        </div>
+        <div class="flex items-end gap-2">
+          <button onclick="assignRole()" class="btn btn-primary text-sm flex-1">Assign</button>
+          <button onclick="removeRole()" class="btn btn-danger text-sm flex-1">Remove</button>
+        </div>
+      </div>
+      <div id="ar-msg" class="mt-3 text-sm"></div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+function scoreRing(score, el) {
+  const pct = Math.min(100, Math.max(0, score));
+  const color = pct < 30 ? '#22c55e' : pct < 70 ? '#eab308' : '#ef4444';
+  const bg = pct < 30 ? 'rgba(34,197,94,0.15)' : pct < 70 ? 'rgba(234,179,8,0.15)' : 'rgba(239,68,68,0.15)';
+  el.style.background = `conic-gradient(${color} ${pct * 3.6}deg, rgba(255,255,255,0.05) 0deg), ${bg}`;
+  el.textContent = score;
+  el.style.color = color;
+}
+
+async function botDetect() {
+  const result = document.getElementById('bot-result');
+  const ring = document.getElementById('bot-ring');
+  const verdict = document.getElementById('bot-verdict');
+  const reasons = document.getElementById('bot-reasons');
+  const out = document.getElementById('bot-out');
+  result.classList.add('hidden');
+  try {
+    const params = {};
+    const email = document.getElementById('bot-email').value.trim();
+    const ip = document.getElementById('bot-ip').value.trim();
+    const ua = document.getElementById('bot-ua').value.trim();
+    const timing = document.getElementById('bot-timing').value.trim();
+    if (email) params.email = email;
+    if (ip) params.ip = ip;
+    if (ua) params.user_agent = ua;
+    if (timing) params.timing_ms = parseInt(timing);
+    const data = await cmd('SECURITY.BOT_DETECT', params);
+    result.classList.remove('hidden');
+    const score = data.score ?? data.bot_score ?? 0;
+    scoreRing(score, ring);
+    verdict.textContent = data.is_bot ? 'Bot detected' : 'Likely human';
+    verdict.style.color = data.is_bot ? '#fca5a5' : '#86efac';
+    reasons.textContent = (data.reasons || []).join(', ') || '';
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    result.classList.remove('hidden');
+    out.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function botScore() {
+  const result = document.getElementById('score-result');
+  const ring = document.getElementById('score-ring');
+  const label = document.getElementById('score-label');
+  const out = document.getElementById('score-out');
+  result.classList.add('hidden');
+  try {
+    const params = {};
+    const ip = document.getElementById('score-ip').value.trim();
+    const ua = document.getElementById('score-ua').value.trim();
+    const att = document.getElementById('score-attempts').value.trim();
+    if (ip) params.ip = ip;
+    if (ua) params.user_agent = ua;
+    if (att) params.attempts_last_hour = parseInt(att);
+    const data = await cmd('SECURITY.BOT_SCORE', params);
+    result.classList.remove('hidden');
+    const score = data.score ?? data.bot_score ?? 0;
+    scoreRing(score, ring);
+    label.textContent = score < 30 ? 'Low risk' : score < 70 ? 'Moderate risk' : 'High risk';
+    label.style.color = score < 30 ? '#86efac' : score < 70 ? '#fde68a' : '#fca5a5';
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    result.classList.remove('hidden');
+    out.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function hibpCheck() {
+  const pw = document.getElementById('hibp-pw').value;
+  const result = document.getElementById('hibp-result');
+  const verdict = document.getElementById('hibp-verdict');
+  const out = document.getElementById('hibp-out');
+  if (!pw) { alert('Enter a password'); return; }
+  result.classList.remove('hidden');
+  verdict.textContent = 'Checking…';
+  verdict.className = 'p-4 rounded-xl glass flex items-center gap-3';
+  out.textContent = '';
+  try {
+    const data = await cmd('SECURITY.HIBP_CHECK', { password: pw });
+    out.textContent = JSON.stringify(data, null, 2);
+    const count = data.breach_count ?? data.count ?? 0;
+    if (count > 0) {
+      verdict.innerHTML = `<span class="text-2xl">⚠️</span><div><div class="font-bold text-red-300">Compromised password</div><div class="text-xs text-white/50 mt-0.5">Seen ${count.toLocaleString()} times in data breaches</div></div>`;
+    } else {
+      verdict.innerHTML = `<span class="text-2xl">✅</span><div><div class="font-bold text-green-300">Not found in breaches</div><div class="text-xs text-white/50 mt-0.5">No known breach exposure found</div></div>`;
+    }
+  } catch (e) { verdict.textContent = 'Error: ' + e.message; }
+}
+
+async function geoValidate() {
+  const ip = document.getElementById('geo-ip').value.trim();
+  const expected = document.getElementById('geo-expected').value.trim();
+  const trusted = document.getElementById('geo-trusted').value.trim();
+  const result = document.getElementById('geo-result');
+  const verdict = document.getElementById('geo-verdict');
+  const out = document.getElementById('geo-out');
+  if (!ip) { alert('Session IP required'); return; }
+  result.classList.remove('hidden');
+  try {
+    const params = { session_ip: ip };
+    if (expected) params.expected_location = expected;
+    if (trusted) params.trusted_locations = trusted.split(',').map(s => s.trim());
+    const data = await cmd('SECURITY.GEO_VALIDATE', params);
+    out.textContent = JSON.stringify(data, null, 2);
+    if (data.is_valid || data.valid) {
+      verdict.innerHTML = `<span class="text-2xl">✅</span><div class="font-bold text-green-300">Location valid</div>`;
+    } else {
+      verdict.innerHTML = `<span class="text-2xl">🚨</span><div><div class="font-bold text-red-300">Anomalous location</div><div class="text-xs text-white/50 mt-0.5">${data.detected_country || ip} is outside trusted zones</div></div>`;
+    }
+  } catch (e) {
+    out.textContent = 'Error: ' + e.message;
+    verdict.textContent = e.message;
+  }
+}
+
+async function checkPerm() {
+  const uid = document.getElementById('pc-uid').value.trim();
+  const perm = document.getElementById('pc-perm').value.trim();
+  const team = document.getElementById('pc-team').value.trim();
+  const result = document.getElementById('pc-result');
+  if (!uid || !perm) { result.innerHTML = '<span class="text-red-300">User ID and permission code required</span>'; return; }
+  result.innerHTML = '<span class="text-white/40">Checking…</span>';
+  try {
+    const params = { user_id: uid, permission_code: perm };
+    if (team) params.team_id = team;
+    const data = await cmd('PERM.CHECK', params);
+    result.innerHTML = (data.allowed || data.has_permission)
+      ? '<span class="text-green-300 font-semibold">✓ Allowed</span>'
+      : '<span class="text-red-300 font-semibold">✗ Denied</span>';
+  } catch (e) { result.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function userPerms() {
+  const uid = document.getElementById('up-uid').value.trim();
+  const team = document.getElementById('up-team').value.trim();
+  const out = document.getElementById('up-out');
+  if (!uid) { alert('User ID required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Loading…';
+  try {
+    const params = { user_id: uid };
+    if (team) params.team_id = team;
+    const data = await cmd('PERM.USER_PERMS', params);
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function assignRole() {
+  const uid = document.getElementById('ar-uid').value.trim();
+  const role = document.getElementById('ar-role').value.trim();
+  const team = document.getElementById('ar-team').value.trim();
+  const msg = document.getElementById('ar-msg');
+  if (!uid || !role) { msg.innerHTML = '<span class="text-red-300">User ID and Role ID required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Assigning…</span>';
+  try {
+    const params = { user_id: uid, role_id: role };
+    if (team) params.team_id = team;
+    await cmd('PERM.ASSIGN_ROLE', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Role assigned.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function removeRole() {
+  const uid = document.getElementById('ar-uid').value.trim();
+  const role = document.getElementById('ar-role').value.trim();
+  const team = document.getElementById('ar-team').value.trim();
+  const msg = document.getElementById('ar-msg');
+  if (!uid || !role) { msg.innerHTML = '<span class="text-red-300">User ID and Role ID required</span>'; return; }
+  if (!confirm(`Remove role ${role} from user ${uid}?`)) return;
+  msg.innerHTML = '<span class="text-white/40">Removing…</span>';
+  try {
+    const params = { user_id: uid, role_id: role };
+    if (team) params.team_id = team;
+    await cmd('PERM.REMOVE_ROLE', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Role removed.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

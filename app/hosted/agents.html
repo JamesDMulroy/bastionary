@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Agents — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(251,191,36,0.15), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: rgba(251,191,36,0.2); }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 30px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+  .pill-gray   { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tbl th, table.tbl td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
+  table.tbl td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; font-size: 12px; }
+  table.tbl tr:last-child td { border-bottom: 0; }
+  table.tbl tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-warn { background: rgba(251,191,36,0.10); color: #fde68a; border: 1px solid rgba(251,191,36,0.25); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(232,112,42,0.4); }
+
+  .scope-chip { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.75); cursor: pointer; transition: all .15s; user-select: none; }
+  .scope-chip:hover { border-color: rgba(255,255,255,0.25); }
+  .scope-chip.on { background: linear-gradient(135deg, rgba(232,112,42,0.25), rgba(244,165,106,0.15));
+    border-color: rgba(232,112,42,0.5); color: white; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 540px; width: 100%; }
+
+  .key-reveal { font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(232,112,42,0.3); border-radius: 10px;
+    padding: 14px 16px; color: #e9d5ff; word-break: break-all; user-select: all; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .empty-state { text-align: center; padding: 48px 24px; color: rgba(255,255,255,0.35); }
+  .hide { display: none !important; }
+
+  /* Agent avatar */
+  .agent-avatar { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">AI Agents</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70"></div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">AI Agents</h1>
+  <p class="muted max-w-2xl">Register non-human identities — CI/CD pipelines, LLM agents, microservices — with scoped API keys and short-lived JWTs. Each agent gets a stable identity with an immutable key prefix, audited activity, and least-privilege scopes.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats row -->
+<div class="grid grid-cols-4 gap-4 mb-8">
+  <div class="stat"><div class="v" id="stat-total">—</div><div class="l">Total Agents</div></div>
+  <div class="stat"><div class="v" id="stat-active">—</div><div class="l">Active</div></div>
+  <div class="stat"><div class="v" id="stat-inactive">—</div><div class="l">Inactive</div></div>
+  <div class="stat"><div class="v" id="stat-scopes">—</div><div class="l">Scope Types</div></div>
+</div>
+
+<!-- Main layout -->
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- Agents table (8 cols) -->
+  <div class="col-span-8">
+    <div class="glass card">
+      <div class="section-h">
+        <div class="h-lg">Agent Identities</div>
+        <button class="btn-primary btn-sm" id="btn-register">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Register Agent
+        </button>
+      </div>
+      <div class="flex items-center gap-3 mb-4">
+        <label class="flex items-center gap-2 cursor-pointer text-sm muted">
+          <input type="checkbox" id="show-inactive" class="accent-purple-500" />
+          Show inactive
+        </label>
+      </div>
+      <div id="agents-wrap">
+        <div class="empty-state">Loading agents…</div>
+      </div>
+      <div id="agents-alert"></div>
+    </div>
+  </div>
+
+  <!-- Right panel (4 cols) -->
+  <div class="col-span-4 flex flex-col gap-6">
+
+    <!-- Token validation -->
+    <div class="glass card">
+      <div class="h-md mb-4">Validate API Key</div>
+      <div class="field mb-3">
+        <label>API Key</label>
+        <input type="text" id="validate-key" placeholder="ba_ag_…" />
+      </div>
+      <button class="btn-ghost w-full justify-center" id="btn-validate">Validate</button>
+      <div id="validate-result" class="mt-3"></div>
+    </div>
+
+    <!-- Usage guide -->
+    <div class="glass card">
+      <div class="h-md mb-3">Authentication</div>
+      <div class="muted text-xs mb-3">Use the agent's API key as a Bearer token, or issue a short-lived JWT:</div>
+      <div style="background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-size:11px;font-family:'JetBrains Mono',monospace;line-height:1.7;color:#ddd6fe">
+        <div style="color:rgba(255,255,255,0.3)"># Option A: Direct API key</div>
+        <div>Authorization: Bearer ba_ag_…</div>
+        <div style="margin-top:8px;color:rgba(255,255,255,0.3)"># Option B: Short-lived JWT</div>
+        <div>POST /api/v1/execute</div>
+        <div style="color:#7dd3fc">AGENT.ISSUE_TOKEN</div>
+        <div style="color:rgba(255,255,255,0.5)">→ { token, expires_in }</div>
+      </div>
+      <div class="mt-3 muted text-xs">JWTs expire (default 60 min). Recommended for agents that run in less trusted environments.</div>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- Register agent modal -->
+<div class="modal-bg" id="modal-register">
+  <div class="glass card rounded-2xl modal" style="padding:28px;max-height:90vh;overflow-y:auto">
+    <div class="section-h mb-4">
+      <div class="h-lg">Register Agent</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-register">&times;</button>
+    </div>
+    <div class="grid gap-3 mb-4">
+      <div class="field">
+        <label>Name <span class="text-red-400">*</span></label>
+        <input type="text" id="reg-name" placeholder="Deploy Bot" />
+      </div>
+      <div class="field">
+        <label>Description</label>
+        <input type="text" id="reg-desc" placeholder="Handles automated deployments" />
+      </div>
+      <div class="field">
+        <label>Team ID (optional)</label>
+        <input type="text" id="reg-team" placeholder="Link agent to a team" />
+      </div>
+    </div>
+    <div class="mb-4">
+      <div class="text-[11px] font-semibold uppercase tracking-widest text-white/50 mb-3">Scopes</div>
+      <div class="flex flex-wrap gap-2" id="agent-scope-chips">
+        <span class="scope-chip" data-scope="license:read">license:read</span>
+        <span class="scope-chip" data-scope="license:write">license:write</span>
+        <span class="scope-chip" data-scope="user:read">user:read</span>
+        <span class="scope-chip" data-scope="audit:read">audit:read</span>
+        <span class="scope-chip" data-scope="webhook:write">webhook:write</span>
+        <span class="scope-chip" data-scope="admin">admin</span>
+      </div>
+    </div>
+    <div id="reg-alert" class="mb-3"></div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-do-register">Register</button>
+      <button class="btn-ghost" data-close-modal="modal-register">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- API key reveal modal -->
+<div class="modal-bg" id="modal-key">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">Agent Registered!</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-key">&times;</button>
+    </div>
+    <div class="alert alert-warn mb-4">⚠ Copy your API key now — it won't be shown again.</div>
+    <div class="mb-3">
+      <div class="text-xs muted uppercase tracking-widest font-semibold mb-1">Agent ID</div>
+      <div class="key-reveal" id="key-agent-id" style="border-color:rgba(56,189,248,0.4);color:#7dd3fc"></div>
+    </div>
+    <div class="mb-4">
+      <div class="text-xs muted uppercase tracking-widest font-semibold mb-1">API Key</div>
+      <div class="key-reveal" id="key-val"></div>
+    </div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-copy-key">Copy Key</button>
+      <button class="btn-ghost" data-close-modal="modal-key">I've saved it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Issue JWT modal -->
+<div class="modal-bg" id="modal-jwt">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">Issue JWT</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-jwt">&times;</button>
+    </div>
+    <p class="muted text-sm mb-4">Issue a short-lived JWT for <strong id="jwt-agent-name" class="text-white"></strong>.</p>
+    <div class="field mb-4">
+      <label>TTL (minutes)</label>
+      <input type="number" id="jwt-ttl" value="60" min="1" max="1440" />
+    </div>
+    <div id="jwt-alert" class="mb-3"></div>
+    <button class="btn-primary w-full justify-center" id="btn-do-jwt">Issue JWT</button>
+    <div id="jwt-result" class="hide mt-4">
+      <div class="divider"></div>
+      <div class="alert alert-warn mb-3">⚠ Copy this JWT — it's shown once.</div>
+      <div class="key-reveal" id="jwt-val"></div>
+      <button class="btn-ghost btn-sm mt-3" id="btn-copy-jwt">Copy JWT</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rotate key modal -->
+<div class="modal-bg" id="modal-rotate">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">New API Key</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-rotate">&times;</button>
+    </div>
+    <div class="alert alert-warn mb-4">⚠ The old API key was immediately invalidated. Copy the new key now.</div>
+    <div class="mb-4">
+      <div class="text-xs muted uppercase tracking-widest font-semibold mb-1">New API Key</div>
+      <div class="key-reveal" id="rotate-key-val"></div>
+    </div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-copy-rotated">Copy Key</button>
+      <button class="btn-ghost" data-close-modal="modal-rotate">I've saved it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function exec(command, params = {}) {
+  const r = await fetch('/api/v1/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params })
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || 'Command failed');
+  return body.data;
+}
+
+function relTime(ts) {
+  if (!ts) return '—';
+  const d = Math.floor((Date.now() - new Date(ts)) / 1000);
+  if (d < 60) return `${d}s ago`;
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+  return `${Math.floor(d/86400)}d ago`;
+}
+
+const AVATAR_COLORS = [
+  ['#e8702a','#6d28d9'],['#f4a56a','#0284c7'],['#10b981','#047857'],
+  ['#f59e0b','#b45309'],['#ec4899','#be185d'],['#e8702a','#4338ca'],
+];
+
+function agentAvatar(name, id) {
+  const idx = id ? id.charCodeAt(0) % AVATAR_COLORS.length : 0;
+  const [c1,c2] = AVATAR_COLORS[idx];
+  const initials = (name||'?').slice(0,2).toUpperCase();
+  return `<div class="agent-avatar" style="background:linear-gradient(135deg,${c1},${c2})">${initials}</div>`;
+}
+
+function scopePills(scopes) {
+  const colors = ['purple','blue','amber','teal'];
+  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]}" style="font-size:9px">${s}</span>`).join(' ');
+}
+
+if (!TOKEN) {
+  document.getElementById('auth-warn').innerHTML =
+    `<div class="alert alert-err mb-6">Not authenticated. <a href="/login" class="underline">Log in</a> first.</div>`;
+}
+
+let agents = [];
+let issuingAgentId = '';
+let issuingAgentName = '';
+
+// ── Load agents ──────────────────────────────────────────────────────────────
+async function loadAgents() {
+  const includeInactive = document.getElementById('show-inactive').checked;
+  try {
+    const d = await exec('AGENT.LIST', { include_inactive: includeInactive });
+    agents = d.items || [];
+    renderAgents();
+    const active = agents.filter(a => a.is_active).length;
+    const scopes = new Set(agents.flatMap(a => a.scopes || [])).size;
+    document.getElementById('stat-total').textContent = d.total || agents.length;
+    document.getElementById('stat-active').textContent = active;
+    document.getElementById('stat-inactive').textContent = agents.length - active;
+    document.getElementById('stat-scopes').textContent = scopes || '—';
+  } catch(e) {
+    document.getElementById('agents-wrap').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+function renderAgents() {
+  const wrap = document.getElementById('agents-wrap');
+  if (!agents.length) {
+    wrap.innerHTML = `<div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px"><circle cx="12" cy="8" r="4"/><path d="M12 14c-5 0-8 2.5-8 4v1h16v-1c0-1.5-3-4-8-4z"/><path d="M18 3l2 2-2 2M22 5h-4"/></svg>
+      <div>No agents registered</div>
+      <div style="font-size:12px;margin-top:4px">Register your first non-human identity</div>
+    </div>`;
+    return;
+  }
+  const rows = agents.map(a => `
+    <tr>
+      <td>
+        <div class="flex items-center gap-3">
+          ${agentAvatar(a.name, a.id)}
+          <div>
+            <div class="font-semibold text-sm text-white">${a.name}</div>
+            ${a.description ? `<div class="muted text-xs mt-0.5">${a.description}</div>` : ''}
+          </div>
+        </div>
+      </td>
+      <td class="mono text-xs text-white/50">${a.api_key_prefix || '—'}…</td>
+      <td>${scopePills(a.scopes)}</td>
+      <td><span class="pill pill-${a.is_active ? 'green' : 'red'}">${a.is_active ? 'active' : 'inactive'}</span></td>
+      <td class="muted text-xs">${a.last_used_at ? relTime(a.last_used_at) : 'Never'}</td>
+      <td>
+        <div class="flex gap-1 items-center flex-wrap">
+          ${a.is_active ? `<button class="btn-ghost btn-sm" onclick="openJWT('${a.id}','${(a.name||'').replace(/'/g,"\\'")}')">JWT</button>` : ''}
+          ${a.is_active ? `<button class="btn-amber" onclick="rotateKey('${a.id}')">Rotate</button>` : ''}
+          ${a.is_active ? `<button class="btn-danger" onclick="deactivateAgent('${a.id}')">Deactivate</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  wrap.innerHTML = `<div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr>
+        <th>Agent</th><th>Key Prefix</th><th>Scopes</th><th>Status</th><th>Last Used</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+document.getElementById('show-inactive').addEventListener('change', loadAgents);
+
+// ── Deactivate ────────────────────────────────────────────────────────────────
+async function deactivateAgent(id) {
+  const a = agents.find(x => x.id === id);
+  if (!confirm(`Deactivate agent "${a?.name}"? Their API key will stop working.`)) return;
+  try {
+    await exec('AGENT.DEACTIVATE', { agent_id: id });
+    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-ok">Agent deactivated.</div>`;
+    await loadAgents();
+    setTimeout(() => document.getElementById('agents-alert').innerHTML = '', 3000);
+  } catch(e) {
+    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+// ── Rotate key ────────────────────────────────────────────────────────────────
+async function rotateKey(id) {
+  const a = agents.find(x => x.id === id);
+  if (!confirm(`Rotate API key for "${a?.name}"? The old key is immediately invalidated.`)) return;
+  try {
+    const d = await exec('AGENT.ROTATE_KEY', { agent_id: id });
+    document.getElementById('rotate-key-val').textContent = d.api_key;
+    document.getElementById('modal-rotate').classList.add('open');
+    await loadAgents();
+  } catch(e) {
+    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+document.getElementById('btn-copy-rotated').addEventListener('click', () => {
+  const val = document.getElementById('rotate-key-val').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('btn-copy-rotated').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('btn-copy-rotated').textContent = 'Copy Key', 2000);
+  });
+});
+
+// ── Issue JWT ──────────────────────────────────────────────────────────────────
+function openJWT(id, name) {
+  issuingAgentId = id;
+  issuingAgentName = name;
+  document.getElementById('jwt-agent-name').textContent = name;
+  document.getElementById('jwt-ttl').value = '60';
+  document.getElementById('jwt-alert').innerHTML = '';
+  document.getElementById('jwt-result').classList.add('hide');
+  document.getElementById('modal-jwt').classList.add('open');
+}
+
+document.getElementById('btn-do-jwt').addEventListener('click', async () => {
+  const ttl = parseInt(document.getElementById('jwt-ttl').value) || 60;
+  const btn = document.getElementById('btn-do-jwt');
+  btn.disabled = true; btn.textContent = 'Issuing…';
+  document.getElementById('jwt-alert').innerHTML = '';
+  try {
+    const d = await exec('AGENT.ISSUE_TOKEN', { agent_id: issuingAgentId, ttl_minutes: ttl });
+    const tok = d.token || d.access_token || JSON.stringify(d);
+    document.getElementById('jwt-val').textContent = tok;
+    document.getElementById('jwt-result').classList.remove('hide');
+  } catch(e) {
+    document.getElementById('jwt-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Issue JWT';
+  }
+});
+
+document.getElementById('btn-copy-jwt').addEventListener('click', () => {
+  const val = document.getElementById('jwt-val').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('btn-copy-jwt').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('btn-copy-jwt').textContent = 'Copy JWT', 2000);
+  });
+});
+
+// ── Validate key ──────────────────────────────────────────────────────────────
+document.getElementById('btn-validate').addEventListener('click', async () => {
+  const key = document.getElementById('validate-key').value.trim();
+  if (!key) return;
+  const btn = document.getElementById('btn-validate');
+  btn.disabled = true; btn.textContent = 'Validating…';
+  document.getElementById('validate-result').innerHTML = '';
+  try {
+    const d = await exec('AGENT.VALIDATE', { api_key: key });
+    document.getElementById('validate-result').innerHTML = `<div class="alert alert-ok">
+      <div class="font-semibold mb-1">✓ Valid key</div>
+      ${d.agent_id ? `<div class="mono text-xs">${d.agent_id}</div>` : ''}
+      ${d.name ? `<div class="text-xs mt-1">${d.name}</div>` : ''}
+      ${d.scopes ? `<div class="text-xs mt-1 opacity-70">${(d.scopes||[]).join(', ')}</div>` : ''}
+    </div>`;
+  } catch(e) {
+    document.getElementById('validate-result').innerHTML = `<div class="alert alert-err">✗ ${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Validate';
+  }
+});
+
+// ── Register ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-register').addEventListener('click', () => {
+  document.getElementById('reg-name').value = '';
+  document.getElementById('reg-desc').value = '';
+  document.getElementById('reg-team').value = '';
+  document.getElementById('reg-alert').innerHTML = '';
+  document.querySelectorAll('.scope-chip').forEach(c => c.classList.remove('on'));
+  document.getElementById('modal-register').classList.add('open');
+});
+
+document.querySelectorAll('.scope-chip').forEach(c => {
+  c.addEventListener('click', () => c.classList.toggle('on'));
+});
+
+document.getElementById('btn-do-register').addEventListener('click', async () => {
+  const name = document.getElementById('reg-name').value.trim();
+  if (!name) {
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">Name is required.</div>`;
+    return;
+  }
+  const scopes = [...document.querySelectorAll('.scope-chip.on')].map(c => c.dataset.scope);
+  const params = { name, description: document.getElementById('reg-desc').value.trim() };
+  const teamId = document.getElementById('reg-team').value.trim();
+  if (teamId) params.owner_team_id = teamId;
+  if (scopes.length) params.scopes = scopes;
+
+  const btn = document.getElementById('btn-do-register');
+  btn.disabled = true; btn.textContent = 'Registering…';
+  document.getElementById('reg-alert').innerHTML = '';
+  try {
+    const d = await exec('AGENT.REGISTER', params);
+    document.getElementById('modal-register').classList.remove('open');
+    document.getElementById('key-agent-id').textContent = d.id;
+    document.getElementById('key-val').textContent = d.api_key;
+    document.getElementById('modal-key').classList.add('open');
+    await loadAgents();
+  } catch(e) {
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Register';
+  }
+});
+
+document.getElementById('btn-copy-key').addEventListener('click', () => {
+  navigator.clipboard.writeText(document.getElementById('key-val').textContent).then(() => {
+    document.getElementById('btn-copy-key').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('btn-copy-key').textContent = 'Copy Key', 2000);
+  });
+});
+
+// ── Modal close ───────────────────────────────────────────────────────────────
+document.querySelectorAll('[data-close-modal]').forEach(btn => {
+  btn.addEventListener('click', () => document.getElementById(btn.dataset.closeModal)?.classList.remove('open'));
+});
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+});
+
+loadAgents();
+</script>
+
+<script src="/static/nav.js"></script>
+</body>
+</html>

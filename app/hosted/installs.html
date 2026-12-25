@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>App Installs — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  textarea.input { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-installed { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-pending { background: rgba(251,191,36,0.15); color: #fde68a; }
+  .pill-failed { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .pill-os { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 50; display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-10">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-bold mb-1">App Installs</h1>
+      <p class="text-white/50 text-sm">Manage which apps are installed for each team.</p>
+    </div>
+    <button onclick="openAdd()" class="btn btn-primary">+ Install App</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="glass rounded-2xl p-5 mb-6">
+    <div class="grid md:grid-cols-4 gap-4">
+      <div class="md:col-span-3">
+        <label class="block text-xs text-white/60 mb-2">Team ID</label>
+        <input id="f-team" class="input" placeholder="team_..." />
+      </div>
+      <div class="flex items-end">
+        <button onclick="loadInstalls()" class="btn btn-primary text-sm w-full">List installs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install list -->
+  <div class="glass rounded-2xl p-6">
+    <div id="install-list" class="space-y-3">
+      <div class="text-white/40 text-sm">Enter filters and click Search to load installs.</div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Add install modal -->
+<div id="modal-add" class="modal-bg">
+  <div class="glass rounded-2xl p-8 w-full max-w-lg mx-4">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-bold">Install App to Team</h2>
+      <button onclick="closeModal()" class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">App ID</label>
+          <input id="add-app" class="input" placeholder="app_..." />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Team ID</label>
+          <input id="add-team" class="input" placeholder="team_..." />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Install config (JSON, optional)</label>
+        <textarea id="add-config" class="input" rows="4" placeholder='{"feature_flags": [], "channel": "stable"}'></textarea>
+      </div>
+    </div>
+    <div id="add-msg" class="mt-4 text-sm"></div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="closeModal()" class="btn btn-ghost">Cancel</button>
+      <button onclick="addInstall()" class="btn btn-primary">Install</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update config modal -->
+<div id="modal-cfg" class="modal-bg">
+  <div class="glass rounded-2xl p-8 w-full max-w-lg mx-4">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-xl font-bold">Update Install Config</h2>
+      <button onclick="document.getElementById('modal-cfg').classList.remove('open')" class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+    </div>
+    <div class="space-y-4">
+      <input type="hidden" id="cfg-app-id" />
+      <input type="hidden" id="cfg-team-id" />
+      <div>
+        <label class="block text-xs text-white/60 mb-2">App / Team</label>
+        <input id="cfg-install-id-display" class="input" readonly />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Config (JSON)</label>
+        <textarea id="cfg-json" class="input" rows="6" placeholder='{"channel": "beta", "auto_update": true}'></textarea>
+      </div>
+    </div>
+    <div id="cfg-msg" class="mt-4 text-sm"></div>
+    <div class="flex justify-end gap-3 mt-6">
+      <button onclick="document.getElementById('modal-cfg').classList.remove('open')" class="btn btn-ghost">Cancel</button>
+      <button onclick="updateConfig()" class="btn btn-primary">Update</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function closeModal() { document.getElementById('modal-add').classList.remove('open'); }
+
+function fmtDate(d) {
+  if (!d) return '—';
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+let _lastTeam = '';
+
+async function loadInstalls() {
+  const team = document.getElementById('f-team').value.trim();
+  const list = document.getElementById('install-list');
+  if (!team) { list.innerHTML = '<div class="text-white/40 text-sm">Enter a Team ID and click List installs.</div>'; return; }
+  _lastTeam = team;
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    // INSTALL.LIST keys on team_id and returns the team's installed apps.
+    const data = await cmd('INSTALL.LIST', { team_id: team });
+    const items = data.installs || data.items || (Array.isArray(data) ? data : []);
+    if (!items.length) { list.innerHTML = '<div class="text-white/40 text-sm">No apps installed for this team.</div>'; return; }
+    list.innerHTML = items.map(i => `
+      <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-lg">📦</span>
+            <span class="font-semibold">${i.app_name || i.app_id || '—'}</span>
+            ${i.is_active === false ? '<span class="pill pill-failed">inactive</span>' : '<span class="pill pill-installed">active</span>'}
+          </div>
+          <div class="text-xs text-white/50">App: ${i.app_id || '—'} · Team: ${i.team_id || team}</div>
+          <div class="text-xs text-white/40 mt-0.5">Installed: ${fmtDate(i.created_at || i.installed_at)} ${i.installed_by ? '· by ' + i.installed_by : ''}</div>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="btn btn-ghost text-xs py-1.5" onclick='openCfg("${i.app_id}", "${i.team_id || team}", ${JSON.stringify(JSON.stringify(i.config || {}))})'>Config</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick='removeInstall("${i.app_id}", "${i.team_id || team}")'>Remove</button>
+        </div>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+function openAdd() {
+  document.getElementById('add-app').value = '';
+  document.getElementById('add-team').value = _lastTeam || document.getElementById('f-team').value.trim();
+  document.getElementById('add-config').value = '';
+  document.getElementById('add-msg').innerHTML = '';
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function openCfg(appId, teamId, cfgStr) {
+  document.getElementById('cfg-app-id').value = appId;
+  document.getElementById('cfg-team-id').value = teamId;
+  document.getElementById('cfg-install-id-display').value = `${appId} @ ${teamId}`;
+  try { document.getElementById('cfg-json').value = JSON.stringify(JSON.parse(cfgStr), null, 2); }
+  catch { document.getElementById('cfg-json').value = cfgStr; }
+  document.getElementById('cfg-msg').innerHTML = '';
+  document.getElementById('modal-cfg').classList.add('open');
+}
+
+async function addInstall() {
+  const msg = document.getElementById('add-msg');
+  msg.innerHTML = '<span class="text-white/40">Installing…</span>';
+  try {
+    const cfgRaw = document.getElementById('add-config').value.trim();
+    const params = {
+      app_id: document.getElementById('add-app').value.trim(),
+      team_id: document.getElementById('add-team').value.trim(),
+    };
+    if (!params.app_id || !params.team_id) throw new Error('App ID and Team ID are required');
+    if (cfgRaw) params.config = JSON.parse(cfgRaw);
+    await cmd('INSTALL.ADD', params);
+    msg.innerHTML = '<span class="text-green-300">✓ App installed to team.</span>';
+    document.getElementById('f-team').value = params.team_id;
+    setTimeout(() => closeModal(), 800);
+    loadInstalls();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function updateConfig() {
+  const appId = document.getElementById('cfg-app-id').value;
+  const teamId = document.getElementById('cfg-team-id').value;
+  const cfgStr = document.getElementById('cfg-json').value.trim();
+  const msg = document.getElementById('cfg-msg');
+  msg.innerHTML = '<span class="text-white/40">Updating…</span>';
+  try {
+    const config = JSON.parse(cfgStr);
+    await cmd('INSTALL.UPDATE_CONFIG', { app_id: appId, team_id: teamId, config });
+    msg.innerHTML = '<span class="text-green-300">✓ Updated.</span>';
+    setTimeout(() => document.getElementById('modal-cfg').classList.remove('open'), 800);
+    loadInstalls();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function removeInstall(appId, teamId) {
+  if (!confirm(`Uninstall app ${appId} from team ${teamId}?`)) return;
+  try { await cmd('INSTALL.REMOVE', { app_id: appId, team_id: teamId }); loadInstalls(); }
+  catch (e) { alert(e.message); }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

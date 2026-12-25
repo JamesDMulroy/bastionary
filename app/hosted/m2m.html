@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>M2M Tokens — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  textarea.input { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; overflow-x: auto; }
+  .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; background: none; border: none; color: rgba(255,255,255,0.5); }
+  .tab-btn.active { background: rgba(232,112,42,0.15); color: #f4a56a; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.8); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">M2M Tokens</h1>
+    <p class="text-white/50 text-sm">Machine-to-machine token issuance for service-to-service auth. No user session required.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+    <button class="tab-btn active" onclick="switchTab('issue', this)">Issue Token</button>
+    <button class="tab-btn" onclick="switchTab('inspect', this)">Introspect</button>
+    <button class="tab-btn" onclick="switchTab('revoke', this)">Revoke</button>
+  </div>
+
+  <!-- Issue -->
+  <div id="tab-issue">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Issue M2M Token</h2>
+      <p class="text-white/50 text-sm mb-5">Issue a client credentials token for service-to-service communication. Scoped to specific audiences and permissions.</p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Client ID / Service name</label>
+          <input id="iss-client" class="input" placeholder="svc-reports or client_..." />
+          <label class="block text-xs text-white/60 mb-2 mt-3">Client secret</label>
+          <input id="iss-secret" type="password" class="input" placeholder="the client's secret" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">TTL (seconds)</label>
+          <input id="iss-ttl" class="input" type="number" value="3600" placeholder="3600" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Scopes (space-separated)</label>
+          <input id="iss-scopes" class="input" placeholder="read:users write:reports" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Audience</label>
+          <input id="iss-aud" class="input" placeholder="https://api.yourapp.com" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-white/60 mb-2">Extra claims (JSON, optional)</label>
+          <textarea id="iss-claims" class="input" rows="3" placeholder='{"env": "prod", "region": "us-east-1"}'></textarea>
+        </div>
+        <div class="md:col-span-2 flex justify-end">
+          <button onclick="issueToken()" class="btn btn-primary">Issue Token</button>
+        </div>
+      </div>
+      <div id="iss-msg" class="mt-4 text-sm"></div>
+      <div id="iss-result" class="mt-4 hidden">
+        <div class="text-xs text-white/50 mb-2">Token (keep this secret):</div>
+        <pre id="iss-out" class="result-box"></pre>
+        <button onclick="copyToken()" class="btn btn-ghost text-sm mt-3">Copy token</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Introspect -->
+  <div id="tab-inspect" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Introspect Token</h2>
+      <p class="text-white/50 text-sm mb-5">Validate and decode any M2M token. Returns claims, scopes, and expiry.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Token to introspect</label>
+          <textarea id="insp-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="introspectToken()" class="btn btn-ghost">Introspect</button>
+        </div>
+      </div>
+      <pre id="insp-out" class="result-box mt-4 hidden"></pre>
+    </div>
+  </div>
+
+  <!-- Revoke -->
+  <div id="tab-revoke" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Revoke M2M Token</h2>
+      <p class="text-white/50 text-sm mb-5">Immediately invalidate a token. All subsequent requests using this token will receive a 401.</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Token to revoke</label>
+          <textarea id="rev-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+        </div>
+        <div class="flex justify-end">
+          <button onclick="revokeToken()" class="btn btn-danger">Revoke Token</button>
+        </div>
+      </div>
+      <div id="rev-msg" class="mt-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Info cards -->
+  <div class="grid md:grid-cols-3 gap-4 mt-6">
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">Client Credentials</div>
+      <div class="text-xs text-white/50">OAuth 2.0 client_credentials flow. Services authenticate with client_id + client_secret, not user sessions.</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">Scope-based Access</div>
+      <div class="text-xs text-white/50">Each M2M token is scoped to specific permissions. The reports service can't read user PII — it only gets reports:write.</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">Short TTLs</div>
+      <div class="text-xs text-white/50">Default TTL is 1 hour. Services re-authenticate automatically. Revocation takes effect immediately via introspection.</div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+let lastToken = '';
+
+async function issueToken() {
+  const msg = document.getElementById('iss-msg');
+  const result = document.getElementById('iss-result');
+  const out = document.getElementById('iss-out');
+  msg.innerHTML = '<span class="text-white/40">Issuing…</span>';
+  result.classList.add('hidden');
+  try {
+    const claimsRaw = document.getElementById('iss-claims').value.trim();
+    const scopes = document.getElementById('iss-scopes').value.trim();
+    const params = {
+      client_id: document.getElementById('iss-client').value.trim(),
+      client_secret: document.getElementById('iss-secret').value.trim(),
+      ttl_seconds: parseInt(document.getElementById('iss-ttl').value) || 3600,
+    };
+    if (scopes) params.scopes = scopes.split(/\s+/);
+    const aud = document.getElementById('iss-aud').value.trim();
+    if (aud) params.audience = aud;
+    if (claimsRaw) params.extra_claims = JSON.parse(claimsRaw);
+    const data = await cmd('M2M.TOKEN', params);
+    const tok = data.access_token || data.token;
+    lastToken = tok || JSON.stringify(data);
+    msg.innerHTML = '<span class="text-green-300">✓ Token issued.</span>';
+    result.classList.remove('hidden');
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+function copyToken() {
+  if (!lastToken) return;
+  navigator.clipboard.writeText(lastToken).then(() => alert('Token copied to clipboard'));
+}
+
+async function introspectToken() {
+  const tok = document.getElementById('insp-token').value.trim();
+  const out = document.getElementById('insp-out');
+  if (!tok) { alert('Token required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Introspecting…';
+  try {
+    const data = await cmd('M2M.INTROSPECT', { token: tok });
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function revokeToken() {
+  const tok = document.getElementById('rev-token').value.trim();
+  const msg = document.getElementById('rev-msg');
+  if (!tok) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
+  if (!confirm('Revoke this token?')) return;
+  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  try {
+    await cmd('M2M.REVOKE', { token: tok });
+    msg.innerHTML = '<span class="text-green-300">✓ Token revoked.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

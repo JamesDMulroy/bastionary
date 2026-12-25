@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sessions — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-active { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-revoked { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .danger-zone { border: 1px solid rgba(239,68,68,0.25); border-radius: 16px;
+    background: rgba(239,68,68,0.04); padding: 24px; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">Session Management</h1>
+    <p class="text-white/50 text-sm">List, revoke, and configure session limits across users and plans.</p>
+  </div>
+
+  <!-- Session list -->
+  <div class="glass rounded-2xl p-6 mb-5">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-lg font-semibold">Active Sessions</h2>
+      <div class="flex items-center gap-3">
+        <label class="flex items-center gap-2 text-sm text-white/50 cursor-pointer">
+          <input type="checkbox" id="include-revoked" onchange="loadSessions()" class="accent-purple-500" />
+          Include revoked
+        </label>
+        <button onclick="loadSessions()" class="btn btn-ghost text-sm">Refresh</button>
+      </div>
+    </div>
+    <div id="session-list">
+      <div class="text-white/40 text-sm">Click Refresh to load sessions.</div>
+    </div>
+  </div>
+
+  <!-- Revoke single -->
+  <div class="glass rounded-2xl p-6 mb-5">
+    <h2 class="text-lg font-semibold mb-2">Revoke Session</h2>
+    <p class="text-white/50 text-sm mb-4">Immediately invalidate a specific session by ID.</p>
+    <div class="flex gap-3">
+      <input id="revoke-id" class="input" placeholder="session_..." />
+      <button onclick="revokeSession()" class="btn btn-danger text-sm whitespace-nowrap">Revoke</button>
+    </div>
+    <div id="revoke-msg" class="mt-3 text-sm"></div>
+  </div>
+
+  <!-- Revoke all -->
+  <div class="danger-zone mb-5">
+    <div class="flex items-center gap-2 mb-2">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <h2 class="text-lg font-semibold text-red-300">Revoke All Sessions</h2>
+    </div>
+    <p class="text-white/50 text-sm mb-4">Invalidate every active session. Optionally keep one session active (useful to avoid locking yourself out).</p>
+    <div class="flex gap-3 items-end">
+      <div class="flex-1">
+        <label class="block text-xs text-white/60 mb-2">Except session ID (optional — keep this one alive)</label>
+        <input id="except-id" class="input" placeholder="session_... (leave blank to revoke everything)" />
+      </div>
+      <button onclick="revokeAll()" class="btn btn-danger text-sm whitespace-nowrap">Revoke All</button>
+    </div>
+    <div id="revoke-all-msg" class="mt-3 text-sm"></div>
+  </div>
+
+  <!-- Session limits -->
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Get Session Limit</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <input id="limit-user" class="input" placeholder="usr_..." />
+        </div>
+        <div class="flex justify-end">
+          <button onclick="getLimit()" class="btn btn-ghost text-sm">Get Limit</button>
+        </div>
+        <div id="limit-result" class="text-sm"></div>
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Set Session Limit</h2>
+      <p class="text-white/50 text-xs mb-4">Configure max concurrent sessions per plan tier.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Plan</label>
+          <input id="limit-plan" class="input" placeholder="free, pro, enterprise…" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Max sessions</label>
+          <input id="limit-max" class="input" type="number" min="1" placeholder="5" />
+        </div>
+        <div class="flex justify-end">
+          <button onclick="setLimit()" class="btn btn-primary text-sm">Set Limit</button>
+        </div>
+        <div id="set-limit-msg" class="text-sm"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+async function loadSessions() {
+  const list = document.getElementById('session-list');
+  const includeRevoked = document.getElementById('include-revoked').checked;
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('SESSION.LIST', { include_revoked: includeRevoked });
+    const sessions = data.sessions || data.items || (Array.isArray(data) ? data : []);
+    if (!sessions.length) {
+      list.innerHTML = '<div class="text-white/40 text-sm">No sessions found.</div>';
+      return;
+    }
+    list.innerHTML = sessions.map(s => {
+      const revoked = s.revoked || s.status === 'revoked';
+      const created = s.created_at ? new Date(s.created_at).toLocaleString() : '—';
+      const expires = s.expires_at ? new Date(s.expires_at).toLocaleString() : '—';
+      return `
+        <div class="glass rounded-xl p-4 flex items-center justify-between gap-4 flex-wrap mb-2">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="pill ${revoked ? 'pill-revoked' : 'pill-active'}">${revoked ? 'Revoked' : 'Active'}</span>
+              <span class="mono text-white/70">${s.session_id || s.id || '—'}</span>
+            </div>
+            <div class="text-xs text-white/40">
+              ${s.user_id ? 'User: ' + s.user_id + ' · ' : ''}
+              Created: ${created}
+              ${s.ip ? ' · IP: ' + s.ip : ''}
+              ${s.user_agent ? ' · UA: ' + s.user_agent.substring(0,40) + '…' : ''}
+            </div>
+          </div>
+          ${!revoked ? `<button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${s.session_id || s.id}')">Revoke</button>` : ''}
+        </div>`;
+    }).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+  }
+}
+
+async function quickRevoke(id) {
+  if (!confirm(`Revoke session ${id}?`)) return;
+  try {
+    await cmd('SESSION.REVOKE', { session_id: id });
+    loadSessions();
+  } catch (e) { alert(e.message); }
+}
+
+async function revokeSession() {
+  const id = document.getElementById('revoke-id').value.trim();
+  const msg = document.getElementById('revoke-msg');
+  if (!id) { msg.innerHTML = '<span class="text-red-300">Session ID required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  try {
+    await cmd('SESSION.REVOKE', { session_id: id });
+    msg.innerHTML = '<span class="text-green-300">✓ Session revoked.</span>';
+    document.getElementById('revoke-id').value = '';
+    loadSessions();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function revokeAll() {
+  const exceptId = document.getElementById('except-id').value.trim();
+  const msg = document.getElementById('revoke-all-msg');
+  const confirmMsg = exceptId
+    ? `Revoke ALL sessions except ${exceptId}?`
+    : 'Revoke ALL active sessions? This will log out every user.';
+  if (!confirm(confirmMsg)) return;
+  msg.innerHTML = '<span class="text-white/40">Revoking all sessions…</span>';
+  try {
+    const params = {};
+    if (exceptId) params.except_session_id = exceptId;
+    await cmd('SESSION.REVOKE_ALL', params);
+    msg.innerHTML = '<span class="text-green-300">✓ All sessions revoked.</span>';
+    loadSessions();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function getLimit() {
+  const userId = document.getElementById('limit-user').value.trim();
+  const result = document.getElementById('limit-result');
+  if (!userId) { result.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
+  result.innerHTML = '<span class="text-white/40">Loading…</span>';
+  try {
+    const data = await cmd('SESSION.LIMIT.GET', { user_id: userId });
+    const limit = data.max_sessions ?? data.limit ?? data;
+    result.innerHTML = `<span class="text-white/70">Max sessions: <strong class="text-purple-300">${limit}</strong></span>`;
+  } catch (e) { result.innerHTML = `<span class="text-red-300">${e.message}</span>`; }
+}
+
+async function setLimit() {
+  const plan = document.getElementById('limit-plan').value.trim();
+  const max = parseInt(document.getElementById('limit-max').value);
+  const msg = document.getElementById('set-limit-msg');
+  if (!plan || !max) { msg.innerHTML = '<span class="text-red-300">Plan and max sessions required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Setting…</span>';
+  try {
+    await cmd('SESSION.LIMIT.SET', { plan, max_sessions: max });
+    msg.innerHTML = `<span class="text-green-300">✓ Session limit for "${plan}" set to ${max}.</span>`;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

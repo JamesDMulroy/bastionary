@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Webhooks — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0%   { transform: translate(0,0) scale(1); }
+    50%  { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 13px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; display: inline-flex; gap: 6px; align-items: center; }
+  .btn-danger:hover { background: rgba(239,68,68,0.20); border-color: rgba(239,68,68,0.5); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field textarea, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus { border-color: rgba(232,112,42,0.4); }
+
+  /* Event chip multi-select */
+  .evt-chip { display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all .15s;
+    background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); }
+  .evt-chip:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
+  .evt-chip.on { background: rgba(232,112,42,0.12); color: #e9d5ff; border-color: rgba(232,112,42,0.4); }
+
+  /* Endpoint card */
+  .ep { padding: 18px 20px; border-radius: 14px; background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.08); margin-bottom: 12px; transition: all .2s; }
+  .ep:hover { border-color: rgba(232,112,42,0.25); }
+  .ep-url { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #e9d5ff; word-break: break-all; }
+
+  /* Delivery row */
+  .del-row { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 12px; padding: 10px 14px;
+    border-radius: 9px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+    margin-bottom: 8px; font-size: 12px; align-items: center; }
+  .del-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+  .del-dot.err { background: #ef4444; }
+  .del-dot.pend { background: #fbbf24; }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 560px; width: 100%; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Webhooks</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="text-white font-semibold">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8 flex items-end justify-between flex-wrap gap-4">
+  <div>
+    <span class="pill pill-blue">OUTBOUND WEBHOOKS</span>
+    <h1 class="h-xl mt-4 gradient-text">Webhook endpoints</h1>
+    <p class="mt-3 text-white/60 max-w-2xl">Register HTTPS endpoints that receive signed events. Deliveries retry with exponential backoff up to 5 attempts. HMAC-SHA256 signatures are sent in the <span class="mono text-white/85">X-Bastionary-Signature</span> header.</p>
+  </div>
+  <button id="btn-add" class="btn-primary">+ Add endpoint</button>
+</header>
+
+<div id="auth-warn"></div>
+
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- LEFT: endpoints -->
+  <div class="col-span-12 lg:col-span-7">
+    <section class="glass card">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="h-lg">Endpoints</div>
+          <div class="muted text-sm mt-1" id="ep-count">Loading…</div>
+        </div>
+        <button id="btn-refresh" class="btn-ghost btn-sm">Refresh</button>
+      </div>
+      <div id="ep-list" class="mt-5"></div>
+      <div id="ep-alert"></div>
+    </section>
+  </div>
+
+  <!-- RIGHT: deliveries + signature verifier -->
+  <div class="col-span-12 lg:col-span-5 space-y-6">
+    <section class="glass card">
+      <div class="h-lg">Recent deliveries</div>
+      <div class="muted text-sm mt-1" id="del-sub">All endpoints, last 20 attempts</div>
+      <div id="del-list" class="mt-4"></div>
+    </section>
+
+    <section class="glass card">
+      <div class="h-lg">Verify a signature</div>
+      <p class="muted text-sm mt-1">Paste a payload + signature + secret to confirm an incoming webhook really came from Bastionary.</p>
+      <div class="space-y-3 mt-4">
+        <div class="field"><label>Payload (raw body)</label><textarea id="sv-payload" rows="3" class="mono" placeholder='{"event":"user.created", ...}'></textarea></div>
+        <div class="field"><label>Signature header</label><input id="sv-signature" class="mono" placeholder="t=…,v1=…"/></div>
+        <div class="field"><label>Secret</label><input id="sv-secret" type="password" class="mono" placeholder="whsec_…"/></div>
+      </div>
+      <div class="mt-4 flex items-center gap-3">
+        <button id="btn-verify" class="btn-primary">Verify</button>
+      </div>
+      <div id="sv-alert"></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<!-- Add/Edit endpoint modal -->
+<div id="modal" class="modal-bg">
+  <div class="modal glass card" style="padding: 28px;">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="h-lg">Add webhook endpoint</div>
+        <div class="muted text-sm mt-1">Pick the events you want to receive. The secret is generated once and shown below — store it immediately.</div>
+      </div>
+      <button id="btn-close-modal" class="btn-ghost btn-sm">✕</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field"><label>Endpoint URL</label><input id="f-url" placeholder="https://yourdomain.com/bastionary/hook"/></div>
+
+    <div class="mt-5">
+      <label class="text-[11px] font-semibold text-white/60 uppercase tracking-wider">Events</label>
+      <div id="evt-chips" class="flex flex-wrap gap-2 mt-2"></div>
+    </div>
+
+    <div class="field mt-5">
+      <label>Signing secret</label>
+      <div class="flex items-center gap-2">
+        <input id="f-secret" class="mono" readonly />
+        <button id="btn-rotate-secret" class="btn-ghost btn-sm" title="Generate new secret">↻</button>
+      </div>
+      <div class="muted text-xs mt-1">Store this now — it won't be shown again after creation.</div>
+    </div>
+
+    <div class="mt-6 flex items-center gap-3 justify-end">
+      <button id="btn-cancel-add" class="btn-ghost">Cancel</button>
+      <button id="btn-submit-add" class="btn-primary">Register endpoint</button>
+    </div>
+    <div id="modal-alert"></div>
+  </div>
+</div>
+
+<script>
+// ────────────────────────────────────────────────────────────────────
+const API = location.origin;
+let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+
+const EVENT_CATALOG = [
+  'user.created', 'user.updated', 'user.deleted',
+  'session.created', 'session.revoked',
+  'mfa.enabled', 'mfa.disabled',
+  'license.issued', 'license.revoked',
+  'flow.denied', 'flow.mfa_required',
+];
+
+let STATE = { endpoints: [], deliveries: [], selectedEvents: new Set() };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function relTime(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60)      return Math.max(0, Math.floor(diff)) + 's ago';
+  if (diff < 3600)    return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400)   return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+function randomSecret() {
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  return 'whsec_' + [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!r.ok || body.ok === false) {
+    const msg = (body.error && (body.error.message || body.error)) || body.detail || 'Command failed';
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return body.data || {};
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+if (!TOKEN) {
+  $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage webhooks.</div>`;
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Endpoints
+// ────────────────────────────────────────────────────────────────────
+async function loadEndpoints() {
+  try {
+    const d = await exec('WEBHOOK.LIST', {});
+    STATE.endpoints = d.endpoints || d.items || [];
+    renderEndpoints();
+  } catch (e) {
+    $('ep-count').textContent = '—';
+    showAlert('ep-alert', 'err', e.message);
+  }
+}
+
+function renderEndpoints() {
+  const eps = STATE.endpoints;
+  $('ep-count').textContent = `${eps.length} endpoint${eps.length === 1 ? '' : 's'}`;
+  const list = $('ep-list');
+  if (!eps.length) {
+    list.innerHTML = '<div class="muted text-sm">No endpoints yet. Click <b>Add endpoint</b> to register one.</div>';
+    return;
+  }
+  list.innerHTML = eps.map(ep => {
+    const active = ep.active !== false;
+    const events = (ep.events || []).map(e => `<span class="pill pill-purple">${esc(e)}</span>`).join(' ');
+    return `
+      <div class="ep">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="ep-url">${esc(ep.url || '')}</div>
+            <div class="mt-2 flex flex-wrap gap-1.5">${events || '<span class="muted text-xs">no events</span>'}</div>
+          </div>
+          <div class="flex flex-col items-end gap-2">
+            <span class="pill ${active ? 'pill-green' : 'pill-amber'}">${active ? 'active' : 'paused'}</span>
+            <div class="flex gap-2">
+              <button class="btn-ghost btn-sm" data-toggle="${esc(ep.id)}" data-active="${active ? '1' : '0'}">${active ? 'Pause' : 'Resume'}</button>
+              <button class="btn-danger btn-sm" data-delete="${esc(ep.id)}">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('[data-toggle]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const id = btn.dataset.toggle;
+        const wasActive = btn.dataset.active === '1';
+        await exec(wasActive ? 'WEBHOOK.PAUSE' : 'WEBHOOK.RESUME', { endpoint_id: id });
+        await loadEndpoints();
+        showAlert('ep-alert', 'ok', wasActive ? 'Endpoint paused.' : 'Endpoint resumed.');
+      } catch (e) {
+        showAlert('ep-alert', 'err', e.message);
+      } finally { btn.disabled = false; }
+    });
+  });
+  list.querySelectorAll('[data-delete]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Delete this endpoint? In-flight deliveries will stop.')) return;
+      btn.disabled = true;
+      try {
+        await exec('WEBHOOK.DELETE', { endpoint_id: btn.dataset.delete });
+        await loadEndpoints();
+        await loadDeliveries();
+        showAlert('ep-alert', 'ok', 'Endpoint deleted.');
+      } catch (e) {
+        showAlert('ep-alert', 'err', e.message);
+      } finally { btn.disabled = false; }
+    });
+  });
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Deliveries
+// ────────────────────────────────────────────────────────────────────
+async function loadDeliveries() {
+  try {
+    const d = await exec('WEBHOOK.DELIVERIES', { limit: 20 });
+    STATE.deliveries = d.deliveries || d.items || [];
+    renderDeliveries();
+  } catch (e) {
+    /* ignore — endpoints may not exist */
+  }
+}
+
+function renderDeliveries() {
+  const dels = STATE.deliveries;
+  const list = $('del-list');
+  if (!dels.length) {
+    list.innerHTML = '<div class="muted text-sm">No deliveries yet. Attempts will appear here once events fire.</div>';
+    return;
+  }
+  list.innerHTML = dels.map(d => {
+    const status = (d.status || d.result || '').toLowerCase();
+    const ok = status === 'success' || status === 'delivered' || d.status_code === 200;
+    const pend = status === 'pending' || status === 'retrying';
+    const dotCls = ok ? '' : (pend ? 'pend' : 'err');
+    const code = d.status_code || d.http_status || (ok ? 200 : '—');
+    return `
+      <div class="del-row">
+        <div class="del-dot ${dotCls}"></div>
+        <div class="mono text-white/85 truncate">${esc(d.event || d.event_type || 'event')}</div>
+        <div class="muted mono">${esc(String(code))}</div>
+        <div class="muted">${esc(relTime(d.created_at || d.attempted_at))}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Add-endpoint modal
+// ────────────────────────────────────────────────────────────────────
+function renderEventChips() {
+  const box = $('evt-chips');
+  box.innerHTML = EVENT_CATALOG.map(e =>
+    `<span class="evt-chip ${STATE.selectedEvents.has(e) ? 'on' : ''}" data-evt="${esc(e)}">${esc(e)}</span>`
+  ).join('');
+  box.querySelectorAll('[data-evt]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const evt = chip.dataset.evt;
+      if (STATE.selectedEvents.has(evt)) STATE.selectedEvents.delete(evt);
+      else STATE.selectedEvents.add(evt);
+      chip.classList.toggle('on');
+    });
+  });
+}
+
+function openModal() {
+  STATE.selectedEvents = new Set();
+  $('f-url').value = '';
+  $('f-secret').value = randomSecret();
+  $('modal-alert').innerHTML = '';
+  renderEventChips();
+  $('modal').classList.add('open');
+  setTimeout(() => $('f-url').focus(), 50);
+}
+function closeModal() { $('modal').classList.remove('open'); }
+
+$('btn-add').addEventListener('click', openModal);
+$('btn-close-modal').addEventListener('click', closeModal);
+$('btn-cancel-add').addEventListener('click', closeModal);
+$('btn-rotate-secret').addEventListener('click', () => { $('f-secret').value = randomSecret(); });
+
+$('btn-submit-add').addEventListener('click', async () => {
+  const url = $('f-url').value.trim();
+  const secret = $('f-secret').value.trim();
+  const events = [...STATE.selectedEvents];
+  if (!url || !/^https?:\/\//.test(url)) { showAlert('modal-alert', 'err', 'Enter a valid http(s) URL.'); return; }
+  if (!events.length) { showAlert('modal-alert', 'err', 'Pick at least one event.'); return; }
+  const btn = $('btn-submit-add');
+  btn.disabled = true;
+  try {
+    await exec('WEBHOOK.REGISTER', { url, secret, events });
+    showAlert('modal-alert', 'ok', 'Endpoint registered. Save your secret somewhere safe!');
+    setTimeout(() => { closeModal(); loadEndpoints(); }, 800);
+  } catch (e) {
+    showAlert('modal-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Signature verifier
+// ────────────────────────────────────────────────────────────────────
+$('btn-verify').addEventListener('click', async () => {
+  const payload = $('sv-payload').value;
+  const signature = $('sv-signature').value.trim();
+  const secret = $('sv-secret').value.trim();
+  if (!payload || !signature || !secret) { showAlert('sv-alert', 'err', 'All three fields required.'); return; }
+  try {
+    const d = await exec('WEBHOOK.SIGNATURE.VERIFY', { payload, signature, secret });
+    if (d.valid) showAlert('sv-alert', 'ok', 'Signature is VALID. This payload came from Bastionary.');
+    else showAlert('sv-alert', 'err', 'Signature INVALID. Reject this request.');
+  } catch (e) {
+    showAlert('sv-alert', 'err', e.message);
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+$('btn-refresh').addEventListener('click', () => { loadEndpoints(); loadDeliveries(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+if (TOKEN) {
+  loadEndpoints();
+  loadDeliveries();
+  setInterval(loadDeliveries, 30000);
+}
+
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

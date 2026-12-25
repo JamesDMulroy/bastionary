@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auth Methods — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .tab { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer;
+    color: rgba(255,255,255,0.5); background: none; border: none; transition: all .15s; white-space: nowrap; }
+  .tab.active { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .tab:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .method-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-4xl mx-auto px-8 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold mb-1">Auth Methods</h1>
+    <p class="text-white/50 text-sm">Test and manage passwordless auth flows: Email OTP, Magic Links, SMS, Social, and Guest sessions.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 overflow-x-auto">
+    <button class="tab active" onclick="switchTab('emailotp')">Email OTP</button>
+    <button class="tab" onclick="switchTab('magiclink')">Magic Link</button>
+    <button class="tab" onclick="switchTab('sms')">SMS Auth</button>
+    <button class="tab" onclick="switchTab('social')">Social</button>
+    <button class="tab" onclick="switchTab('guest')">Guest</button>
+    <button class="tab" onclick="switchTab('par')">PAR</button>
+  </div>
+
+  <!-- Email OTP -->
+  <div id="tab-emailotp">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-purple-500/20">✉️</div>
+          <div>
+            <h2 class="font-semibold">Send Email OTP</h2>
+            <div class="text-xs text-white/40">EMAIL_OTP.SEND</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <input id="eotp-email" class="input" type="email" placeholder="user@example.com" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="sendEmailOTP()" class="btn btn-primary text-sm">Send OTP</button>
+          </div>
+          <div id="eotp-msg" class="text-sm"></div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-purple-500/20">🔢</div>
+          <div>
+            <h2 class="font-semibold">Verify OTP & Login</h2>
+            <div class="text-xs text-white/40">EMAIL_OTP.LOGIN</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <input id="eotp-verify-email" class="input" type="email" placeholder="user@example.com" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">OTP Code</label>
+            <input id="eotp-code" class="input" placeholder="123456" maxlength="8" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="loginEmailOTP()" class="btn btn-primary text-sm">Verify & Login</button>
+          </div>
+          <div id="eotp-login-msg" class="text-sm"></div>
+          <pre id="eotp-out" class="result-box hidden"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Magic Link -->
+  <div id="tab-magiclink" class="hidden">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-sky-500/20">🔗</div>
+          <div>
+            <h2 class="font-semibold">Send Magic Link</h2>
+            <div class="text-xs text-white/40">MAGIC_LINK.SEND</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <input id="ml-email" class="input" type="email" placeholder="user@example.com" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="sendMagicLink()" class="btn btn-primary text-sm">Send Link</button>
+          </div>
+          <div id="ml-msg" class="text-sm"></div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-sky-500/20">✅</div>
+          <div>
+            <h2 class="font-semibold">Verify Magic Link Token</h2>
+            <div class="text-xs text-white/40">MAGIC_LINK.VERIFY</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Token (from link URL)</label>
+            <input id="ml-token" class="input" placeholder="mlnk_..." />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="verifyMagicLink()" class="btn btn-primary text-sm">Verify Token</button>
+          </div>
+          <div id="ml-verify-msg" class="text-sm"></div>
+          <pre id="ml-out" class="result-box hidden"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMS Auth -->
+  <div id="tab-sms" class="hidden">
+    <div class="glass rounded-2xl p-6 mb-4">
+      <p class="text-sm text-white/50 mb-4">SMS authentication flow: send a code to a phone, verify it. Both SMS.AUTH.* (auth-specific) and SMS.SEND_CODE/VERIFY_CODE (general) are available.</p>
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="glass rounded-xl p-4">
+          <div class="text-xs text-white/50 mb-2 font-semibold">1. Send Code</div>
+          <input id="sms-phone" class="input text-sm mb-2" placeholder="+1 555 000 0000" />
+          <div class="flex gap-2">
+            <button onclick="smsAuthSend()" class="btn btn-primary text-xs py-2 flex-1">Auth</button>
+            <button onclick="smsSendCode()" class="btn btn-ghost text-xs py-2 flex-1">General</button>
+          </div>
+          <div id="sms-send-msg" class="text-xs mt-2"></div>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <div class="text-xs text-white/50 mb-2 font-semibold">2. Verify Code</div>
+          <input id="sms-code" class="input text-sm mb-2" placeholder="123456" />
+          <input id="sms-verify-phone" class="input text-sm mb-2" placeholder="Phone (if different)" />
+          <div class="flex gap-2">
+            <button onclick="smsAuthVerify()" class="btn btn-primary text-xs py-2 flex-1">Auth Verify</button>
+            <button onclick="smsVerifyCode()" class="btn btn-ghost text-xs py-2 flex-1">General</button>
+          </div>
+          <div id="sms-verify-msg" class="text-xs mt-2"></div>
+        </div>
+        <div class="glass rounded-xl p-4">
+          <div class="text-xs text-white/50 mb-2 font-semibold">3. Login (SMS Auth)</div>
+          <input id="sms-login-phone" class="input text-sm mb-2" placeholder="+1 555 000 0000" />
+          <input id="sms-login-code" class="input text-sm mb-2" placeholder="123456" />
+          <button onclick="smsAuthLogin()" class="btn btn-primary text-xs py-2 w-full">Login</button>
+          <div id="sms-login-msg" class="text-xs mt-2"></div>
+        </div>
+      </div>
+      <pre id="sms-out" class="result-box mt-4 hidden"></pre>
+    </div>
+  </div>
+
+  <!-- Social -->
+  <div id="tab-social" class="hidden">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-green-500/20">🔑</div>
+          <div>
+            <h2 class="font-semibold">Get Auth URL</h2>
+            <div class="text-xs text-white/40">SOCIAL.AUTH_URL</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Provider</label>
+            <select id="social-provider" class="input">
+              <option value="google">Google</option>
+              <option value="github">GitHub</option>
+              <option value="microsoft">Microsoft</option>
+              <option value="apple">Apple</option>
+              <option value="discord">Discord</option>
+              <option value="slack">Slack</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <input id="social-redirect" class="input" placeholder="https://myapp.com/auth/callback" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="getSocialAuthURL()" class="btn btn-primary text-sm">Get Auth URL</button>
+          </div>
+          <div id="social-msg" class="text-sm"></div>
+          <div id="social-url-box" class="hidden">
+            <div class="text-xs text-white/50 mb-1">Authorization URL</div>
+            <div class="glass rounded-xl p-3 flex items-start gap-2">
+              <div class="mono text-sky-300 text-xs break-all flex-1" id="social-url"></div>
+              <button onclick="copyUrl()" class="btn btn-ghost text-xs py-1 px-2 flex-shrink-0">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-green-500/20">↩️</div>
+          <div>
+            <h2 class="font-semibold">Handle Callback</h2>
+            <div class="text-xs text-white/40">SOCIAL.CALLBACK</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Provider</label>
+            <select id="cb-provider" class="input">
+              <option value="google">Google</option>
+              <option value="github">GitHub</option>
+              <option value="microsoft">Microsoft</option>
+              <option value="apple">Apple</option>
+              <option value="discord">Discord</option>
+              <option value="slack">Slack</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Code (from callback URL)</label>
+            <input id="cb-code" class="input" placeholder="auth code from provider" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <input id="cb-redirect" class="input" placeholder="https://myapp.com/auth/callback" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="handleCallback()" class="btn btn-primary text-sm">Exchange Code</button>
+          </div>
+          <div id="cb-msg" class="text-sm"></div>
+          <pre id="cb-out" class="result-box hidden"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guest -->
+  <div id="tab-guest" class="hidden">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-yellow-500/20">👤</div>
+          <div>
+            <h2 class="font-semibold">Create Guest Session</h2>
+            <div class="text-xs text-white/40">GUEST.CREATE</div>
+          </div>
+        </div>
+        <p class="text-sm text-white/50 mb-4">Create an anonymous session. Guest tokens can be used for limited access and later converted to full accounts.</p>
+        <div class="flex justify-start">
+          <button onclick="createGuest()" class="btn btn-primary text-sm">Create Guest</button>
+        </div>
+        <div id="guest-msg" class="mt-3 text-sm"></div>
+        <pre id="guest-out" class="result-box mt-3 hidden"></pre>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="method-icon bg-yellow-500/20">⬆️</div>
+          <div>
+            <h2 class="font-semibold">Convert Guest to User</h2>
+            <div class="text-xs text-white/40">GUEST.CONVERT</div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Guest Token</label>
+            <input id="guest-token" class="input" placeholder="gst_..." />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-white/60 mb-2">Email *</label>
+              <input id="guest-email" class="input" type="email" placeholder="user@example.com" />
+            </div>
+            <div>
+              <label class="block text-xs text-white/60 mb-2">Username *</label>
+              <input id="guest-username" class="input" placeholder="jsmith" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-white/60 mb-2">Password *</label>
+              <input id="guest-password" class="input" type="password" placeholder="••••••••" />
+            </div>
+            <div>
+              <label class="block text-xs text-white/60 mb-2">Display Name</label>
+              <input id="guest-display" class="input" placeholder="John Smith" />
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="convertGuest()" class="btn btn-primary text-sm">Convert to User</button>
+          </div>
+          <div id="convert-msg" class="text-sm"></div>
+          <pre id="convert-out" class="result-box hidden"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAR -->
+  <div id="tab-par" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="method-icon bg-purple-500/20">📨</div>
+        <div>
+          <h2 class="font-semibold">Pushed Authorization Request</h2>
+          <div class="text-xs text-white/40">PAR.CREATE — RFC 9126</div>
+        </div>
+      </div>
+      <p class="text-sm text-white/50 mb-5">
+        Submit authorization parameters to the server before redirecting the user. Server returns a
+        <code class="mono bg-white/5 px-1 rounded">request_uri</code> to use in the authorize endpoint.
+        Prevents parameter tampering on the front-channel.
+      </p>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Client ID *</label>
+            <input id="par-client" class="input" placeholder="client_..." />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Response Type</label>
+            <select id="par-response-type" class="input">
+              <option value="code">code</option>
+              <option value="token">token</option>
+              <option value="code token">code token</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <input id="par-redirect" class="input" placeholder="https://myapp.com/callback" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Scope</label>
+            <input id="par-scope" class="input" placeholder="openid email profile" value="openid email profile" />
+          </div>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">State (CSRF)</label>
+            <input id="par-state" class="input" placeholder="random state value" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Nonce</label>
+            <input id="par-nonce" class="input" placeholder="random nonce" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Code Challenge (PKCE)</label>
+            <input id="par-challenge" class="input" placeholder="S256 code challenge" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Audience</label>
+            <input id="par-audience" class="input" placeholder="https://api.myapp.com" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-between items-center mt-4">
+        <button onclick="fillRandom()" class="btn btn-ghost text-sm">Fill Random Values</button>
+        <button onclick="createPAR()" class="btn btn-primary text-sm">Create PAR Request</button>
+      </div>
+      <div id="par-msg" class="mt-3 text-sm"></div>
+      <div id="par-result" class="hidden mt-3">
+        <div class="text-xs text-white/50 mb-1">Request URI (use in /authorize?request_uri=...)</div>
+        <div class="glass rounded-xl p-3 mono text-sky-300 text-xs break-all" id="par-uri"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+const TAB_NAMES = ['emailotp','magiclink','sms','social','guest','par'];
+function switchTab(name) {
+  document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach((b, i) => b.classList.toggle('active', TAB_NAMES[i] === name));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+}
+
+// Email OTP
+async function sendEmailOTP() {
+  const email = document.getElementById('eotp-email').value.trim();
+  const msg = document.getElementById('eotp-msg');
+  if (!email) { msg.innerHTML = '<span class="text-red-300">Email required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  try {
+    await cmd('EMAIL_OTP.SEND', { email });
+    msg.innerHTML = '<span class="text-green-300">✓ OTP sent. Check email.</span>';
+    document.getElementById('eotp-verify-email').value = email;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function loginEmailOTP() {
+  const email = document.getElementById('eotp-verify-email').value.trim();
+  const code = document.getElementById('eotp-code').value.trim();
+  const msg = document.getElementById('eotp-login-msg');
+  const out = document.getElementById('eotp-out');
+  if (!email || !code) { msg.innerHTML = '<span class="text-red-300">Email and code required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  out.classList.add('hidden');
+  try {
+    const data = await cmd('EMAIL_OTP.LOGIN', { email, code });
+    msg.innerHTML = '<span class="text-green-300">✓ Login successful.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// Magic Link
+async function sendMagicLink() {
+  const email = document.getElementById('ml-email').value.trim();
+  const msg = document.getElementById('ml-msg');
+  if (!email) { msg.innerHTML = '<span class="text-red-300">Email required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  try {
+    await cmd('MAGIC_LINK.SEND', { email });
+    msg.innerHTML = '<span class="text-green-300">✓ Magic link sent.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function verifyMagicLink() {
+  const token = document.getElementById('ml-token').value.trim();
+  const msg = document.getElementById('ml-verify-msg');
+  const out = document.getElementById('ml-out');
+  if (!token) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  out.classList.add('hidden');
+  try {
+    const data = await cmd('MAGIC_LINK.VERIFY', { token });
+    msg.innerHTML = '<span class="text-green-300">✓ Link verified.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// SMS
+function getPhone() { return document.getElementById('sms-phone').value.trim(); }
+function getVerifyPhone() { return document.getElementById('sms-verify-phone').value.trim() || getPhone(); }
+
+async function smsAuthSend() {
+  const phone = getPhone();
+  const msg = document.getElementById('sms-send-msg');
+  if (!phone) { msg.innerHTML = '<span class="text-red-300">Phone required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  try {
+    await cmd('SMS.AUTH.SEND_CODE', { phone });
+    msg.innerHTML = '<span class="text-green-300">✓ Code sent (AUTH).</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function smsSendCode() {
+  const phone = getPhone();
+  const msg = document.getElementById('sms-send-msg');
+  if (!phone) { msg.innerHTML = '<span class="text-red-300">Phone required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  try {
+    await cmd('SMS.SEND_CODE', { phone_number: phone });
+    msg.innerHTML = '<span class="text-green-300">✓ Code sent (general).</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function smsAuthVerify() {
+  const phone = getVerifyPhone();
+  const code = document.getElementById('sms-code').value.trim();
+  const msg = document.getElementById('sms-verify-msg');
+  const out = document.getElementById('sms-out');
+  if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  try {
+    const data = await cmd('SMS.AUTH.VERIFY_CODE', { phone, code });
+    msg.innerHTML = '<span class="text-green-300">✓ Verified (AUTH).</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function smsVerifyCode() {
+  const phone = getVerifyPhone();
+  const code = document.getElementById('sms-code').value.trim();
+  const msg = document.getElementById('sms-verify-msg');
+  const out = document.getElementById('sms-out');
+  if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  try {
+    const data = await cmd('SMS.VERIFY_CODE', { phone_number: phone, code });
+    msg.innerHTML = '<span class="text-green-300">✓ Verified (general).</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function smsAuthLogin() {
+  const phone = document.getElementById('sms-login-phone').value.trim();
+  const code = document.getElementById('sms-login-code').value.trim();
+  const msg = document.getElementById('sms-login-msg');
+  const out = document.getElementById('sms-out');
+  if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Logging in…</span>';
+  try {
+    const data = await cmd('SMS.AUTH.LOGIN', { phone, code });
+    msg.innerHTML = '<span class="text-green-300">✓ Logged in.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// Social
+async function getSocialAuthURL() {
+  const provider = document.getElementById('social-provider').value;
+  const redirect = document.getElementById('social-redirect').value.trim();
+  const msg = document.getElementById('social-msg');
+  if (!redirect) { msg.innerHTML = '<span class="text-red-300">Redirect URI required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Getting URL…</span>';
+  try {
+    const data = await cmd('SOCIAL.AUTH_URL', { provider, redirect_uri: redirect });
+    const url = data.url || data.auth_url || data.authorization_url || data;
+    msg.innerHTML = '';
+    document.getElementById('social-url').textContent = typeof url === 'string' ? url : JSON.stringify(url);
+    document.getElementById('social-url-box').classList.remove('hidden');
+    document.getElementById('cb-provider').value = provider;
+    document.getElementById('cb-redirect').value = redirect;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+function copyUrl() {
+  navigator.clipboard.writeText(document.getElementById('social-url').textContent);
+  const b = event.target;
+  b.textContent = 'Copied!';
+  setTimeout(() => b.textContent = 'Copy', 1500);
+}
+
+async function handleCallback() {
+  const provider = document.getElementById('cb-provider').value;
+  const code = document.getElementById('cb-code').value.trim();
+  const redirect = document.getElementById('cb-redirect').value.trim();
+  const msg = document.getElementById('cb-msg');
+  const out = document.getElementById('cb-out');
+  if (!code || !redirect) { msg.innerHTML = '<span class="text-red-300">Code and redirect URI required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Exchanging…</span>';
+  out.classList.add('hidden');
+  try {
+    const data = await cmd('SOCIAL.CALLBACK', { provider, code, redirect_uri: redirect });
+    msg.innerHTML = '<span class="text-green-300">✓ Auth complete.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// Guest
+async function createGuest() {
+  const msg = document.getElementById('guest-msg');
+  const out = document.getElementById('guest-out');
+  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  out.classList.add('hidden');
+  try {
+    const data = await cmd('GUEST.CREATE');
+    const guestToken = data.guest_token || data.token || data.id;
+    msg.innerHTML = '<span class="text-green-300">✓ Guest session created.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+    if (guestToken) document.getElementById('guest-token').value = guestToken;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function convertGuest() {
+  const guestToken = document.getElementById('guest-token').value.trim();
+  const email = document.getElementById('guest-email').value.trim();
+  const username = document.getElementById('guest-username').value.trim();
+  const password = document.getElementById('guest-password').value;
+  const display = document.getElementById('guest-display').value.trim();
+  const msg = document.getElementById('convert-msg');
+  const out = document.getElementById('convert-out');
+  if (!guestToken || !email || !username || !password) {
+    msg.innerHTML = '<span class="text-red-300">Guest token, email, username, and password required</span>'; return;
+  }
+  msg.innerHTML = '<span class="text-white/40">Converting…</span>';
+  out.classList.add('hidden');
+  try {
+    const params = { guest_token: guestToken, email, username, password };
+    if (display) params.display_name = display;
+    const data = await cmd('GUEST.CONVERT', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Account created.</span>';
+    out.textContent = JSON.stringify(data, null, 2);
+    out.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// PAR
+function fillRandom() {
+  const rand = () => Math.random().toString(36).slice(2, 18);
+  document.getElementById('par-state').value = rand();
+  document.getElementById('par-nonce').value = rand();
+  document.getElementById('par-challenge').value = rand() + rand();
+}
+
+async function createPAR() {
+  const clientId = document.getElementById('par-client').value.trim();
+  const responseType = document.getElementById('par-response-type').value;
+  const redirect = document.getElementById('par-redirect').value.trim();
+  const scope = document.getElementById('par-scope').value.trim();
+  const state = document.getElementById('par-state').value.trim();
+  const nonce = document.getElementById('par-nonce').value.trim();
+  const challenge = document.getElementById('par-challenge').value.trim();
+  const audience = document.getElementById('par-audience').value.trim();
+  const msg = document.getElementById('par-msg');
+  const result = document.getElementById('par-result');
+  if (!clientId) { msg.innerHTML = '<span class="text-red-300">Client ID required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Creating PAR request…</span>';
+  result.classList.add('hidden');
+  try {
+    const params = { client_id: clientId, response_type: responseType };
+    if (redirect) params.redirect_uri = redirect;
+    if (scope) params.scope = scope;
+    if (state) params.state = state;
+    if (nonce) params.nonce = nonce;
+    if (challenge) { params.code_challenge = challenge; params.code_challenge_method = 'S256'; }
+    if (audience) params.audience = audience;
+    const data = await cmd('PAR.CREATE', params);
+    const uri = data.request_uri || data.uri || data;
+    msg.innerHTML = `<span class="text-green-300">✓ PAR request created. Expires in ${data.expires_in || 90}s.</span>`;
+    document.getElementById('par-uri').textContent = typeof uri === 'string' ? uri : JSON.stringify(uri);
+    result.classList.remove('hidden');
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

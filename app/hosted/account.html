@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Your Account — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  html { scroll-behavior: smooth; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0%   { transform: translate(0,0) scale(1); }
+    50%  { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .accent-text { background: linear-gradient(135deg,#e8702a,#f4a56a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; display: inline-flex; gap: 8px; align-items: center; }
+  .btn-danger:hover { background: rgba(239,68,68,0.20); border-color: rgba(239,68,68,0.5); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 24px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 15px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .field { display: block; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+  .field input, .field textarea {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus { border-color: rgba(232,112,42,0.4); }
+
+  .pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok    { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err   { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info  { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+
+  .avatar { width: 80px; height: 80px; border-radius: 20px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 800; color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.6); }
+
+  .row { padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .row .meta { font-size: 12px; color: rgba(255,255,255,0.5); }
+  .row .title { font-size: 13px; font-weight: 600; color: #fafafa; }
+
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  .qr-wrap { padding: 14px; background: #fff; border-radius: 12px; display: inline-block; }
+  .qr-wrap img { display: block; width: 180px; height: 180px; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 18px 0; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1200px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Account</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+    <a href="/account" class="text-white font-semibold">Account</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <button id="btn-logout" class="btn-ghost btn-sm">Sign out</button>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1200px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-10">
+  <span class="pill pill-purple">YOUR ACCOUNT</span>
+  <h1 class="h-xl mt-4 gradient-text">Profile &amp; security</h1>
+  <p class="mt-3 text-white/60">Manage your identity, password, multi-factor, and active sessions.</p>
+  <div id="auth-warn"></div>
+</header>
+
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- LEFT: profile + password + danger zone -->
+  <div class="col-span-12 lg:col-span-7 space-y-6">
+
+    <!-- Profile card -->
+    <section class="glass card">
+      <div class="flex items-start gap-5">
+        <div class="avatar" id="avatar">··</div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="h-lg" id="display-name">—</div>
+            <span class="pill pill-purple" id="p-role">user</span>
+            <span class="pill pill-green hide" id="p-verified">verified</span>
+            <span class="pill pill-amber hide" id="p-unverified">unverified</span>
+          </div>
+          <div class="muted text-sm mt-1 mono" id="email">—</div>
+          <div class="muted text-xs mt-1" id="created-at">—</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="h-md mb-3">Edit profile</div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="field"><label>Display name</label><input id="f-display" placeholder="Ada Lovelace"/></div>
+        <div class="field"><label>Username</label><input id="f-username" placeholder="ada" /></div>
+        <div class="field col-span-2"><label>Avatar URL</label><input id="f-avatar" placeholder="https://…/me.png"/></div>
+      </div>
+      <div class="mt-5 flex items-center gap-3">
+        <button id="btn-save-profile" class="btn-primary">Save changes</button>
+        <button id="btn-reset-profile" class="btn-ghost">Discard</button>
+      </div>
+      <div id="profile-alert"></div>
+    </section>
+
+    <!-- Password card -->
+    <section class="glass card">
+      <div class="h-lg">Password</div>
+      <p class="muted text-sm mt-1">Pick something long. Bastionary checks against the HIBP breach list automatically.</p>
+      <div class="grid grid-cols-2 gap-4 mt-5">
+        <div class="field col-span-2"><label>Current password</label><input id="f-current" type="password" autocomplete="current-password"/></div>
+        <div class="field"><label>New password</label><input id="f-new" type="password" autocomplete="new-password"/></div>
+        <div class="field"><label>Confirm new password</label><input id="f-new2" type="password" autocomplete="new-password"/></div>
+      </div>
+      <div class="mt-5 flex items-center gap-3">
+        <button id="btn-change-password" class="btn-primary">Change password</button>
+      </div>
+      <div id="password-alert"></div>
+    </section>
+
+    <!-- Passkeys -->
+    <section class="glass card">
+      <div class="section-h">
+        <div>
+          <div class="h-lg">Passkeys</div>
+          <div class="muted text-sm mt-1">Sign in with Face ID, Touch ID, or a hardware key — no password required.</div>
+        </div>
+        <button id="btn-add-passkey" class="btn-primary btn-sm">Add passkey</button>
+      </div>
+      <div id="passkey-list" class="mt-3"></div>
+      <div id="passkey-alert"></div>
+    </section>
+
+    <!-- Danger zone -->
+    <section class="glass card" style="border-color: rgba(239,68,68,0.25);">
+      <div class="h-lg" style="color:#fca5a5">Danger zone</div>
+      <p class="muted text-sm mt-1">Deleting your account is permanent. All sessions, tokens, licenses, and audit logs tied to your identity will be wiped.</p>
+      <div class="mt-5">
+        <button id="btn-delete-account" class="btn-danger">Delete my account</button>
+      </div>
+      <div id="delete-alert"></div>
+    </section>
+  </div>
+
+  <!-- RIGHT: MFA + sessions -->
+  <div class="col-span-12 lg:col-span-5 space-y-6">
+
+    <!-- MFA -->
+    <section class="glass card">
+      <div class="section-h">
+        <div>
+          <div class="h-lg">Multi-factor auth</div>
+          <div class="muted text-sm mt-1">TOTP via Authy, 1Password, Google Authenticator, etc.</div>
+        </div>
+        <span class="pill pill-red" id="mfa-off">disabled</span>
+        <span class="pill pill-green hide" id="mfa-on">enabled</span>
+      </div>
+
+      <!-- Disabled view -->
+      <div id="mfa-disabled-view">
+        <p class="muted text-sm">MFA is off. Enable it to protect your account even if your password is compromised.</p>
+        <button id="btn-mfa-setup" class="btn-primary mt-4">Enable MFA</button>
+
+        <div id="mfa-setup-body" class="hide mt-5">
+          <p class="muted text-sm">Scan this QR code with your authenticator, then enter the 6-digit code below to confirm.</p>
+          <div class="flex items-start gap-4 mt-4">
+            <div class="qr-wrap"><img id="mfa-qr" alt="MFA QR" /></div>
+            <div class="flex-1">
+              <div class="muted text-xs uppercase tracking-wider font-semibold">Manual entry</div>
+              <div class="mono text-xs mt-1 text-white/80 break-all" id="mfa-secret">…</div>
+            </div>
+          </div>
+          <div class="field mt-4"><label>6-digit code</label><input id="f-mfa-code" maxlength="6" placeholder="123456" class="mono" /></div>
+          <div class="mt-4 flex items-center gap-3">
+            <button id="btn-mfa-verify" class="btn-primary">Verify &amp; enable</button>
+            <button id="btn-mfa-cancel" class="btn-ghost">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Enabled view -->
+      <div id="mfa-enabled-view" class="hide">
+        <p class="muted text-sm">MFA is active. Enter a current 6-digit code to disable it.</p>
+        <div class="field mt-4"><label>6-digit code</label><input id="f-mfa-disable-code" maxlength="6" placeholder="123456" class="mono" /></div>
+        <div class="mt-4">
+          <button id="btn-mfa-disable" class="btn-danger">Disable MFA</button>
+        </div>
+      </div>
+
+      <div id="mfa-alert"></div>
+    </section>
+
+    <!-- Sessions -->
+    <section class="glass card">
+      <div class="section-h">
+        <div>
+          <div class="h-lg">Active sessions</div>
+          <div class="muted text-sm mt-1" id="session-count">Loading…</div>
+        </div>
+        <button id="btn-revoke-all" class="btn-ghost btn-sm">Revoke all others</button>
+      </div>
+      <div id="session-list"></div>
+      <div id="session-alert"></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+// ────────────────────────────────────────────────────────────────────
+// API helper
+// ────────────────────────────────────────────────────────────────────
+const API = location.origin;
+let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+let ME = null;
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!r.ok || body.ok === false) {
+    const msg = (body.error && (body.error.message || body.error)) || body.detail || 'Command failed';
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return body.data || {};
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0] || '?').slice(0, 2).toUpperCase();
+}
+
+function relTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60)      return Math.max(0, Math.floor(diff)) + 's ago';
+  if (diff < 3600)    return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400)   return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 86400*7) return Math.floor(diff / 86400) + 'd ago';
+  return d.toISOString().slice(0, 10);
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Auth gate
+// ────────────────────────────────────────────────────────────────────
+if (!TOKEN) {
+  $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage your account.</div>`;
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Load + render profile
+// ────────────────────────────────────────────────────────────────────
+async function loadMe() {
+  try {
+    ME = await exec('USER.ME', {});
+    renderProfile();
+    $('mfa-on').classList.toggle('hide', !ME.mfa_enabled);
+    $('mfa-off').classList.toggle('hide', !!ME.mfa_enabled);
+    $('mfa-disabled-view').classList.toggle('hide', !!ME.mfa_enabled);
+    $('mfa-enabled-view').classList.toggle('hide', !ME.mfa_enabled);
+  } catch (e) {
+    showAlert('auth-warn', 'err', 'Failed to load profile: ' + e.message);
+  }
+}
+
+function renderProfile() {
+  const name = ME.display_name || ME.username || ME.email || 'User';
+  $('avatar').textContent = initials(name);
+  $('display-name').textContent = name;
+  $('email').textContent = ME.email || '';
+  $('created-at').textContent = ME.created_at ? 'Joined ' + relTime(ME.created_at) : '';
+  $('p-role').textContent = ME.is_superadmin ? 'superadmin' : 'user';
+  $('p-role').classList.toggle('pill-purple', !ME.is_superadmin);
+  if (ME.is_superadmin) { $('p-role').style.background = 'rgba(239,68,68,0.12)'; $('p-role').style.color = '#fca5a5'; $('p-role').style.borderColor = 'rgba(239,68,68,0.3)'; }
+  $('p-verified').classList.toggle('hide', !ME.email_verified);
+  $('p-unverified').classList.toggle('hide', !!ME.email_verified);
+  $('f-display').value  = ME.display_name || '';
+  $('f-username').value = ME.username || '';
+  $('f-avatar').value   = ME.avatar_url || '';
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Profile save
+// ────────────────────────────────────────────────────────────────────
+$('btn-save-profile').addEventListener('click', async () => {
+  const btn = $('btn-save-profile');
+  btn.disabled = true;
+  try {
+    const params = {};
+    const d = $('f-display').value.trim();
+    const u = $('f-username').value.trim();
+    const a = $('f-avatar').value.trim();
+    if (d !== (ME.display_name || '')) params.display_name = d;
+    if (u !== (ME.username || ''))      params.username = u;
+    if (a !== (ME.avatar_url || ''))    params.avatar_url = a;
+    if (!Object.keys(params).length) {
+      showAlert('profile-alert', 'info', 'Nothing to save.');
+      return;
+    }
+    ME = await exec('USER.UPDATE', params);
+    renderProfile();
+    showAlert('profile-alert', 'ok', 'Profile updated.');
+  } catch (e) {
+    showAlert('profile-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+$('btn-reset-profile').addEventListener('click', () => { if (ME) renderProfile(); });
+
+// ────────────────────────────────────────────────────────────────────
+// Password change
+// ────────────────────────────────────────────────────────────────────
+$('btn-change-password').addEventListener('click', async () => {
+  const cur = $('f-current').value;
+  const n1  = $('f-new').value;
+  const n2  = $('f-new2').value;
+  if (!cur || !n1) { showAlert('password-alert', 'err', 'Fill all fields.'); return; }
+  if (n1 !== n2) { showAlert('password-alert', 'err', 'Passwords do not match.'); return; }
+  if (n1.length < 8) { showAlert('password-alert', 'err', 'Password must be at least 8 characters.'); return; }
+  const btn = $('btn-change-password');
+  btn.disabled = true;
+  try {
+    await exec('USER.CHANGE_PASSWORD', { current_password: cur, new_password: n1 });
+    $('f-current').value = $('f-new').value = $('f-new2').value = '';
+    showAlert('password-alert', 'ok', 'Password changed. You may want to revoke other sessions.');
+  } catch (e) {
+    showAlert('password-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// MFA setup
+// ────────────────────────────────────────────────────────────────────
+let pendingMfaSecret = null;
+
+$('btn-mfa-setup').addEventListener('click', async () => {
+  const btn = $('btn-mfa-setup');
+  btn.disabled = true;
+  try {
+    const d = await exec('MFA.SETUP', {});
+    pendingMfaSecret = d.secret;
+    $('mfa-secret').textContent = d.secret || '';
+    // The QR is rendered server-side (an inline data: image from MFA.SETUP). Never build it
+    // from d.otpauth_uri via an outside service: the URI carries the TOTP secret.
+    const qr = d.qr_code;
+    const img = $('mfa-qr');
+    if (qr) {
+      img.src = qr.startsWith('data:') ? qr : ('data:image/png;base64,' + qr);
+      img.parentElement.classList.remove('hide');
+    } else {
+      img.removeAttribute('src');
+      img.parentElement.classList.add('hide');
+    }
+    $('mfa-setup-body').classList.remove('hide');
+    btn.classList.add('hide');
+  } catch (e) {
+    showAlert('mfa-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btn-mfa-cancel').addEventListener('click', () => {
+  $('mfa-setup-body').classList.add('hide');
+  $('btn-mfa-setup').classList.remove('hide');
+  pendingMfaSecret = null;
+  $('mfa-qr').removeAttribute('src');
+  $('mfa-secret').textContent = '';
+  $('f-mfa-code').value = '';
+});
+
+$('btn-mfa-verify').addEventListener('click', async () => {
+  const code = $('f-mfa-code').value.trim();
+  if (!/^\d{6}$/.test(code)) { showAlert('mfa-alert', 'err', 'Enter the 6-digit code.'); return; }
+  const btn = $('btn-mfa-verify');
+  btn.disabled = true;
+  try {
+    await exec('MFA.VERIFY', { code });
+    showAlert('mfa-alert', 'ok', 'MFA enabled. You will need a code on next login.');
+    $('mfa-setup-body').classList.add('hide');
+    $('btn-mfa-setup').classList.remove('hide');
+    $('f-mfa-code').value = '';
+    await loadMe();
+  } catch (e) {
+    showAlert('mfa-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btn-mfa-disable').addEventListener('click', async () => {
+  const code = $('f-mfa-disable-code').value.trim();
+  if (!/^\d{6}$/.test(code)) { showAlert('mfa-alert', 'err', 'Enter the 6-digit code.'); return; }
+  if (!confirm('Disable MFA? Your account will be less secure.')) return;
+  const btn = $('btn-mfa-disable');
+  btn.disabled = true;
+  try {
+    await exec('MFA.DISABLE', { code });
+    showAlert('mfa-alert', 'ok', 'MFA disabled.');
+    $('f-mfa-disable-code').value = '';
+    await loadMe();
+  } catch (e) {
+    showAlert('mfa-alert', 'err', e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Sessions
+// ────────────────────────────────────────────────────────────────────
+async function loadSessions() {
+  try {
+    const d = await exec('SESSION.LIST', {});
+    const sessions = d.sessions || d.items || [];
+    $('session-count').textContent = `${d.active_count ?? sessions.length} active · ${d.total ?? sessions.length} total`;
+    const container = $('session-list');
+    if (!sessions.length) {
+      container.innerHTML = '<div class="muted text-sm">No sessions.</div>';
+      return;
+    }
+    container.innerHTML = sessions.map(s => {
+      const device = s.device || s.user_agent || 'Unknown device';
+      const ip = s.ip_address || s.ip || '—';
+      const when = s.created_at || s.last_seen_at || s.updated_at;
+      const current = s.is_current || s.current;
+      const revoked = s.revoked || s.is_expired;
+      return `
+        <div class="row">
+          <div>
+            <div class="title">${esc(device)} ${current ? '<span class="pill pill-purple ml-2">this session</span>' : ''}</div>
+            <div class="meta">${esc(ip)} · ${esc(relTime(when))}${revoked ? ' · revoked' : ''}</div>
+          </div>
+          ${!current && !revoked ? `<button class="btn-ghost btn-sm" data-revoke="${esc(s.id)}">Revoke</button>` : ''}
+        </div>
+      `;
+    }).join('');
+    container.querySelectorAll('[data-revoke]').forEach(b => {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          await exec('SESSION.REVOKE', { session_id: b.dataset.revoke });
+          await loadSessions();
+          showAlert('session-alert', 'ok', 'Session revoked.');
+        } catch (e) {
+          showAlert('session-alert', 'err', e.message);
+        } finally { b.disabled = false; }
+      });
+    });
+  } catch (e) {
+    $('session-count').textContent = '—';
+    showAlert('session-alert', 'err', e.message);
+  }
+}
+
+$('btn-revoke-all').addEventListener('click', async () => {
+  if (!confirm('Revoke all sessions except this one?')) return;
+  try {
+    await exec('SESSION.REVOKE_ALL', {});
+    await loadSessions();
+    showAlert('session-alert', 'ok', 'Other sessions revoked.');
+  } catch (e) {
+    showAlert('session-alert', 'err', e.message);
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Delete account
+// ────────────────────────────────────────────────────────────────────
+$('btn-delete-account').addEventListener('click', async () => {
+  const confirmText = prompt('This is permanent. Type DELETE to confirm.');
+  if (confirmText !== 'DELETE') return;
+  try {
+    await exec('USER.DELETE', { user_id: ME.id });
+    sessionStorage.removeItem('bastionary_token');
+    localStorage.removeItem('bastionary_token');
+    alert('Account deleted.');
+    location.href = '/';
+  } catch (e) {
+    showAlert('delete-alert', 'err', e.message);
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Logout
+// ────────────────────────────────────────────────────────────────────
+$('btn-logout').addEventListener('click', async () => {
+  try { await exec('AUTH.LOGOUT', {}); } catch (e) {}
+  sessionStorage.removeItem('bastionary_token');
+  localStorage.removeItem('bastionary_token');
+  location.href = '/login';
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Passkeys
+// ────────────────────────────────────────────────────────────────────
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+function fromB64url(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = s.length % 4 === 0 ? 0 : 4 - (s.length % 4);
+  const b = atob(s + '='.repeat(pad));
+  return Uint8Array.from(b, c => c.charCodeAt(0)).buffer;
+}
+
+async function loadPasskeys() {
+  if (!TOKEN) return;
+  try {
+    const d = await exec('WEBAUTHN.LIST_CREDENTIALS', {});
+    const creds = d.credentials || d.items || [];
+    const list = $('passkey-list');
+    if (creds.length === 0) {
+      list.innerHTML = '<p class="muted text-sm">No passkeys registered yet.</p>';
+      return;
+    }
+    list.innerHTML = creds.map(c => `
+      <div class="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+        <div>
+          <div class="text-sm font-semibold">${esc(c.device_name || c.name || 'Passkey')}</div>
+          <div class="mono text-xs muted">${esc(c.credential_id ? c.credential_id.slice(0,24)+'…' : c.id || '')}</div>
+          ${c.created_at ? `<div class="text-xs muted">Added ${relTime(c.created_at)}</div>` : ''}
+        </div>
+        <button class="btn-danger" data-passkey-revoke="${esc(c.credential_id || c.id)}">Remove</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('[data-passkey-revoke]').forEach(el => {
+      el.onclick = async () => {
+        if (!confirm('Remove this passkey?')) return;
+        try {
+          await exec('WEBAUTHN.REVOKE', { credential_id: el.dataset.passkeyRevoke });
+          await loadPasskeys();
+        } catch (e) { showAlert('passkey-alert', 'err', e.message); }
+      };
+    });
+  } catch (e) { showAlert('passkey-alert', 'err', 'Failed to load passkeys: ' + e.message); }
+}
+
+$('btn-add-passkey').addEventListener('click', async () => {
+  if (!window.PublicKeyCredential) {
+    showAlert('passkey-alert', 'err', 'Your browser does not support passkeys.');
+    return;
+  }
+  try {
+    const d = await exec('WEBAUTHN.REGISTER_OPTIONS', { rp_id: location.hostname, rp_name: 'Bastionary' });
+    const opts = d.publicKey;
+    // Decode base64url fields
+    opts.challenge = fromB64url(opts.challenge);
+    opts.user.id = fromB64url(opts.user.id);
+    if (opts.excludeCredentials) {
+      opts.excludeCredentials = opts.excludeCredentials.map(c => ({ ...c, id: fromB64url(c.id) }));
+    }
+    const cred = await navigator.credentials.create({ publicKey: opts });
+    const name = prompt('Name this passkey (e.g. "MacBook Touch ID"):') || 'My passkey';
+    const resp = cred.response;
+    await exec('WEBAUTHN.REGISTER_VERIFY', {
+      challenge_id: d.challenge_id,
+      device_name: name,
+      rp_id: location.hostname,
+      rp_origin: location.origin,
+      response: {
+        id: cred.id,
+        rawId: b64url(cred.rawId),
+        type: cred.type,
+        response: {
+          clientDataJSON: b64url(resp.clientDataJSON),
+          attestationObject: b64url(resp.attestationObject),
+        },
+      },
+    });
+    showAlert('passkey-alert', 'ok', 'Passkey added successfully!');
+    await loadPasskeys();
+  } catch (e) {
+    if (e.name === 'NotAllowedError') return; // user cancelled
+    showAlert('passkey-alert', 'err', e.message);
+  }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Init
+// ────────────────────────────────────────────────────────────────────
+if (TOKEN) {
+  loadMe();
+  loadSessions();
+  loadPasskeys();
+}
+
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

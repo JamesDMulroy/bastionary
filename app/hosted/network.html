@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Networks — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-private { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .pill-public { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .pill-vpc { background: rgba(34,197,94,0.15); color: #86efac; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-8 py-10">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-bold mb-1">Networks</h1>
+      <p class="text-white/50 text-sm">Isolated tenant networks, VPCs, and IP allowlisting.</p>
+    </div>
+    <button onclick="openCreate()" class="btn btn-primary">+ New Network</button>
+  </div>
+
+  <!-- Network list -->
+  <div class="glass rounded-2xl p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 class="text-lg font-semibold">Networks</h2>
+      <button onclick="loadNetworks()" class="btn btn-ghost text-sm">Refresh</button>
+    </div>
+    <div id="net-list" class="space-y-3">
+      <div class="text-white/40 text-sm">Loading…</div>
+    </div>
+  </div>
+
+  <!-- Create form (inline) -->
+  <div id="create-form" class="glass rounded-2xl p-6 mt-5 hidden">
+    <h2 class="text-lg font-semibold mb-5">Create Network</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Network name</label>
+        <input id="net-name" class="input" placeholder="tenant-vpc-prod" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Type</label>
+        <select id="net-type" class="input">
+          <option value="private">Private</option>
+          <option value="public">Public</option>
+          <option value="vpc">VPC</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">CIDR range</label>
+        <input id="net-cidr" class="input mono" placeholder="10.0.0.0/16" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Region</label>
+        <input id="net-region" class="input" placeholder="us-east-1" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Org ID (optional)</label>
+        <input id="net-org" class="input" placeholder="org_..." />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Description</label>
+        <input id="net-desc" class="input" placeholder="Production isolation network" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-5">
+      <button onclick="document.getElementById('create-form').classList.add('hidden')" class="btn btn-ghost text-sm">Cancel</button>
+      <button onclick="createNetwork()" class="btn btn-primary text-sm">Create Network</button>
+    </div>
+    <div id="create-msg" class="mt-3 text-sm"></div>
+  </div>
+
+  <!-- Info cards -->
+  <div class="grid md:grid-cols-3 gap-4 mt-6">
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">Tenant Isolation</div>
+      <div class="text-xs text-white/50">Each enterprise org can be placed in its own isolated network, preventing cross-tenant data leakage.</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">IP Allowlisting</div>
+      <div class="text-xs text-white/50">Restrict auth flows and API access to CIDR ranges defined per network, enforced at the gateway layer.</div>
+    </div>
+    <div class="glass rounded-xl p-5">
+      <div class="font-semibold text-sm mb-1">Service Mesh Integration</div>
+      <div class="text-xs text-white/50">Networks integrate with the service mesh — traffic between services is constrained to network boundaries.</div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function openCreate() {
+  document.getElementById('create-form').classList.remove('hidden');
+  document.getElementById('create-msg').innerHTML = '';
+  document.getElementById('create-form').scrollIntoView({ behavior: 'smooth' });
+}
+
+function typePill(t) {
+  const cls = { private:'pill-private', public:'pill-public', vpc:'pill-vpc' }[t] || 'pill-private';
+  return `<span class="pill ${cls}">${t || 'private'}</span>`;
+}
+
+async function loadNetworks() {
+  const list = document.getElementById('net-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('NETWORK.LIST', {});
+    const nets = data.networks || data.items || (Array.isArray(data) ? data : []);
+    if (!nets.length) { list.innerHTML = '<div class="text-white/40 text-sm">No networks. Create one to get started.</div>'; return; }
+    list.innerHTML = nets.map(n => `
+      <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-semibold">${n.name}</span>
+            ${typePill(n.type)}
+          </div>
+          <div class="text-xs text-white/50">CIDR: ${n.cidr || '—'} · Region: ${n.region || '—'}</div>
+          ${n.org_id ? `<div class="text-xs text-white/40 mt-0.5">Org: ${n.org_id}</div>` : ''}
+        </div>
+        <button class="btn btn-danger text-xs py-1.5" onclick="deleteNetwork('${n.name}')">Delete</button>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+async function createNetwork() {
+  const msg = document.getElementById('create-msg');
+  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  try {
+    const params = {
+      name: document.getElementById('net-name').value.trim(),
+      type: document.getElementById('net-type').value,
+    };
+    const cidr = document.getElementById('net-cidr').value.trim();
+    const region = document.getElementById('net-region').value.trim();
+    const org = document.getElementById('net-org').value.trim();
+    const desc = document.getElementById('net-desc').value.trim();
+    if (cidr) params.cidr = cidr;
+    if (region) params.region = region;
+    if (org) params.org_id = org;
+    if (desc) params.description = desc;
+    if (!params.name) throw new Error('Network name required');
+    await cmd('NETWORK.CREATE', params);
+    msg.innerHTML = '<span class="text-green-300">✓ Network created.</span>';
+    setTimeout(() => document.getElementById('create-form').classList.add('hidden'), 800);
+    loadNetworks();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function deleteNetwork(name) {
+  // NETWORK.LIST returns networks keyed by `name` (no id field), and NETWORK.DELETE
+  // keys on `name` — the page previously passed n.id (undefined) as network_id (NXT-43(e)).
+  if (!name) { alert('Network name missing'); return; }
+  if (!confirm(`Delete network "${name}"?`)) return;
+  try { await cmd('NETWORK.DELETE', { name }); loadNetworks(); }
+  catch (e) { alert(e.message); }
+}
+
+loadNetworks();
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

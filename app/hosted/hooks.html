@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Auth Hooks — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(34,197,94,0.15), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 32px 32px; }
+  .glass { background: rgba(255,255,255,0.04); backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; }
+  .card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; transition: border-color .2s; }
+  .card:hover { border-color: rgba(232,112,42,0.25); }
+  .btn { background: linear-gradient(135deg,#e8702a,#f4a56a); color: #fff; font-weight: 600;
+    font-size: 13px; padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer;
+    transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-ghost { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.75);
+    font-weight: 500; font-size: 13px; padding: 7px 14px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: all .15s; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.1); color: #fafafa; }
+  .btn-danger { background: rgba(239,68,68,0.15); color: #f87171; font-size: 12px;
+    padding: 5px 12px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.25); cursor: pointer; }
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+  input, select, textarea { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; color: #fafafa; padding: 8px 12px; font-size: 13px; width: 100%;
+    outline: none; transition: border-color .15s; }
+  input:focus, select:focus, textarea:focus { border-color: rgba(232,112,42,0.4); }
+  select option { background: #1a1a2e; }
+  label { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.5); margin-bottom: 4px; display: block; }
+  .tab { padding: 8px 16px; font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.5);
+    border-radius: 8px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .tab.active { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .tab:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-pre { background: rgba(232,112,42,0.10); color: #c084fc; }
+  .pill-post { background: rgba(56,189,248,0.15); color: #f4a56a; }
+  .pill-enabled { background: rgba(34,197,94,0.12); color: #4ade80; }
+  .pill-disabled { background: rgba(239,68,68,0.12); color: #f87171; }
+  .result { background: rgba(0,0,0,0.3); border-radius: 8px; padding: 12px;
+    font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 12px;
+    border: 1px solid rgba(255,255,255,0.06); display: none; white-space: pre-wrap; font-family: monospace; }
+  .result.ok { border-color: rgba(34,197,94,0.2); }
+  .result.err { border-color: rgba(239,68,68,0.3); color: #fca5a5; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px); z-index: 50; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #0f0f1a; border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 28px; width: 560px; max-height: 80vh; overflow-y: auto; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<div class="relative z-10">
+  <!-- Nav -->
+  <nav class="border-b border-white/8 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#e8702a,#f4a56a)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <span class="font-bold text-sm">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+  </nav>
+
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+      <h1 class="text-2xl font-bold mb-1">Auth Hooks</h1>
+      <p class="text-sm text-white/50">Webhook triggers that fire before/after authentication events — block, enrich, or audit any auth action.</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-1 mb-6 flex-wrap">
+      <div class="tab active" onclick="switchTab('hooks')">Hooks</div>
+      <div class="tab" onclick="switchTab('secrets')">Secrets</div>
+      <div class="tab" onclick="switchTab('templates')">Templates</div>
+      <div class="tab" onclick="switchTab('test')">Test</div>
+    </div>
+
+    <!-- HOOKS TAB -->
+    <div id="tab-hooks">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex gap-2 items-center">
+          <select id="filter-trigger" onchange="loadHooks()" style="width:200px">
+            <option value="">All triggers</option>
+            <optgroup label="Auth Lifecycle">
+              <option value="pre_login">pre_login</option>
+              <option value="post_login">post_login</option>
+              <option value="pre_register">pre_register</option>
+              <option value="post_register">post_register</option>
+              <option value="pre_logout">pre_logout</option>
+              <option value="post_logout">post_logout</option>
+              <option value="pre_mfa">pre_mfa</option>
+              <option value="post_mfa">post_mfa</option>
+            </optgroup>
+            <optgroup label="Token & Credentials">
+              <option value="pre_token_issue">pre_token_issue</option>
+              <option value="post_token_issue">post_token_issue</option>
+              <option value="pre_password_change">pre_password_change</option>
+              <option value="post_password_change">post_password_change</option>
+            </optgroup>
+            <optgroup label="MFA Enrollment">
+              <option value="pre_mfa_enroll">pre_mfa_enroll</option>
+              <option value="post_mfa_enroll">post_mfa_enroll</option>
+            </optgroup>
+            <optgroup label="Email & Social">
+              <option value="pre_email_verify">pre_email_verify</option>
+              <option value="post_email_verify">post_email_verify</option>
+              <option value="pre_social_login">pre_social_login</option>
+              <option value="post_social_login">post_social_login</option>
+            </optgroup>
+            <optgroup label="API Keys">
+              <option value="pre_api_key_create">pre_api_key_create</option>
+              <option value="post_api_key_create">post_api_key_create</option>
+            </optgroup>
+          </select>
+        </div>
+        <button class="btn" onclick="openCreateModal()">+ New Hook</button>
+      </div>
+      <div id="hooks-list" class="space-y-3"></div>
+    </div>
+
+    <!-- SECRETS TAB -->
+    <div id="tab-secrets" style="display:none">
+      <div class="glass p-6 mb-6">
+        <h3 class="font-semibold mb-4">Manage Hook Secrets</h3>
+        <p class="text-sm text-white/50 mb-5">Secrets are Fernet-encrypted at rest and injected as <code class="mono text-purple-300">event.secrets</code> in the webhook payload. Never stored in plaintext.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div>
+            <label>Hook ID</label>
+            <input type="text" id="secret-hook-id" placeholder="hook_id from hooks list" />
+          </div>
+          <div>
+            <label>Secret Key</label>
+            <input type="text" id="secret-key" placeholder="SLACK_WEBHOOK_URL" />
+          </div>
+          <div>
+            <label>Secret Value</label>
+            <input type="password" id="secret-value" placeholder="https://hooks.slack.com/..." />
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn" onclick="setSecret()">Save Secret</button>
+          <button class="btn-ghost" onclick="listSecrets()">List Keys</button>
+          <button class="btn-danger" onclick="deleteSecret()">Delete Key</button>
+        </div>
+        <div id="secrets-result" class="result"></div>
+      </div>
+    </div>
+
+    <!-- TEMPLATES TAB -->
+    <div id="tab-templates" style="display:none">
+      <p class="text-sm text-white/50 mb-5">Pre-built hook patterns. Click "Instantiate" to create a new hook from a template.</p>
+      <div id="templates-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- TEST TAB -->
+    <div id="tab-test" style="display:none">
+      <div class="glass p-6">
+        <h3 class="font-semibold mb-4">Test a Hook</h3>
+        <p class="text-sm text-white/50 mb-5">Send a mock payload to a hook URL to verify your endpoint responds correctly.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label>Hook ID</label>
+            <input type="text" id="test-hook-id" placeholder="hook_id" />
+          </div>
+          <div>
+            <label>Trigger Override (optional)</label>
+            <select id="test-trigger">
+              <option value="">Use hook's own trigger</option>
+              <option value="pre_login">pre_login</option>
+              <option value="post_login">post_login</option>
+              <option value="post_register">post_register</option>
+              <option value="post_password_change">post_password_change</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label>Mock Payload (JSON)</label>
+          <textarea id="test-payload" rows="8">{
+  "event": {
+    "user_id": "u_test123",
+    "email": "test@example.com",
+    "ip": "1.2.3.4",
+    "user_agent": "TestBrowser/1.0"
+  }
+}</textarea>
+        </div>
+        <button class="btn" onclick="testHook()">Send Test</button>
+        <div id="test-result" class="result"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create / Edit Hook Modal -->
+<div class="modal-overlay" id="hook-modal">
+  <div class="modal">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="font-semibold" id="modal-title">New Hook</h3>
+      <button onclick="closeModal()" class="text-white/40 hover:text-white/80 text-xl">&times;</button>
+    </div>
+    <input type="hidden" id="modal-hook-id" />
+    <div class="space-y-4">
+      <div>
+        <label>Name</label>
+        <input type="text" id="modal-name" placeholder="Slack admin alert" />
+      </div>
+      <div>
+        <label>Trigger</label>
+        <select id="modal-trigger">
+          <optgroup label="Auth Lifecycle">
+            <option value="pre_login">pre_login</option>
+            <option value="post_login">post_login</option>
+            <option value="pre_register">pre_register</option>
+            <option value="post_register">post_register</option>
+            <option value="pre_logout">pre_logout</option>
+            <option value="post_logout">post_logout</option>
+            <option value="pre_mfa">pre_mfa</option>
+            <option value="post_mfa">post_mfa</option>
+          </optgroup>
+          <optgroup label="Token & Credentials">
+            <option value="pre_token_issue">pre_token_issue</option>
+            <option value="post_token_issue">post_token_issue</option>
+            <option value="pre_password_change">pre_password_change</option>
+            <option value="post_password_change">post_password_change</option>
+          </optgroup>
+          <optgroup label="MFA Enrollment">
+            <option value="pre_mfa_enroll">pre_mfa_enroll</option>
+            <option value="post_mfa_enroll">post_mfa_enroll</option>
+          </optgroup>
+          <optgroup label="Email & Social">
+            <option value="pre_email_verify">pre_email_verify</option>
+            <option value="post_email_verify">post_email_verify</option>
+            <option value="pre_social_login">pre_social_login</option>
+            <option value="post_social_login">post_social_login</option>
+          </optgroup>
+          <optgroup label="API Keys">
+            <option value="pre_api_key_create">pre_api_key_create</option>
+            <option value="post_api_key_create">post_api_key_create</option>
+          </optgroup>
+        </select>
+      </div>
+      <div>
+        <label>Webhook URL</label>
+        <input type="url" id="modal-url" placeholder="https://your-server.com/hooks/bastionary" />
+      </div>
+      <div>
+        <label>HMAC Signing Secret (optional)</label>
+        <input type="text" id="modal-secret" placeholder="Leave blank to auto-generate" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label>Timeout (ms)</label>
+          <input type="number" id="modal-timeout" value="5000" min="500" max="30000" />
+        </div>
+        <div>
+          <label>Order</label>
+          <input type="number" id="modal-order" value="0" min="0" />
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <input type="checkbox" id="modal-enabled" checked style="width:auto" />
+        <label style="margin:0">Enabled</label>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-6">
+      <button class="btn" onclick="saveHook()">Save</button>
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+    </div>
+    <div id="modal-result" class="result"></div>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function api(command, params = {}) {
+  const r = await fetch('/api/v1/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params })
+  });
+  const d = await r.json();
+  if (!d.ok && d.error) throw new Error(d.error.message || JSON.stringify(d.error));
+  return d.data ?? d;
+}
+
+function show(id, content, isErr = false) {
+  const el = document.getElementById(id);
+  el.style.display = 'block';
+  el.className = 'result ' + (isErr ? 'err' : 'ok');
+  el.textContent = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+}
+
+function switchTab(name) {
+  ['hooks','secrets','templates','test'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+    document.querySelectorAll('.tab').forEach((el, i) => {
+      el.classList.toggle('active', el.textContent.toLowerCase() === name);
+    });
+  });
+  if (name === 'templates') loadTemplates();
+}
+
+// ── Hooks tab ────────────────────────────────────────────────────────────────
+
+async function loadHooks() {
+  const trigger = document.getElementById('filter-trigger').value;
+  const container = document.getElementById('hooks-list');
+  try {
+    const d = await api('HOOK.LIST', trigger ? { trigger } : {});
+    const hooks = d.hooks || d || [];
+    if (!hooks.length) {
+      container.innerHTML = '<div class="text-white/40 text-sm text-center py-8">No hooks yet. Click "+ New Hook" to create one.</div>';
+      return;
+    }
+    container.innerHTML = hooks.map(h => `
+      <div class="card p-4 flex items-start justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-medium text-sm">${h.name}</span>
+            <span class="pill ${h.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${h.trigger}</span>
+            <span class="pill ${h.enabled ? 'pill-enabled' : 'pill-disabled'}">${h.enabled ? 'enabled' : 'disabled'}</span>
+          </div>
+          <div class="mono text-xs text-white/40 truncate">${h.url}</div>
+          <div class="text-xs text-white/30 mt-1">timeout: ${h.timeout_ms}ms · order: ${h.order} · id: ${h.id}</div>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="btn-ghost text-xs" onclick="openEditModal(${JSON.stringify(h).replace(/"/g,'&quot;')})">Edit</button>
+          <button class="btn-danger" onclick="deleteHook('${h.id}')">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    container.innerHTML = `<div class="text-red-400 text-sm">${e.message}</div>`;
+  }
+}
+
+function openCreateModal() {
+  document.getElementById('modal-title').textContent = 'New Hook';
+  document.getElementById('modal-hook-id').value = '';
+  document.getElementById('modal-name').value = '';
+  document.getElementById('modal-trigger').value = 'pre_login';
+  document.getElementById('modal-url').value = '';
+  document.getElementById('modal-secret').value = '';
+  document.getElementById('modal-timeout').value = '5000';
+  document.getElementById('modal-order').value = '0';
+  document.getElementById('modal-enabled').checked = true;
+  document.getElementById('modal-result').style.display = 'none';
+  document.getElementById('hook-modal').classList.add('open');
+}
+
+function openEditModal(h) {
+  document.getElementById('modal-title').textContent = 'Edit Hook';
+  document.getElementById('modal-hook-id').value = h.id;
+  document.getElementById('modal-name').value = h.name;
+  document.getElementById('modal-trigger').value = h.trigger;
+  document.getElementById('modal-url').value = h.url;
+  document.getElementById('modal-secret').value = '';
+  document.getElementById('modal-timeout').value = h.timeout_ms;
+  document.getElementById('modal-order').value = h.order;
+  document.getElementById('modal-enabled').checked = h.enabled;
+  document.getElementById('modal-result').style.display = 'none';
+  document.getElementById('hook-modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('hook-modal').classList.remove('open'); }
+
+async function saveHook() {
+  const id = document.getElementById('modal-hook-id').value;
+  const params = {
+    name: document.getElementById('modal-name').value,
+    trigger: document.getElementById('modal-trigger').value,
+    url: document.getElementById('modal-url').value,
+    secret: document.getElementById('modal-secret').value || undefined,
+    timeout_ms: parseInt(document.getElementById('modal-timeout').value),
+    order: parseInt(document.getElementById('modal-order').value),
+    enabled: document.getElementById('modal-enabled').checked,
+  };
+  try {
+    const cmd = id ? 'HOOK.UPDATE' : 'HOOK.CREATE';
+    if (id) params.hook_id = id;
+    const d = await api(cmd, params);
+    show('modal-result', d);
+    setTimeout(() => { closeModal(); loadHooks(); }, 800);
+  } catch(e) { show('modal-result', e.message, true); }
+}
+
+async function deleteHook(id) {
+  if (!confirm('Delete this hook?')) return;
+  try {
+    await api('HOOK.DELETE', { hook_id: id });
+    loadHooks();
+  } catch(e) { alert(e.message); }
+}
+
+// ── Secrets tab ──────────────────────────────────────────────────────────────
+
+async function setSecret() {
+  const params = {
+    hook_id: document.getElementById('secret-hook-id').value,
+    key: document.getElementById('secret-key').value,
+    value: document.getElementById('secret-value').value,
+  };
+  try {
+    const d = await api('HOOK.SECRET.SET', params);
+    show('secrets-result', d);
+  } catch(e) { show('secrets-result', e.message, true); }
+}
+
+async function listSecrets() {
+  const hook_id = document.getElementById('secret-hook-id').value;
+  try {
+    const d = await api('HOOK.SECRET.LIST', { hook_id });
+    show('secrets-result', d);
+  } catch(e) { show('secrets-result', e.message, true); }
+}
+
+async function deleteSecret() {
+  const params = {
+    hook_id: document.getElementById('secret-hook-id').value,
+    key: document.getElementById('secret-key').value,
+  };
+  try {
+    const d = await api('HOOK.SECRET.DELETE', params);
+    show('secrets-result', d);
+  } catch(e) { show('secrets-result', e.message, true); }
+}
+
+// ── Templates tab ────────────────────────────────────────────────────────────
+
+async function loadTemplates() {
+  try {
+    const d = await api('HOOK.TEMPLATE.LIST');
+    const templates = d.templates || [];
+    document.getElementById('templates-list').innerHTML = templates.map(t => `
+      <div class="card p-5">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <span class="font-semibold text-sm">${t.name}</span>
+          <span class="pill ${t.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${t.trigger}</span>
+        </div>
+        <p class="text-xs text-white/50 mb-4">${t.description}</p>
+        <div class="mono text-xs text-white/30 mb-3">Sample URL: ${t.sample_url}</div>
+        <button class="btn-ghost text-xs" onclick="instantiateTemplate(${JSON.stringify(t).replace(/"/g,'&quot;')})">Instantiate</button>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('templates-list').innerHTML = `<div class="text-red-400 text-sm">${e.message}</div>`;
+  }
+}
+
+function instantiateTemplate(t) {
+  document.getElementById('modal-name').value = t.name;
+  document.getElementById('modal-trigger').value = t.trigger;
+  document.getElementById('modal-url').value = t.sample_url;
+  openCreateModal();
+  document.getElementById('modal-name').value = t.name;
+  document.getElementById('modal-trigger').value = t.trigger;
+  document.getElementById('modal-url').value = '';
+}
+
+// ── Test tab ─────────────────────────────────────────────────────────────────
+
+async function testHook() {
+  const hook_id = document.getElementById('test-hook-id').value;
+  const trigger_override = document.getElementById('test-trigger').value;
+  let payload;
+  try {
+    payload = JSON.parse(document.getElementById('test-payload').value);
+  } catch(e) {
+    show('test-result', 'Invalid JSON payload', true);
+    return;
+  }
+  const params = { hook_id, payload };
+  if (trigger_override) params.trigger = trigger_override;
+  try {
+    const d = await api('HOOK.TEST', params);
+    show('test-result', d);
+  } catch(e) { show('test-result', e.message, true); }
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+loadHooks();
+</script>
+</body>
+</html>

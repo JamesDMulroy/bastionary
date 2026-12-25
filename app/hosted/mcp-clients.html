@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MCP Clients — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16,185,129,0.18), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 30px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+  .pill-teal   { background: rgba(20,184,166,0.12); color: #5eead4; border: 1px solid rgba(20,184,166,0.3); }
+  .pill-gray   { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tbl th, table.tbl td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
+  table.tbl td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; font-size: 12px; }
+  table.tbl tr:last-child td { border-bottom: 0; }
+  table.tbl tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+  .alert-warn { background: rgba(251,191,36,0.10); color: #fde68a; border: 1px solid rgba(251,191,36,0.25); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(232,112,42,0.4); }
+  .field textarea { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; min-height: 80px; }
+
+  .scope-chip { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.75); cursor: pointer; transition: all .15s; user-select: none; }
+  .scope-chip:hover { border-color: rgba(255,255,255,0.25); }
+  .scope-chip.on { background: linear-gradient(135deg, rgba(232,112,42,0.25), rgba(244,165,106,0.15));
+    border-color: rgba(232,112,42,0.5); color: white; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 520px; width: 100%; }
+  .modal-wide { max-width: 660px; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .secret-reveal { font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    background: rgba(0,0,0,0.5); border: 1px solid rgba(16,185,129,0.4); border-radius: 10px;
+    padding: 14px 16px; color: #6ee7b7; word-break: break-all; user-select: all; }
+
+  .empty-state { text-align: center; padding: 48px 24px; color: rgba(255,255,255,0.35); }
+  .empty-state svg { margin: 0 auto 16px; opacity: .4; }
+  .hide { display: none !important; }
+
+  .cap-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cap-row input { flex: 1; }
+  .cap-row button { padding: 8px 12px; border-radius: 8px; background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; font-size: 12px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">MCP Clients</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70"></div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">MCP Clients</h1>
+  <p class="muted max-w-2xl">Register OAuth2 clients for the Model Context Protocol. AI agents authenticate via client credentials to call Bastionary tools — giving your LLMs controlled, auditable access to your auth and licensing APIs.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats row -->
+<div class="grid grid-cols-4 gap-4 mb-8">
+  <div class="stat"><div class="v" id="stat-total">—</div><div class="l">Total Clients</div></div>
+  <div class="stat"><div class="v" id="stat-active">—</div><div class="l">Active</div></div>
+  <div class="stat"><div class="v" id="stat-tokens">—</div><div class="l">Active Tokens</div></div>
+  <div class="stat"><div class="v" id="stat-scopes">—</div><div class="l">Scope Types</div></div>
+</div>
+
+<!-- Main layout: table left, info right -->
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- Client table (8 cols) -->
+  <div class="col-span-8">
+    <div class="glass card">
+      <div class="section-h">
+        <div class="h-lg">Registered Clients</div>
+        <button class="btn-primary btn-sm" id="btn-register">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+          Register Client
+        </button>
+      </div>
+      <div id="clients-wrap">
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <div>Loading clients…</div>
+        </div>
+      </div>
+      <div id="clients-alert"></div>
+    </div>
+  </div>
+
+  <!-- Right panel (4 cols) -->
+  <div class="col-span-4 flex flex-col gap-6">
+
+    <!-- Token Verification -->
+    <div class="glass card">
+      <div class="h-md mb-4">Verify Token</div>
+      <div class="field mb-3">
+        <label>MCP Token</label>
+        <input type="text" id="verify-input" placeholder="mcp_tok_…" />
+      </div>
+      <button class="btn-ghost w-full justify-center" id="btn-verify">Verify</button>
+      <div id="verify-result" class="mt-3"></div>
+    </div>
+
+    <!-- Active Tokens -->
+    <div class="glass card">
+      <div class="section-h">
+        <div class="h-md">Active Tokens</div>
+        <button class="btn-ghost btn-sm" id="btn-refresh-tokens">Refresh</button>
+      </div>
+      <div id="tokens-wrap">
+        <div class="muted text-sm">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Integration guide -->
+    <div class="glass card">
+      <div class="h-md mb-3">Quick Start</div>
+      <div class="muted text-xs leading-relaxed mb-3">Use client credentials grant to get a short-lived token:</div>
+      <pre class="secret-reveal text-xs leading-relaxed overflow-x-auto" style="border-color:rgba(232,112,42,0.25);color:#ddd6fe;">POST /api/v1/execute
+{
+  "command": "MCP.TOKEN.ISSUE",
+  "params": {
+    "client_id": "mcp_…",
+    "client_secret": "mcp_secret_…"
+  }
+}
+
+# Returns:
+{ "token": "mcp_tok_…",
+  "expires_in": 3600 }</pre>
+      <div class="mt-3 muted text-xs">Then pass the token as <span class="mono text-purple-300">Authorization: Bearer mcp_tok_…</span> on all subsequent calls.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Token Issue modal (per client) -->
+<div class="modal-bg" id="modal-issue">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">Issue Token</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-issue">&times;</button>
+    </div>
+    <p class="muted text-sm mb-4">Issue a short-lived MCP access token for <strong id="issue-client-name" class="text-white"></strong>. Tokens expire after 1 hour.</p>
+    <div class="field mb-4">
+      <label>Scopes (optional, space-separated)</label>
+      <input type="text" id="issue-scopes" placeholder="tool.call tools:read" />
+    </div>
+    <div id="issue-alert" class="mb-3"></div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-do-issue">Issue Token</button>
+      <button class="btn-ghost" data-close-modal="modal-issue">Cancel</button>
+    </div>
+    <div id="issued-token-wrap" class="hide mt-4">
+      <div class="divider"></div>
+      <div class="alert alert-warn mb-3">⚠ Copy this token now — it won't be shown again.</div>
+      <div class="secret-reveal" id="issued-token-val"></div>
+      <button class="btn-primary btn-sm mt-3" id="btn-copy-issued">Copy Token</button>
+    </div>
+  </div>
+</div>
+
+<!-- Register modal -->
+<div class="modal-bg" id="modal-register">
+  <div class="glass card rounded-2xl modal modal-wide" style="padding:28px;max-height:90vh;overflow-y:auto">
+    <div class="section-h mb-4">
+      <div class="h-lg">Register MCP Client</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-register">&times;</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="field col-span-2">
+        <label>Client Name <span class="text-red-400">*</span></label>
+        <input type="text" id="reg-name" placeholder="My AI Agent" />
+      </div>
+      <div class="field col-span-2">
+        <label>Description</label>
+        <input type="text" id="reg-desc" placeholder="What does this client do?" />
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <div class="text-[11px] font-semibold uppercase tracking-widest text-white/50 mb-3">Allowed Scopes</div>
+      <div class="flex flex-wrap gap-2" id="scope-chips">
+        <span class="scope-chip" data-scope="tool.call">tool.call</span>
+        <span class="scope-chip" data-scope="tools:read">tools:read</span>
+        <span class="scope-chip" data-scope="tools:write">tools:write</span>
+        <span class="scope-chip" data-scope="user:read">user:read</span>
+        <span class="scope-chip" data-scope="license:read">license:read</span>
+        <span class="scope-chip" data-scope="license:write">license:write</span>
+        <span class="scope-chip" data-scope="admin">admin</span>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <div class="text-[11px] font-semibold uppercase tracking-widest text-white/50 mb-3">Capabilities (key → values)</div>
+      <div id="cap-rows"></div>
+      <button class="btn-ghost btn-sm mt-2" id="btn-add-cap">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Add capability
+      </button>
+    </div>
+
+    <div id="reg-alert" class="mb-3"></div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-do-register">Register Client</button>
+      <button class="btn-ghost" data-close-modal="modal-register">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Secret reveal modal -->
+<div class="modal-bg" id="modal-secret">
+  <div class="glass card rounded-2xl modal" style="padding:28px">
+    <div class="section-h mb-4">
+      <div class="h-lg">Client Registered!</div>
+      <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-secret">&times;</button>
+    </div>
+    <div class="alert alert-warn mb-4">⚠ Save your client secret — it won't be shown again. Use it with MCP.TOKEN.ISSUE to authenticate.</div>
+    <div class="mb-3">
+      <div class="text-xs text-white/50 mb-1 uppercase tracking-widest font-semibold">Client ID</div>
+      <div class="secret-reveal" id="secret-client-id" style="border-color:rgba(56,189,248,0.4);color:#7dd3fc;"></div>
+    </div>
+    <div class="mb-4">
+      <div class="text-xs text-white/50 mb-1 uppercase tracking-widest font-semibold">Client Secret</div>
+      <div class="secret-reveal" id="secret-val"></div>
+    </div>
+    <div class="flex gap-3">
+      <button class="btn-primary flex-1 justify-center" id="btn-copy-secret">Copy Secret</button>
+      <button class="btn-ghost" data-close-modal="modal-secret">I've saved it</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function exec(command, params = {}) {
+  const r = await fetch('/api/v1/execute', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params })
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || 'Command failed');
+  return body.data;
+}
+
+function relTime(ts) {
+  if (!ts) return '—';
+  const d = Math.floor((Date.now() - new Date(ts)) / 1000);
+  if (d < 60) return `${d}s ago`;
+  if (d < 3600) return `${Math.floor(d/60)}m ago`;
+  if (d < 86400) return `${Math.floor(d/3600)}h ago`;
+  return `${Math.floor(d/86400)}d ago`;
+}
+
+function pill(text, cls) {
+  return `<span class="pill pill-${cls}">${text}</span>`;
+}
+
+function scopePills(scopes) {
+  const colors = ['purple','blue','teal','amber'];
+  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]}" style="font-size:9px">${s}</span>`).join(' ');
+}
+
+// ── Auth guard ──────────────────────────────────────────────────────────────
+if (!TOKEN) {
+  document.getElementById('auth-warn').innerHTML =
+    `<div class="alert alert-err mb-6">Not authenticated. <a href="/login" class="underline">Log in</a> first.</div>`;
+}
+
+// ── State ───────────────────────────────────────────────────────────────────
+let clients = [];
+let issuingClientId = null;
+
+// ── Load clients ────────────────────────────────────────────────────────────
+async function loadClients() {
+  try {
+    const d = await exec('MCP.CLIENT.LIST', {});
+    clients = d.clients || [];
+    renderClients();
+    updateStats();
+  } catch(e) {
+    document.getElementById('clients-wrap').innerHTML =
+      `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+function renderClients() {
+  const wrap = document.getElementById('clients-wrap');
+  if (!clients.length) {
+    wrap.innerHTML = `<div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <div>No clients registered yet</div>
+      <div style="font-size:12px;margin-top:4px">Register your first MCP client to get started</div>
+    </div>`;
+    return;
+  }
+  const rows = clients.map(c => `
+    <tr>
+      <td>
+        <div class="font-semibold text-sm text-white">${c.name}</div>
+        ${c.description ? `<div class="muted text-xs mt-0.5">${c.description}</div>` : ''}
+      </td>
+      <td class="mono">${c.client_id || '—'}</td>
+      <td>${scopePills(c.allowed_scopes)}</td>
+      <td>${pill(c.is_active ? 'active' : 'revoked', c.is_active ? 'green' : 'red')}</td>
+      <td class="muted text-xs">${relTime(c.created_at)}</td>
+      <td>
+        <div class="flex gap-2 items-center">
+          ${c.is_active ? `<button class="btn-ghost btn-sm" onclick="openIssue('${c.id}','${c.client_id}','${(c.name||'').replace(/'/g,"\\'")}')">Issue Token</button>` : ''}
+          ${c.is_active ? `<button class="btn-danger" onclick="revokeClient('${c.client_id}')">Revoke</button>` : ''}
+        </div>
+      </td>
+    </tr>
+  `).join('');
+  wrap.innerHTML = `<div style="overflow-x:auto">
+    <table class="tbl">
+      <thead><tr>
+        <th>Name</th><th>Client ID</th><th>Scopes</th><th>Status</th><th>Created</th><th></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+}
+
+function updateStats() {
+  const active = clients.filter(c => c.is_active).length;
+  const scopes = new Set(clients.flatMap(c => c.allowed_scopes || [])).size;
+  document.getElementById('stat-total').textContent = clients.length;
+  document.getElementById('stat-active').textContent = active;
+  document.getElementById('stat-scopes').textContent = scopes || '—';
+}
+
+// ── Load tokens ──────────────────────────────────────────────────────────────
+async function loadTokens() {
+  try {
+    const d = await exec('MCP.TOKEN.LIST', {});
+    const tokens = d.tokens || [];
+    document.getElementById('stat-tokens').textContent = tokens.filter(t => t.is_active !== false).length;
+    const wrap = document.getElementById('tokens-wrap');
+    if (!tokens.length) {
+      wrap.innerHTML = `<div class="muted text-sm">No active tokens</div>`;
+      return;
+    }
+    wrap.innerHTML = tokens.slice(0,8).map(t => `
+      <div class="flex items-start justify-between gap-2 py-2 border-b border-white/5 last:border-0">
+        <div>
+          <div class="mono text-xs text-purple-300">${(t.token || t.id || '').slice(0,20)}…</div>
+          <div class="muted text-xs mt-0.5">${t.client_id ? t.client_id.slice(0,16)+'…' : ''} · ${relTime(t.created_at)}</div>
+        </div>
+        ${t.id ? `<button class="btn-danger" style="padding:4px 8px;font-size:11px" onclick="revokeToken('${t.id}')">Revoke</button>` : ''}
+      </div>
+    `).join('') + (tokens.length > 8 ? `<div class="muted text-xs mt-2">+${tokens.length-8} more</div>` : '');
+  } catch(e) {
+    document.getElementById('tokens-wrap').innerHTML = `<div class="muted text-sm">${e.message}</div>`;
+  }
+}
+
+// ── Revoke client ─────────────────────────────────────────────────────────────
+async function revokeClient(clientId) {
+  if (!confirm(`Revoke client ${clientId}? All tokens issued to this client will be invalidated.`)) return;
+  try {
+    await exec('MCP.CLIENT.REVOKE', { client_id: clientId });
+    document.getElementById('clients-alert').innerHTML = `<div class="alert alert-ok">Client revoked.</div>`;
+    await loadClients();
+    setTimeout(() => document.getElementById('clients-alert').innerHTML = '', 4000);
+  } catch(e) {
+    document.getElementById('clients-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+
+// ── Revoke token ──────────────────────────────────────────────────────────────
+async function revokeToken(tokenId) {
+  try {
+    await exec('MCP.TOKEN.REVOKE', { token_id: tokenId });
+    await loadTokens();
+  } catch(e) {
+    alert(e.message);
+  }
+}
+
+// ── Issue token ───────────────────────────────────────────────────────────────
+function openIssue(id, clientId, name) {
+  issuingClientId = clientId;
+  document.getElementById('issue-client-name').textContent = name;
+  document.getElementById('issue-scopes').value = '';
+  document.getElementById('issue-alert').innerHTML = '';
+  document.getElementById('issued-token-wrap').classList.add('hide');
+  document.getElementById('modal-issue').classList.add('open');
+}
+
+document.getElementById('btn-do-issue').addEventListener('click', async () => {
+  const scopeStr = document.getElementById('issue-scopes').value.trim();
+  const params = { client_id: issuingClientId };
+  if (scopeStr) params.scopes = scopeStr.split(/\s+/);
+  const btn = document.getElementById('btn-do-issue');
+  btn.disabled = true; btn.textContent = 'Issuing…';
+  document.getElementById('issue-alert').innerHTML = '';
+  try {
+    const d = await exec('MCP.TOKEN.ISSUE', params);
+    const tok = d.token || d.access_token || JSON.stringify(d);
+    document.getElementById('issued-token-val').textContent = tok;
+    document.getElementById('issued-token-wrap').classList.remove('hide');
+    await loadTokens();
+  } catch(e) {
+    document.getElementById('issue-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Issue Token';
+  }
+});
+
+document.getElementById('btn-copy-issued').addEventListener('click', () => {
+  const val = document.getElementById('issued-token-val').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('btn-copy-issued').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('btn-copy-issued').textContent = 'Copy Token', 2000);
+  });
+});
+
+// ── Verify token ──────────────────────────────────────────────────────────────
+document.getElementById('btn-verify').addEventListener('click', async () => {
+  const tok = document.getElementById('verify-input').value.trim();
+  if (!tok) return;
+  const btn = document.getElementById('btn-verify');
+  btn.textContent = 'Verifying…'; btn.disabled = true;
+  document.getElementById('verify-result').innerHTML = '';
+  try {
+    const d = await exec('MCP.TOKEN.VERIFY', { token: tok });
+    const valid = d.valid !== false;
+    document.getElementById('verify-result').innerHTML = valid
+      ? `<div class="alert alert-ok">
+          <div class="font-semibold mb-1">✓ Valid token</div>
+          ${d.client_id ? `<div class="text-xs mono">${d.client_id}</div>` : ''}
+          ${d.scopes ? `<div class="text-xs mt-1">${(d.scopes||[]).join(', ')}</div>` : ''}
+          ${d.expires_at ? `<div class="text-xs mt-1 opacity-70">Expires: ${new Date(d.expires_at).toLocaleString()}</div>` : ''}
+        </div>`
+      : `<div class="alert alert-err">✗ Invalid or expired token</div>`;
+  } catch(e) {
+    document.getElementById('verify-result').innerHTML = `<div class="alert alert-err">✗ ${e.message}</div>`;
+  } finally {
+    btn.textContent = 'Verify'; btn.disabled = false;
+  }
+});
+
+// ── Register client ───────────────────────────────────────────────────────────
+document.getElementById('btn-register').addEventListener('click', () => {
+  document.getElementById('reg-name').value = '';
+  document.getElementById('reg-desc').value = '';
+  document.getElementById('reg-alert').innerHTML = '';
+  document.getElementById('cap-rows').innerHTML = '';
+  document.querySelectorAll('.scope-chip').forEach(c => c.classList.remove('on'));
+  // Default: tool.call selected
+  document.querySelector('[data-scope="tool.call"]')?.classList.add('on');
+  document.getElementById('modal-register').classList.add('open');
+});
+
+document.querySelectorAll('.scope-chip').forEach(chip => {
+  chip.addEventListener('click', () => chip.classList.toggle('on'));
+});
+
+function addCapRow(key='', val='') {
+  const div = document.createElement('div');
+  div.className = 'cap-row';
+  div.innerHTML = `
+    <input type="text" placeholder="capability key (e.g. tools)" value="${key}" style="flex:1;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
+    <input type="text" placeholder="values (comma-separated)" value="${val}" style="flex:2;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
+    <button onclick="this.parentElement.remove()">Remove</button>
+  `;
+  document.getElementById('cap-rows').appendChild(div);
+}
+
+document.getElementById('btn-add-cap').addEventListener('click', () => addCapRow());
+
+document.getElementById('btn-do-register').addEventListener('click', async () => {
+  const name = document.getElementById('reg-name').value.trim();
+  if (!name) {
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">Name is required.</div>`;
+    return;
+  }
+  const scopes = [...document.querySelectorAll('.scope-chip.on')].map(c => c.dataset.scope);
+  const caps = {};
+  document.querySelectorAll('#cap-rows .cap-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const k = inputs[0].value.trim();
+    const v = inputs[1].value.trim();
+    if (k) caps[k] = v ? v.split(',').map(x=>x.trim()).filter(Boolean) : [];
+  });
+  const params = { name, description: document.getElementById('reg-desc').value.trim() };
+  if (scopes.length) params.scopes = scopes;
+  if (Object.keys(caps).length) params.capabilities = caps;
+
+  const btn = document.getElementById('btn-do-register');
+  btn.disabled = true; btn.textContent = 'Registering…';
+  document.getElementById('reg-alert').innerHTML = '';
+  try {
+    const d = await exec('MCP.CLIENT.REGISTER', params);
+    document.getElementById('modal-register').classList.remove('open');
+    // Show secret modal
+    document.getElementById('secret-client-id').textContent = d.client_id;
+    document.getElementById('secret-val').textContent = d.client_secret;
+    document.getElementById('modal-secret').classList.add('open');
+    await loadClients();
+  } catch(e) {
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Register Client';
+  }
+});
+
+document.getElementById('btn-copy-secret').addEventListener('click', () => {
+  const val = document.getElementById('secret-val').textContent;
+  navigator.clipboard.writeText(val).then(() => {
+    document.getElementById('btn-copy-secret').textContent = 'Copied!';
+    setTimeout(() => document.getElementById('btn-copy-secret').textContent = 'Copy Secret', 2000);
+  });
+});
+
+// ── Modal close handlers ──────────────────────────────────────────────────────
+document.querySelectorAll('[data-close-modal]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.dataset.closeModal)?.classList.remove('open');
+  });
+});
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+});
+
+document.getElementById('btn-refresh-tokens').addEventListener('click', loadTokens);
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+loadClients();
+loadTokens();
+</script>
+
+<script src="/static/nav.js"></script>
+</body>
+</html>

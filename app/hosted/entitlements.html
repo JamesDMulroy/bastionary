@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Entitlements — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(0.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%,black,transparent); }
+  .glass { background:rgba(20,20,30,0.55); backdrop-filter:blur(24px) saturate(160%);
+    border:1px solid rgba(255,255,255,0.08); box-shadow:0 1px 0 rgba(255,255,255,0.06) inset,0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background:linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .btn-primary { padding:10px 18px; border-radius:10px; font-weight:600; font-size:14px;
+    background:linear-gradient(135deg,#e8702a,#f4a56a); color:white; box-shadow:0 10px 30px -10px rgba(232,112,42,0.5);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; border:0; cursor:pointer; }
+  .btn-primary:hover { transform:translateY(-1px); }
+  .btn-primary:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+  .btn-ghost { padding:10px 16px; border-radius:10px; font-weight:500; font-size:14px;
+    background:rgba(255,255,255,0.04); color:#fafafa; border:1px solid rgba(255,255,255,0.08);
+    transition:all .2s; display:inline-flex; align-items:center; gap:8px; cursor:pointer; }
+  .btn-ghost:hover { background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); }
+  .btn-sm { padding:6px 12px; font-size:12px; border-radius:8px; }
+  .logo-mark { width:40px; height:40px; border-radius:11px; background:linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:800; color:white;
+    box-shadow:0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding:22px; border-radius:16px; }
+  .h-xl { font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.15; }
+  .h-lg { font-size:20px; font-weight:700; }
+  .h-md { font-size:14px; font-weight:600; }
+  .muted { color:rgba(255,255,255,0.55); }
+  .pill { display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px;
+    font-size:10px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; }
+  .pill-green  { background:rgba(34,197,94,0.12);  color:#86efac; border:1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background:rgba(239,68,68,0.12);  color:#fca5a5; border:1px solid rgba(239,68,68,0.3); }
+  .pill-gray   { background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.1); }
+  /* Feature matrix */
+  table.matrix { width:100%; border-collapse:collapse; font-size:13px; }
+  table.matrix th, table.matrix td { padding:10px 12px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:left; vertical-align:middle; }
+  table.matrix th { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:rgba(255,255,255,0.55); font-weight:700; }
+  table.matrix th.tier { text-align:center; min-width:100px; }
+  table.matrix td.tier-cell { text-align:center; }
+  .entitlement-cell { display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .cell-val { font-size:11px; font-family:'JetBrains Mono',monospace; color:#e9d5ff; }
+  .cell-edit { font-size:10px; color:rgba(232,112,42,0.7); cursor:pointer; }
+  .cell-edit:hover { color:#ddd6fe; }
+  .check { color:#86efac; font-size:16px; }
+  .cross { color:rgba(255,255,255,0.2); font-size:16px; }
+  .alert { padding:12px 16px; border-radius:10px; font-size:13px; margin-top:12px; }
+  .alert-ok   { background:rgba(34,197,94,0.10);  color:#bbf7d0; border:1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background:rgba(239,68,68,0.10);  color:#fecaca; border:1px solid rgba(239,68,68,0.25); }
+  .field label { display:block; font-size:11px; font-weight:600; color:rgba(255,255,255,0.6); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; }
+  .field input,.field select { width:100%; background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; padding:10px 14px; color:#fafafa; font-size:14px; outline:none; transition:border-color .15s; }
+  .field input:focus,.field select:focus { border-color:rgba(232,112,42,0.4); }
+  .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(8px);
+    z-index:50; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-bg.open { display:flex; }
+  .modal { max-width:480px; width:100%; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1400px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Entitlements</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-4 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/entitlements" class="text-white font-semibold">Entitlements</a>
+    <a href="/roles" class="hover:text-white">Roles</a>
+    <a href="/saml" class="hover:text-white">SAML</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1400px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">Entitlements</h1>
+  <p class="muted max-w-2xl">Define what features each product tier unlocks. Configure limits, per-user overrides, and check entitlements in real time.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Product selector + add feature row -->
+<div class="glass card mb-6">
+  <div class="grid md:grid-cols-3 gap-4 items-end">
+    <div class="field" style="margin:0">
+      <label>Product</label>
+      <select id="product-select"><option value="">Loading products…</option></select>
+    </div>
+    <div class="field" style="margin:0">
+      <label>Tier filter</label>
+      <select id="tier-filter">
+        <option value="">All tiers</option>
+        <option>free</option><option>starter</option><option>pro</option><option>enterprise</option>
+      </select>
+    </div>
+    <button class="btn-primary" id="btn-add-feature">+ Add feature</button>
+  </div>
+  <div id="no-product" class="alert alert-info mt-4 hide">
+    No products found. <a href="/products" class="underline">Create one in Products</a> first.
+  </div>
+</div>
+
+<!-- Feature matrix -->
+<div class="glass card mb-6">
+  <div class="h-lg mb-4">Feature matrix</div>
+  <div id="matrix-empty" class="hide muted text-sm text-center py-8">
+    <div class="text-4xl mb-2">📊</div>
+    <div class="text-white font-semibold mb-1">No entitlements yet</div>
+    Select a product and click "Add feature" to define your product tiers.
+  </div>
+  <div id="matrix-wrap" class="hide overflow-x-auto">
+    <table class="matrix" id="matrix-table">
+      <thead><tr id="matrix-header"></tr></thead>
+      <tbody id="matrix-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Per-user override + check -->
+<div class="grid md:grid-cols-2 gap-6">
+  <div class="glass card">
+    <div class="h-md mb-3">Per-user override</div>
+    <div class="field mb-3">
+      <label>User ID</label>
+      <input id="ov-uid" placeholder="user UUID" class="mono" />
+    </div>
+    <div class="field mb-3">
+      <label>Feature key</label>
+      <input id="ov-feat" placeholder="e.g. api_calls" class="mono" />
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="field">
+        <label>Value</label>
+        <select id="ov-enabled">
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Limit (optional)</label>
+        <input id="ov-limit" placeholder="e.g. 1000" type="number" />
+      </div>
+    </div>
+    <button class="btn-primary w-full" id="btn-override">Set override</button>
+    <div id="ov-alert"></div>
+  </div>
+
+  <div class="glass card">
+    <div class="h-md mb-3">Check entitlement</div>
+    <div class="field mb-3">
+      <label>User ID (optional)</label>
+      <input id="chk-uid" placeholder="user UUID" class="mono" />
+    </div>
+    <div class="field mb-4">
+      <label>Feature key</label>
+      <input id="chk-feat" placeholder="e.g. api_calls" class="mono" />
+    </div>
+    <button class="btn-ghost w-full" id="btn-check">Check</button>
+    <div id="chk-result" class="hide mt-3"></div>
+    <button class="btn-ghost w-full mt-2" id="btn-explain">Explain decision</button>
+    <div id="expl-result" class="hide mt-3"></div>
+  </div>
+</div>
+
+</div>
+
+<!-- Add/edit entitlement modal -->
+<div class="modal-bg" id="m-feat" data-close-modal>
+  <div class="modal glass card" onclick="event.stopPropagation()">
+    <div class="h-lg mb-1">Set entitlement</div>
+    <div class="muted text-sm mb-4">Define what a feature is worth at a given tier.</div>
+    <div class="field mb-3">
+      <label>Feature key</label>
+      <input id="f-fkey" placeholder="e.g. api_calls, storage_gb" class="mono" />
+    </div>
+    <div class="field mb-3">
+      <label>Description</label>
+      <input id="f-fdesc" placeholder="API calls per month" />
+    </div>
+    <div class="field mb-3">
+      <label>Tier</label>
+      <select id="f-ftier">
+        <option value="free">free</option>
+        <option value="starter">starter</option>
+        <option value="pro" selected>pro</option>
+        <option value="enterprise">enterprise</option>
+      </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="field">
+        <label>Enabled</label>
+        <select id="f-fenabled">
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Limit (optional)</label>
+        <input id="f-flimit" type="number" placeholder="leave blank = unlimited" />
+      </div>
+    </div>
+    <div id="feat-err"></div>
+    <div class="flex gap-3 justify-end mt-4">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button class="btn-primary" id="btn-save-feat">Save entitlement</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TIERS = ['free','starter','pro','enterprise'];
+const STATE = { products: [], entitlements: [], selectedProduct: null, tierFilter: '' };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
+}
+
+async function loadProducts() {
+  try {
+    const d = await exec('PRODUCT.LIST', {});
+    STATE.products = d.items || [];
+    const sel = $('product-select');
+    if (STATE.products.length === 0) {
+      sel.innerHTML = '<option value="">No products found</option>';
+      $('no-product').classList.remove('hide');
+    } else {
+      $('no-product').classList.add('hide');
+      sel.innerHTML = '<option value="">Select a product…</option>' +
+        STATE.products.map(p => `<option value="${esc(p.id)}">${esc(p.name || p.slug)}</option>`).join('');
+    }
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+async function loadEntitlements() {
+  if (!STATE.selectedProduct) {
+    $('matrix-empty').classList.remove('hide');
+    $('matrix-wrap').classList.add('hide');
+    return;
+  }
+  const params = { product_id: STATE.selectedProduct };
+  if (STATE.tierFilter) params.tier = STATE.tierFilter;
+  try {
+    const d = await exec('ENTITLEMENT.LIST', params);
+    STATE.entitlements = d.entitlements || d.items || [];
+    renderMatrix();
+  } catch (e) {
+    STATE.entitlements = [];
+    renderMatrix();
+  }
+}
+
+function renderMatrix() {
+  const items = STATE.entitlements;
+  // Group by feature_key
+  const byKey = {};
+  items.forEach(e => {
+    if (!byKey[e.feature_key]) byKey[e.feature_key] = {};
+    byKey[e.feature_key][e.tier] = e;
+  });
+  const keys = Object.keys(byKey);
+  const tiers = STATE.tierFilter ? [STATE.tierFilter] : TIERS;
+
+  if (keys.length === 0) {
+    $('matrix-empty').classList.remove('hide');
+    $('matrix-wrap').classList.add('hide');
+    return;
+  }
+  $('matrix-empty').classList.add('hide');
+  $('matrix-wrap').classList.remove('hide');
+
+  // Header
+  $('matrix-header').innerHTML = '<th>Feature</th>' + tiers.map(t => `<th class="tier">${esc(t)}</th>`).join('');
+
+  // Rows
+  $('matrix-body').innerHTML = keys.map(key => {
+    const cells = tiers.map(tier => {
+      const e = byKey[key][tier];
+      if (!e) {
+        return `<td class="tier-cell">
+          <div class="entitlement-cell">
+            <span class="cross">—</span>
+            <span class="cell-edit" data-set="${esc(key)}" data-tier="${esc(tier)}">Set</span>
+          </div>
+        </td>`;
+      }
+      const val = e.limit_value ? `<span class="cell-val">${esc(e.limit_value)}</span>` : '';
+      return `<td class="tier-cell">
+        <div class="entitlement-cell">
+          ${e.enabled ? '<span class="check">✓</span>' : '<span class="cross">✗</span>'}
+          ${val}
+          <span class="cell-edit" data-set="${esc(key)}" data-tier="${esc(tier)}" data-enabled="${esc(String(e.enabled))}" data-limit="${esc(e.limit_value||'')}" data-desc="${esc(e.description||'')}">Edit</span>
+        </div>
+      </td>`;
+    }).join('');
+    return `<tr><td class="mono text-xs font-semibold" style="color:#ddd6fe">${esc(key)}<div class="muted text-xs font-normal">${esc(byKey[key][Object.keys(byKey[key])[0]]?.description || '')}</div></td>${cells}</tr>`;
+  }).join('');
+
+  document.querySelectorAll('[data-set]').forEach(el => {
+    el.onclick = () => openSetModal(el.dataset.set, el.dataset.tier, el.dataset.enabled, el.dataset.limit, el.dataset.desc);
+  });
+}
+
+function openSetModal(key, tier, enabled, limit, desc) {
+  $('f-fkey').value = key || '';
+  $('f-fdesc').value = desc || '';
+  $('f-ftier').value = tier || 'pro';
+  $('f-fenabled').value = enabled === 'false' ? 'false' : 'true';
+  $('f-flimit').value = limit || '';
+  $('feat-err').innerHTML = '';
+  $('m-feat').classList.add('open');
+}
+
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+
+$('product-select').addEventListener('change', () => {
+  STATE.selectedProduct = $('product-select').value || null;
+  loadEntitlements();
+});
+$('tier-filter').addEventListener('change', () => {
+  STATE.tierFilter = $('tier-filter').value;
+  loadEntitlements();
+});
+$('btn-add-feature').onclick = () => openSetModal('', '', 'true', '', '');
+
+$('btn-save-feat').onclick = async () => {
+  const key = $('f-fkey').value.trim();
+  const tier = $('f-ftier').value;
+  if (!STATE.selectedProduct) { $('feat-err').innerHTML = '<div class="alert alert-err">Select a product first</div>'; return; }
+  if (!key) { $('feat-err').innerHTML = '<div class="alert alert-err">Feature key required</div>'; return; }
+  const params = {
+    product_id: STATE.selectedProduct,
+    feature_key: key,
+    tier,
+    enabled: $('f-fenabled').value === 'true',
+    description: $('f-fdesc').value.trim(),
+  };
+  const lim = $('f-flimit').value.trim();
+  if (lim) params.limit_value = parseInt(lim, 10);
+  $('btn-save-feat').disabled = true;
+  try {
+    await exec('ENTITLEMENT.SET', params);
+    closeModals();
+    await loadEntitlements();
+  } catch (e) {
+    $('feat-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  } finally { $('btn-save-feat').disabled = false; }
+};
+
+$('btn-override').onclick = async () => {
+  const uid = $('ov-uid').value.trim();
+  const feat = $('ov-feat').value.trim();
+  if (!uid || !feat) { showAlert('ov-alert','err','User ID and feature key required'); return; }
+  const params = { user_id: uid, feature_key: feat, enabled: $('ov-enabled').value === 'true' };
+  const lim = $('ov-limit').value.trim();
+  if (lim) params.limit_value = parseInt(lim, 10);
+  try {
+    await exec('ENTITLEMENT.OVERRIDE', params);
+    showAlert('ov-alert','ok','Override saved.');
+  } catch (e) { showAlert('ov-alert','err',e.message); }
+};
+
+$('btn-check').onclick = async () => {
+  const feat = $('chk-feat').value.trim();
+  if (!STATE.selectedProduct || !feat) { alert('Select a product and enter a feature key'); return; }
+  const params = { product_id: STATE.selectedProduct, feature_key: feat };
+  const uid = $('chk-uid').value.trim();
+  if (uid) params.user_id = uid;
+  try {
+    const d = await exec('ENTITLEMENT.CHECK', params);
+    const box = $('chk-result');
+    box.classList.remove('hide');
+    const lim = d.limit_value ? ` (limit: ${d.limit_value})` : '';
+    box.innerHTML = d.enabled
+      ? `<div class="alert alert-ok">✓ Entitled to <strong>${esc(feat)}</strong>${esc(lim)}</div>`
+      : `<div class="alert alert-err">✗ Not entitled to <strong>${esc(feat)}</strong></div>`;
+  } catch (e) {
+    $('chk-result').classList.remove('hide');
+    $('chk-result').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+};
+
+document.querySelectorAll('[data-close-modal]').forEach(el => {
+  el.onclick = ev => { if (ev.target === el) closeModals(); };
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to manage entitlements.</div>`;
+    return;
+  }
+  await loadProducts();
+}
+$("btn-explain").onclick = async () => {
+  const feat = $("chk-feat").value.trim();
+  if (!STATE.selectedProduct || !feat) { alert("Select a product and enter a feature key"); return; }
+  const params = { product_id: STATE.selectedProduct, feature_key: feat };
+  const uid = $("chk-uid").value.trim();
+  if (uid) params.user_id = uid;
+  try {
+    const d = await exec("ENTITLEMENT.EXPLAIN", params);
+    $("expl-result").classList.remove("hide");
+    const head = `<div class="alert ${d.entitled ? "alert-ok" : "alert-err"}">${esc(d.reason)} - source: ${esc(d.source)}, tier: ${esc(d.tier || "-")}</div>`;
+    const steps = (d.steps || []).map(s => `<div class="text-xs muted">${esc(s.step)} -&gt; ${esc(s.result)}</div>`).join("");
+    $("expl-result").innerHTML = head + steps;
+  } catch (e) {
+    $("expl-result").classList.remove("hide");
+    $("expl-result").innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+};
+
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

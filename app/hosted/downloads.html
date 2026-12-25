@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Downloads — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-os { background: rgba(56,189,248,0.15); color: #7dd3fc; }
+  .pill-type { background: rgba(232,112,42,0.10); color: #f4a56a; }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; }
+  .dl-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px; padding: 16px; transition: all .15s; }
+  .dl-card:hover { background: rgba(255,255,255,0.05); border-color: rgba(232,112,42,0.25); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-10">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-bold mb-1">Downloads</h1>
+      <p class="text-white/50 text-sm">Browse and deliver licensed software artifacts.</p>
+    </div>
+    <button onclick="loadDownloads()" class="btn btn-ghost text-sm">Refresh</button>
+  </div>
+
+  <!-- Filters -->
+  <div class="glass rounded-2xl p-6 mb-6">
+    <div class="grid md:grid-cols-4 gap-4">
+      <div>
+        <label class="block text-xs text-white/60 mb-2">App slug</label>
+        <input id="dl-app" class="input" placeholder="my-app" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Version</label>
+        <input id="dl-version" class="input" placeholder="1.0.0" />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Platform</label>
+        <select id="dl-platform" class="input">
+          <option value="">All platforms</option>
+          <option value="windows">Windows</option>
+          <option value="macos">macOS</option>
+          <option value="linux">Linux</option>
+          <option value="android">Android</option>
+          <option value="ios">iOS</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button onclick="loadDownloads()" class="btn btn-primary text-sm w-full">Search</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download list -->
+  <div id="dl-list" class="grid md:grid-cols-2 gap-4">
+    <div class="text-white/40 text-sm">Click Search to load downloads.</div>
+  </div>
+
+  <!-- Get specific download -->
+  <div class="glass rounded-2xl p-6 mt-6">
+    <h2 class="text-lg font-semibold mb-4">Get Download URL</h2>
+    <p class="text-white/50 text-sm mb-4">Generate a signed download URL for a specific artifact.</p>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div>
+        <label class="block text-xs text-white/60 mb-2">Download ID</label>
+        <input id="get-id" class="input" placeholder="dl_..." />
+      </div>
+      <div>
+        <label class="block text-xs text-white/60 mb-2">License key (optional)</label>
+        <input id="get-license" class="input" placeholder="LIC-..." />
+      </div>
+      <div class="flex items-end">
+        <button onclick="getDownload()" class="btn btn-ghost text-sm w-full">Get URL</button>
+      </div>
+    </div>
+    <div id="get-result" class="mt-4 hidden">
+      <pre id="get-out" class="result-box"></pre>
+      <button id="dl-btn" class="btn btn-primary mt-3 hidden">Download file</button>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '—';
+  if (bytes > 1e9) return (bytes / 1e9).toFixed(1) + ' GB';
+  if (bytes > 1e6) return (bytes / 1e6).toFixed(1) + ' MB';
+  return (bytes / 1e3).toFixed(0) + ' KB';
+}
+
+function platformIcon(p) {
+  const icons = { windows: '🪟', macos: '🍎', linux: '🐧', android: '🤖', ios: '📱' };
+  return icons[p?.toLowerCase()] || '📦';
+}
+
+async function loadDownloads() {
+  const params = {};
+  const app = document.getElementById('dl-app').value.trim();
+  const version = document.getElementById('dl-version').value.trim();
+  const platform = document.getElementById('dl-platform').value;
+  if (app) params.app_slug = app;
+  if (version) params.version = version;
+  if (platform) params.platform = platform;
+
+  const list = document.getElementById('dl-list');
+  list.innerHTML = '<div class="text-white/40 text-sm col-span-2">Loading…</div>';
+  try {
+    const data = await cmd('DOWNLOAD.LIST', params);
+    const items = data.downloads || data.items || (Array.isArray(data) ? data : []);
+    if (!items.length) {
+      list.innerHTML = '<div class="text-white/40 text-sm col-span-2">No downloads found.</div>';
+      return;
+    }
+    list.innerHTML = items.map(d => `
+      <div class="dl-card">
+        <div class="flex items-start justify-between mb-2">
+          <div>
+            <div class="font-semibold">${platformIcon(d.platform)} ${d.name || d.filename || d.id}</div>
+            <div class="text-xs text-white/50 mt-0.5">${d.app_slug || ''} · v${d.version || '?'}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            ${d.platform ? `<span class="pill pill-os">${d.platform}</span>` : ''}
+            ${d.file_type ? `<span class="pill pill-type">${d.file_type}</span>` : ''}
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3">
+          <span class="text-xs text-white/40 mono">${fmtSize(d.size_bytes)} · ${d.downloads_count ?? 0} downloads</span>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="document.getElementById('get-id').value='${d.id}'; getDownload()">Get URL</button>
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-red-300 text-sm col-span-2">${e.message}</div>`;
+  }
+}
+
+async function getDownload() {
+  const id = document.getElementById('get-id').value.trim();
+  const license = document.getElementById('get-license').value.trim();
+  const result = document.getElementById('get-result');
+  const out = document.getElementById('get-out');
+  const dlBtn = document.getElementById('dl-btn');
+  if (!id) { alert('Download ID required'); return; }
+  result.classList.remove('hidden');
+  out.textContent = 'Getting URL…';
+  dlBtn.classList.add('hidden');
+  try {
+    const params = { download_id: id };
+    if (license) params.license_key = license;
+    const data = await cmd('DOWNLOAD.GET', params);
+    out.textContent = JSON.stringify(data, null, 2);
+    const url = data.url || data.download_url;
+    if (url) {
+      dlBtn.classList.remove('hidden');
+      dlBtn.onclick = () => window.open(url, '_blank');
+    }
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

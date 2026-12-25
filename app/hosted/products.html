@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Products — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(34,197,94,0.12), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px; background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px; background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); cursor: pointer; transition: all .2s; }
+  .btn-amber:hover { background: rgba(251,191,36,0.2); }
+  .btn-green { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px; background: rgba(34,197,94,0.10); color: #86efac; border: 1px solid rgba(34,197,94,0.3); cursor: pointer; transition: all .2s; }
+  .btn-green:hover { background: rgba(34,197,94,0.2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .notice { padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
+  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
+  .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .modal { max-width: 600px; width: 100%; border-radius: 20px; padding: 28px; max-height: 90vh; overflow-y: auto; }
+  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 280px; color: #f4a56a; }
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 28px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+  .prod-card { border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); transition: all .2s; }
+  .prod-card:hover { border-color: rgba(232,112,42,0.25); transform: translateY(-2px); }
+  .price-badge { display: inline-flex; align-items: baseline; gap: 3px; }
+  .price-badge .amount { font-size: 22px; font-weight: 800; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .price-badge .cur { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.5); text-transform: uppercase; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <div class="flex items-start justify-between flex-wrap gap-4">
+      <div>
+        <h1 class="h-xl gradient-text mb-2">Products</h1>
+        <p class="muted" style="font-size:15px">Manage your product catalog — versions, licences and downloads</p>
+      </div>
+      <button class="btn-primary" onclick="openModal('create-modal')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        New Product
+      </button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div id="stats-row" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" style="display:none!important"></div>
+
+  <!-- FILTER -->
+  <div class="glass card mb-6">
+    <div class="flex flex-wrap gap-4 items-end">
+      <div style="flex:1;min-width:160px">
+        <label class="fld">Type</label>
+        <select id="filter-type" class="inp" onchange="loadProducts()">
+          <option value="">All types</option>
+          <option value="one_time">One-time</option>
+          <option value="subscription">Subscription</option>
+          <option value="usage">Usage-based</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:160px">
+        <label class="fld">Status</label>
+        <select id="filter-status" class="inp" onchange="loadProducts()">
+          <option value="">All</option>
+          <option value="active">Active only</option>
+          <option value="inactive">Inactive only</option>
+        </select>
+      </div>
+      <button class="btn-ghost" onclick="loadProducts()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- PRODUCTS GRID -->
+  <div id="products-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="muted" style="font-size:13px">Loading…</div>
+  </div>
+
+</main>
+
+<!-- CREATE MODAL -->
+<div id="create-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">New Product</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('create-modal')">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="fld">App Slug *</label>
+        <input id="c-app" class="inp mono" placeholder="myapp" />
+      </div>
+      <div>
+        <label class="fld">Product Slug *</label>
+        <input id="c-slug" class="inp mono" placeholder="myapp-pro" />
+      </div>
+      <div class="col-span-2">
+        <label class="fld">Name *</label>
+        <input id="c-name" class="inp" placeholder="MyApp Pro" />
+      </div>
+      <div class="col-span-2">
+        <label class="fld">Tagline</label>
+        <input id="c-tagline" class="inp" placeholder="The best plan for power users" />
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="fld">Price (cents) *</label>
+        <input id="c-price" class="inp" type="number" min="0" placeholder="999 = $9.99" />
+      </div>
+      <div>
+        <label class="fld">Currency</label>
+        <select id="c-currency" class="inp">
+          <option value="usd">USD</option>
+          <option value="eur">EUR</option>
+          <option value="gbp">GBP</option>
+          <option value="cad">CAD</option>
+          <option value="aud">AUD</option>
+        </select>
+      </div>
+      <div>
+        <label class="fld">Purchase Type</label>
+        <select id="c-type" class="inp">
+          <option value="one_time">One-time</option>
+          <option value="subscription">Subscription</option>
+          <option value="usage">Usage-based</option>
+        </select>
+      </div>
+      <div>
+        <label class="fld">Version</label>
+        <input id="c-version" class="inp" value="1.0.0" />
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="fld">Description</label>
+      <textarea id="c-desc" class="inp" rows="3" style="resize:vertical" placeholder="Full feature description…"></textarea>
+    </div>
+    <div class="flex justify-end gap-3">
+      <button class="btn-ghost" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn-primary" onclick="createProduct()">Create Product</button>
+    </div>
+    <div id="create-result" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="edit-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Edit Product</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('edit-modal')">✕</button>
+    </div>
+    <input type="hidden" id="edit-id" />
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div class="col-span-2">
+        <label class="fld">Name</label>
+        <input id="edit-name" class="inp" />
+      </div>
+      <div class="col-span-2">
+        <label class="fld">Tagline</label>
+        <input id="edit-tagline" class="inp" />
+      </div>
+      <div>
+        <label class="fld">Price (cents)</label>
+        <input id="edit-price" class="inp" type="number" min="0" />
+      </div>
+      <div>
+        <label class="fld">Version</label>
+        <input id="edit-version" class="inp" />
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="fld">Description</label>
+      <textarea id="edit-desc" class="inp" rows="3" style="resize:vertical"></textarea>
+    </div>
+    <div class="flex justify-end gap-3">
+      <button class="btn-ghost" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn-primary" onclick="saveEdit()">Save</button>
+    </div>
+    <div id="edit-result" class="mt-4"></div>
+  </div>
+</div>
+
+<!-- STATS MODAL -->
+<div id="stats-modal" class="modal-bg" style="display:none">
+  <div class="glass modal">
+    <div class="flex items-center justify-between mb-6">
+      <span class="h-lg">Product Stats</span>
+      <button class="btn-ghost btn-sm" onclick="closeModal('stats-modal')">✕</button>
+    </div>
+    <div id="stats-content"></div>
+  </div>
+</div>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function fmtPrice(cents, currency) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'usd', minimumFractionDigits: 0 }).format(cents / 100);
+}
+
+const TYPE_COLORS = { one_time: 'blue', subscription: 'purple', usage: 'amber' };
+const TYPE_LABELS = { one_time: 'One-time', subscription: 'Subscription', usage: 'Usage' };
+
+async function loadProducts() {
+  const filterType = document.getElementById('filter-type').value;
+  const filterStatus = document.getElementById('filter-status').value;
+  const params = {};
+  if (filterType) params.purchase_type = filterType;
+  if (filterStatus === 'active') params.is_active = true;
+  if (filterStatus === 'inactive') params.is_active = false;
+
+  const r = await cmd('PRODUCT.LIST', params);
+  const items = r.data?.products || r.data || [];
+
+  if (!items.length) {
+    document.getElementById('products-grid').innerHTML = `
+      <div class="glass card" style="grid-column:1/-1;text-align:center;padding:40px">
+        <div class="muted mb-3" style="font-size:14px">No products yet</div>
+        <button class="btn-primary" onclick="openModal('create-modal')">Create Your First Product</button>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('products-grid').innerHTML = items.map(p => {
+    const id = p.product_id || p.id;
+    const color = TYPE_COLORS[p.purchase_type] || 'blue';
+    const typeLabel = TYPE_LABELS[p.purchase_type] || p.purchase_type;
+    return `
+      <div class="prod-card">
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <div style="font-size:15px;font-weight:700">${p.name}</div>
+            <code style="font-size:11px;color:#e8702a">${p.slug}</code>
+          </div>
+          <span class="pill pill-${p.is_active !== false ? 'green' : 'red'}">${p.is_active !== false ? 'Live' : 'Draft'}</span>
+        </div>
+        ${p.tagline ? `<p class="muted mb-3" style="font-size:12px">${p.tagline}</p>` : ''}
+        <div class="flex items-center justify-between mb-4">
+          <div class="price-badge">
+            <span class="cur">${p.currency || 'USD'}</span>
+            <span class="amount">${fmtPrice(p.price_cents, p.currency)}</span>
+          </div>
+          <span class="pill pill-${color}">${typeLabel}</span>
+        </div>
+        <div class="flex items-center justify-between" style="font-size:12px;color:rgba(255,255,255,0.4)">
+          <span>v${p.version || '1.0.0'}</span>
+          <span>${p.app_slug || ''}</span>
+        </div>
+        <div class="flex gap-2 mt-3 pt-3" style="border-top:1px solid rgba(255,255,255,0.06)">
+          <button class="btn-green btn-sm" onclick="viewStats('${p.slug}')">Stats</button>
+          <button class="btn-amber btn-sm" onclick="editProduct(${JSON.stringify(p).replace(/"/g,'&quot;')})">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteProduct('${id}', '${p.name}')">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function createProduct() {
+  const app_slug = document.getElementById('c-app').value.trim();
+  const slug = document.getElementById('c-slug').value.trim();
+  const name = document.getElementById('c-name').value.trim();
+  const price_cents = parseInt(document.getElementById('c-price').value);
+  if (!app_slug || !slug || !name || isNaN(price_cents)) {
+    alert('App slug, product slug, name, and price are required.'); return;
+  }
+  const params = {
+    app_slug, slug, name, price_cents,
+    currency: document.getElementById('c-currency').value,
+    purchase_type: document.getElementById('c-type').value,
+    version: document.getElementById('c-version').value || '1.0.0',
+  };
+  const tagline = document.getElementById('c-tagline').value.trim();
+  const desc = document.getElementById('c-desc').value.trim();
+  if (tagline) params.tagline = tagline;
+  if (desc) params.description = desc;
+
+  const r = await cmd('PRODUCT.CREATE', params);
+  const el = document.getElementById('create-result');
+  if (r.ok) {
+    el.innerHTML = '<div class="notice notice-green">Product created.</div>';
+    loadProducts();
+    setTimeout(() => closeModal('create-modal'), 1200);
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+function editProduct(p) {
+  document.getElementById('edit-id').value = p.product_id || p.id || p.slug;
+  document.getElementById('edit-name').value = p.name;
+  document.getElementById('edit-tagline').value = p.tagline || '';
+  document.getElementById('edit-price').value = p.price_cents;
+  document.getElementById('edit-version').value = p.version || '';
+  document.getElementById('edit-desc').value = p.description || '';
+  document.getElementById('edit-result').innerHTML = '';
+  openModal('edit-modal');
+}
+
+async function saveEdit() {
+  const id = document.getElementById('edit-id').value;
+  const params = { product_id: id };
+  const name = document.getElementById('edit-name').value.trim();
+  const price = parseInt(document.getElementById('edit-price').value);
+  if (name) params.name = name;
+  if (!isNaN(price)) params.price_cents = price;
+  const tagline = document.getElementById('edit-tagline').value.trim();
+  const ver = document.getElementById('edit-version').value.trim();
+  const desc = document.getElementById('edit-desc').value.trim();
+  if (tagline) params.tagline = tagline;
+  if (ver) params.version = ver;
+  if (desc) params.description = desc;
+  const r = await cmd('PRODUCT.UPDATE', params);
+  const el = document.getElementById('edit-result');
+  if (r.ok) {
+    el.innerHTML = '<div class="notice notice-green">Updated.</div>';
+    loadProducts(); setTimeout(() => closeModal('edit-modal'), 1200);
+  } else {
+    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+  }
+}
+
+async function viewStats(slug) {
+  const r = await cmd('PRODUCT.STATS', { product_slug: slug });
+  const d = r.data || {};
+  document.getElementById('stats-content').innerHTML = `
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      ${Object.entries(d).map(([k, v]) => `
+        <div class="stat"><div class="v">${typeof v === 'number' ? v.toLocaleString() : v}</div><div class="l">${k.replace(/_/g,' ')}</div></div>`).join('')}
+    </div>`;
+  openModal('stats-modal');
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`Delete product "${name}"? This cannot be undone.`)) return;
+  const r = await cmd('PRODUCT.DELETE', { product_id: id });
+  if (r.ok) loadProducts();
+  else alert(r.error || 'Failed');
+}
+
+loadProducts();
+</script>
+</body>
+</html>

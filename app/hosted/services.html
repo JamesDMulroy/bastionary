@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Services — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+  .btn-danger:hover { background: rgba(239,68,68,0.22); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill-running { background: rgba(34,197,94,0.15); color: #86efac; }
+  .pill-stopped { background: rgba(239,68,68,0.15); color: #fca5a5; }
+  .pill-degraded { background: rgba(251,191,36,0.15); color: #fde68a; }
+  .pill-unknown { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.5); }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .tab-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all .15s; background: none; border: none; color: rgba(255,255,255,0.5); }
+  .tab-btn.active { background: rgba(232,112,42,0.15); color: #f4a56a; font-weight: 600; }
+  .tab-btn:hover:not(.active) { color: rgba(255,255,255,0.8); }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; overflow-x: auto; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .pulse-green { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); animation: pulse 2s infinite; }
+  .pulse-red { background: #ef4444; }
+  .pulse-yellow { background: #eab308; box-shadow: 0 0 0 3px rgba(234,179,8,0.2); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.5} }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="hidden md:flex items-center gap-5"></div>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-10">
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-bold mb-1">Services</h1>
+      <p class="text-white/50 text-sm">Service registry, stacks, config, and service mesh management.</p>
+    </div>
+    <div class="flex gap-3">
+      <button onclick="checkAllHealth()" class="btn btn-ghost text-sm">Health check all</button>
+      <button onclick="loadServices()" class="btn btn-ghost text-sm">Refresh</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+    <button class="tab-btn active" onclick="switchTab('registry', this)">Registry</button>
+    <button class="tab-btn" onclick="switchTab('stacks', this)">Stacks</button>
+    <button class="tab-btn" onclick="switchTab('config', this)">Config</button>
+    <button class="tab-btn" onclick="switchTab('mesh', this)">Service Mesh</button>
+    <button class="tab-btn" onclick="switchTab('logs', this)">Logs</button>
+  </div>
+
+  <!-- Registry Tab -->
+  <div id="tab-registry">
+    <div class="glass rounded-2xl p-6">
+      <div id="svc-list" class="space-y-3">
+        <div class="text-white/40 text-sm">Loading services…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stacks Tab -->
+  <div id="tab-stacks" class="hidden">
+    <div class="glass rounded-2xl p-6 mb-5">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-semibold">Service Stacks</h2>
+        <button onclick="loadStacks()" class="btn btn-ghost text-sm">Refresh</button>
+      </div>
+      <div id="stack-list" class="space-y-3">
+        <div class="text-white/40 text-sm">Loading stacks…</div>
+      </div>
+    </div>
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Define Stack</h2>
+      <div class="grid md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Stack name</label>
+          <input id="stack-name" class="input" placeholder="auth-stack" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Services (comma-separated)</label>
+          <input id="stack-services" class="input" placeholder="auth, reports, notifications" />
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-xs text-white/60 mb-2">Stack definition (JSON)</label>
+          <textarea id="stack-def" class="input" rows="5" placeholder='{"services": [], "start_order": []}'></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 mt-4">
+        <button onclick="defineStack()" class="btn btn-primary text-sm">Define Stack</button>
+      </div>
+      <div id="stack-def-msg" class="mt-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Config Tab -->
+  <div id="tab-config" class="hidden">
+    <div class="grid md:grid-cols-2 gap-5">
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-5">Get Config</h2>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <input id="cfg-get-svc" class="input" placeholder="auth" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Key (leave blank for all)</label>
+            <input id="cfg-get-key" class="input" placeholder="max_sessions" />
+          </div>
+          <button onclick="getConfig()" class="btn btn-ghost text-sm w-full">Get</button>
+        </div>
+        <pre id="cfg-get-out" class="result-box mt-4 hidden"></pre>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-5">Set Config</h2>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <input id="cfg-set-svc" class="input" placeholder="auth" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Key</label>
+            <input id="cfg-set-key" class="input" placeholder="max_sessions" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Value (JSON)</label>
+            <input id="cfg-set-val" class="input" placeholder="100" />
+          </div>
+          <button onclick="setConfig()" class="btn btn-primary text-sm w-full">Set</button>
+        </div>
+        <div id="cfg-set-msg" class="mt-3 text-sm"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Service Mesh Tab -->
+  <div id="tab-mesh" class="hidden">
+    <div class="grid md:grid-cols-2 gap-5 mb-5">
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Mesh Control</h2>
+        <p class="text-white/50 text-sm mb-5">Enable or disable service mesh routing for a service. When enabled, all inter-service traffic routes through the mesh.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <input id="mesh-svc" class="input" placeholder="auth" />
+          </div>
+          <div class="flex gap-3">
+            <button onclick="meshEnable()" class="btn btn-primary text-sm flex-1">Enable Mesh</button>
+            <button onclick="meshDisable()" class="btn btn-danger text-sm flex-1">Disable Mesh</button>
+          </div>
+        </div>
+        <div id="mesh-msg" class="mt-3 text-sm"></div>
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-4">Load Balancer</h2>
+        <p class="text-white/50 text-sm mb-5">Set the load balancing strategy for a service.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <input id="lb-svc" class="input" placeholder="auth" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Strategy</label>
+            <select id="lb-strategy" class="input">
+              <option value="round_robin">Round Robin</option>
+              <option value="least_connections">Least Connections</option>
+              <option value="ip_hash">IP Hash</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+          <button onclick="setLB()" class="btn btn-ghost text-sm w-full">Apply</button>
+        </div>
+        <div id="lb-msg" class="mt-3 text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Canary -->
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-4">Canary Deployment</h2>
+      <div class="grid md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Service name</label>
+          <input id="canary-svc" class="input" placeholder="auth" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Canary version</label>
+          <input id="canary-version" class="input" placeholder="2.0.1" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Traffic % to canary</label>
+          <input id="canary-pct" class="input" type="number" min="1" max="100" placeholder="10" />
+        </div>
+      </div>
+      <div class="flex justify-end mt-4">
+        <button onclick="canaryDeploy()" class="btn btn-primary text-sm">Deploy Canary</button>
+      </div>
+      <div id="canary-msg" class="mt-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Logs Tab -->
+  <div id="tab-logs" class="hidden">
+    <div class="glass rounded-2xl p-6">
+      <h2 class="text-lg font-semibold mb-5">Service Logs</h2>
+      <div class="grid md:grid-cols-3 gap-4 mb-5">
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Service name</label>
+          <input id="log-svc" class="input" placeholder="auth" />
+        </div>
+        <div>
+          <label class="block text-xs text-white/60 mb-2">Lines</label>
+          <input id="log-lines" class="input" type="number" value="100" placeholder="100" />
+        </div>
+        <div class="flex items-end">
+          <button onclick="loadLogs()" class="btn btn-ghost text-sm w-full">Fetch Logs</button>
+        </div>
+      </div>
+      <pre id="log-out" class="result-box hidden" style="max-height:400px;overflow-y:auto"></pre>
+    </div>
+
+    <!-- Service Backup/Restore -->
+    <div class="grid md:grid-cols-2 gap-4 mt-4">
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-2">Backup Service</h2>
+        <p class="text-white/50 text-sm mb-4">Create a named snapshot of a service's state and configuration.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <input id="bk-svc" class="input" placeholder="auth" />
+          </div>
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Backup name</label>
+            <input id="bk-name-svc" class="input" placeholder="pre-upgrade-v2" />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="backupService()" class="btn btn-primary text-sm">Create Backup</button>
+          </div>
+          <div id="bk-svc-msg" class="text-sm"></div>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <h2 class="text-lg font-semibold mb-2">Restore Service</h2>
+        <p class="text-white/50 text-sm mb-4">Restore a service from a previous backup snapshot.</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-white/60 mb-2">Backup ID</label>
+            <input id="restore-id" class="input" placeholder="bkp_..." />
+          </div>
+          <div class="flex justify-end">
+            <button onclick="restoreService()" class="btn btn-danger text-sm">Restore</button>
+          </div>
+          <div id="restore-svc-msg" class="text-sm"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = window.location.origin;
+function token() {
+  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+}
+async function cmd(command, params = {}) {
+  const t = token();
+  if (!t) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const d = await r.json();
+  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
+  return d.data || d;
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  btn.classList.add('active');
+  if (name === 'stacks') loadStacks();
+}
+
+function statusDot(status) {
+  const cls = { running:'pulse-green', stopped:'pulse-red', degraded:'pulse-yellow' }[status] || '';
+  return `<span class="pulse ${cls}"></span>`;
+}
+
+function statusPill(status) {
+  const cls = { running:'pill-running', stopped:'pill-stopped', degraded:'pill-degraded' }[status] || 'pill-unknown';
+  return `<span class="pill ${cls}">${status || 'unknown'}</span>`;
+}
+
+async function loadServices() {
+  const list = document.getElementById('svc-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('SERVICE.LIST', {});
+    const svcs = data.services || data.items || (Array.isArray(data) ? data : []);
+    if (!svcs.length) { list.innerHTML = '<div class="text-white/40 text-sm">No services registered.</div>'; return; }
+    list.innerHTML = svcs.map(s => `
+      <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          ${statusDot(s.status)}
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold">${s.name || s.service_name || s.id}</span>
+              ${statusPill(s.status)}
+              ${s.version ? `<span class="text-xs text-white/40">v${s.version}</span>` : ''}
+            </div>
+            <div class="text-xs text-white/50 mt-0.5">${s.host || ''}${s.port ? ':'+s.port : ''} · ${s.description || ''}</div>
+          </div>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="btn btn-ghost text-xs py-1.5" onclick="svcHealth('${s.name || s.id}')">Health</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="svcRestart('${s.name || s.id}')">Restart</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick="svcStop('${s.name || s.id}')">Stop</button>
+        </div>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+async function svcHealth(name) {
+  try {
+    const data = await cmd('SERVICE.HEALTH', { service_name: name });
+    alert(JSON.stringify(data, null, 2));
+  } catch (e) { alert(e.message); }
+}
+
+async function checkAllHealth() {
+  try {
+    const data = await cmd('SERVICE.HEALTH_ALL', {});
+    alert(JSON.stringify(data, null, 2));
+  } catch (e) { alert(e.message); }
+}
+
+async function svcRestart(name) {
+  if (!confirm(`Restart service "${name}"?`)) return;
+  try { await cmd('SERVICE.RESTART', { service_name: name }); loadServices(); }
+  catch (e) { alert(e.message); }
+}
+
+async function svcStop(name) {
+  if (!confirm(`Stop service "${name}"?`)) return;
+  try { await cmd('SERVICE.STOP', { service_name: name }); loadServices(); }
+  catch (e) { alert(e.message); }
+}
+
+async function loadStacks() {
+  const list = document.getElementById('stack-list');
+  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  try {
+    const data = await cmd('SERVICE.STACK_LIST', {});
+    const stacks = data.stacks || data.items || (Array.isArray(data) ? data : []);
+    if (!stacks.length) { list.innerHTML = '<div class="text-white/40 text-sm">No stacks defined.</div>'; return; }
+    list.innerHTML = stacks.map(s => `
+      <div class="glass rounded-xl p-4 flex items-center justify-between">
+        <div>
+          <span class="font-semibold">${s.name}</span>
+          <span class="text-xs text-white/50 ml-2">${(s.services || []).length} services</span>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-ghost text-xs py-1.5" onclick="startStack('${s.name}')">▶ Start</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick="stopStack('${s.name}')">■ Stop</button>
+        </div>
+      </div>`).join('');
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+}
+
+async function startStack(name) {
+  try { await cmd('SERVICE.START_STACK', { stack_name: name }); alert('Stack started.'); }
+  catch (e) { alert(e.message); }
+}
+
+async function stopStack(name) {
+  if (!confirm(`Stop stack "${name}"?`)) return;
+  try { await cmd('SERVICE.STOP_STACK', { stack_name: name }); alert('Stack stopped.'); }
+  catch (e) { alert(e.message); }
+}
+
+async function defineStack() {
+  const name = document.getElementById('stack-name').value.trim();
+  const rawDef = document.getElementById('stack-def').value.trim();
+  const msg = document.getElementById('stack-def-msg');
+  if (!name) { msg.innerHTML = '<span class="text-red-300">Stack name required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Saving…</span>';
+  try {
+    const def = rawDef ? JSON.parse(rawDef) : {};
+    def.name = name;
+    const svcs = document.getElementById('stack-services').value.trim();
+    if (svcs && !def.services) def.services = svcs.split(',').map(s => s.trim());
+    await cmd('SERVICE.STACK_DEFINE', { definition: def });
+    msg.innerHTML = '<span class="text-green-300">✓ Stack defined.</span>';
+    loadStacks();
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function getConfig() {
+  const svc = document.getElementById('cfg-get-svc').value.trim();
+  const key = document.getElementById('cfg-get-key').value.trim();
+  const out = document.getElementById('cfg-get-out');
+  if (!svc) { alert('Service name required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Loading…';
+  try {
+    const params = { service_name: svc };
+    if (key) params.key = key;
+    const cmd_name = key ? 'SERVICE.CONFIG_GET' : 'SERVICE.CONFIG_LIST';
+    const data = await cmd(cmd_name, params);
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function setConfig() {
+  const svc = document.getElementById('cfg-set-svc').value.trim();
+  const key = document.getElementById('cfg-set-key').value.trim();
+  const valStr = document.getElementById('cfg-set-val').value.trim();
+  const msg = document.getElementById('cfg-set-msg');
+  if (!svc || !key) { msg.innerHTML = '<span class="text-red-300">Service and key required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Setting…</span>';
+  try {
+    let val;
+    try { val = JSON.parse(valStr); } catch { val = valStr; }
+    await cmd('SERVICE.CONFIG_SET', { service_name: svc, key, value: val });
+    msg.innerHTML = '<span class="text-green-300">✓ Config set.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function meshEnable() {
+  const svc = document.getElementById('mesh-svc').value.trim();
+  const msg = document.getElementById('mesh-msg');
+  if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
+  try { await cmd('SERVICE.MESH.ENABLE', { service_name: svc }); msg.innerHTML = '<span class="text-green-300">✓ Mesh enabled.</span>'; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function meshDisable() {
+  const svc = document.getElementById('mesh-svc').value.trim();
+  const msg = document.getElementById('mesh-msg');
+  if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
+  try { await cmd('SERVICE.MESH.DISABLE', { service_name: svc }); msg.innerHTML = '<span class="text-green-300">✓ Mesh disabled.</span>'; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function setLB() {
+  const svc = document.getElementById('lb-svc').value.trim();
+  const strategy = document.getElementById('lb-strategy').value;
+  const msg = document.getElementById('lb-msg');
+  if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
+  try { await cmd('SERVICE.LB.SET', { service_name: svc, strategy }); msg.innerHTML = '<span class="text-green-300">✓ LB strategy set.</span>'; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function canaryDeploy() {
+  const svc = document.getElementById('canary-svc').value.trim();
+  const version = document.getElementById('canary-version').value.trim();
+  const pct = parseInt(document.getElementById('canary-pct').value) || 10;
+  const msg = document.getElementById('canary-msg');
+  if (!svc || !version) { msg.innerHTML = '<span class="text-red-300">Service name and version required</span>'; return; }
+  try {
+    await cmd('SERVICE.CANARY', { service_name: svc, version, traffic_percentage: pct });
+    msg.innerHTML = '<span class="text-green-300">✓ Canary deployed.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function loadLogs() {
+  const svc = document.getElementById('log-svc').value.trim();
+  const lines = parseInt(document.getElementById('log-lines').value) || 100;
+  const out = document.getElementById('log-out');
+  if (!svc) { alert('Service name required'); return; }
+  out.classList.remove('hidden');
+  out.textContent = 'Loading…';
+  try {
+    const data = await cmd('SERVICE.LOGS', { service_name: svc, lines });
+    out.textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  } catch (e) { out.textContent = 'Error: ' + e.message; }
+}
+
+async function backupService() {
+  const svc = document.getElementById('bk-svc').value.trim();
+  const name = document.getElementById('bk-name-svc').value.trim();
+  const msg = document.getElementById('bk-svc-msg');
+  if (!svc || !name) { msg.innerHTML = '<span class="text-red-300">Service name and backup name required</span>'; return; }
+  msg.innerHTML = '<span class="text-white/40">Creating backup…</span>';
+  try {
+    const data = await cmd('BACKUP.SERVICE', { service_name: svc, name });
+    const backupId = data.backup_id || data.id || name;
+    msg.innerHTML = `<span class="text-green-300">✓ Backup created: <span class="font-mono text-xs">${backupId}</span></span>`;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+async function restoreService() {
+  const id = document.getElementById('restore-id').value.trim();
+  const msg = document.getElementById('restore-svc-msg');
+  if (!id) { msg.innerHTML = '<span class="text-red-300">Backup ID required</span>'; return; }
+  if (!confirm(`Restore from backup ${id}? This will overwrite the current service state.`)) return;
+  msg.innerHTML = '<span class="text-white/40">Restoring…</span>';
+  try {
+    await cmd('RESTORE.SERVICE', { backup_id: id });
+    msg.innerHTML = '<span class="text-green-300">✓ Restore initiated.</span>';
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+}
+
+// Init
+loadServices();
+
+const t = token();
+if (t) {
+  try {
+    const payload = JSON.parse(atob(t.split('.')[1]));
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = payload.sub || payload.email || '';
+  } catch {}
+}
+</script>
+</body>
+</html>

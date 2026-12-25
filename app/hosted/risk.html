@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Risk Assessment — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(239,68,68,0.10), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
+  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(.98)} }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
+  .inp:focus { border-color: rgba(232,112,42,0.5); }
+  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 8px; }
+  .toggle-row label { font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; }
+  .toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: #e8702a; cursor: pointer; }
+  .risk-meter { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; margin: 8px 0; }
+  .risk-fill { height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.4,1); }
+  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 300px; color: #f4a56a; }
+  .score-ring { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 4px solid transparent; transition: border-color .4s; }
+  .score-ring .big { font-size: 36px; font-weight: 800; line-height: 1; }
+  .score-ring .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-top: 4px; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="logo-mark">B</div>
+      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+    </div>
+    <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
+    <div></div>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-5xl mx-auto px-6 py-10" style="padding-bottom:80px">
+
+  <div class="mb-10">
+    <h1 class="h-xl gradient-text mb-2">Risk Assessment</h1>
+    <p class="muted" style="font-size:15px">Evaluate authentication risk signals for a login event. Used by the platform to decide whether to step up authentication.</p>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-6">
+
+    <!-- INPUTS -->
+    <div class="glass card">
+      <div class="h-md mb-4">Risk Signals</div>
+
+      <div class="mb-3">
+        <label class="fld">User ID (optional)</label>
+        <input id="r-uid" class="inp" placeholder="user_xxx — leave blank for anonymous" />
+      </div>
+
+      <div class="toggle-row">
+        <label for="r-new-user">New user registration</label>
+        <input type="checkbox" id="r-new-user" />
+      </div>
+      <div class="toggle-row">
+        <label for="r-untrusted-loc">Untrusted / unusual location</label>
+        <input type="checkbox" id="r-untrusted-loc" />
+      </div>
+      <div class="toggle-row">
+        <label for="r-new-device">New / unrecognized device</label>
+        <input type="checkbox" id="r-new-device" />
+      </div>
+      <div class="toggle-row">
+        <label for="r-mfa">MFA is enabled for user</label>
+        <input type="checkbox" id="r-mfa" checked />
+      </div>
+      <div class="toggle-row">
+        <label for="r-verified">Email is verified</label>
+        <input type="checkbox" id="r-verified" checked />
+      </div>
+
+      <div class="mt-3">
+        <label class="fld">Failed Login Attempts</label>
+        <input id="r-attempts" class="inp" type="number" min="0" value="0" />
+      </div>
+
+      <button class="btn-primary mt-4 w-full" style="justify-content:center" onclick="assessRisk()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Assess Risk
+      </button>
+      <button class="btn-ghost mt-2 w-full" style="justify-content:center" onclick="resetForm()">Reset</button>
+    </div>
+
+    <!-- RESULT -->
+    <div class="glass card">
+      <div class="h-md mb-4">Assessment Result</div>
+      <div id="result-empty" class="muted" style="font-size:13px;padding:30px 0;text-align:center">Configure signals and click Assess Risk</div>
+
+      <div id="result-panel" style="display:none">
+        <div class="flex items-center justify-center mb-6">
+          <div id="score-ring" class="score-ring" style="border-color: #e8702a">
+            <div class="big" id="score-num" style="background:linear-gradient(135deg,#e8702a,#f4a56a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">—</div>
+            <div class="label muted" id="score-label">—</div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:8px">Risk Score</div>
+          <div class="risk-meter"><div id="risk-bar" class="risk-fill" style="width:0%;background:#e8702a"></div></div>
+          <div class="flex justify-between" style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px"><span>Low</span><span>High</span></div>
+        </div>
+
+        <div id="decision-badge" class="flex items-center gap-3 p-4 rounded-xl mb-4" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)">
+          <div id="decision-icon" style="font-size:24px">—</div>
+          <div>
+            <div id="decision-text" style="font-size:14px;font-weight:700">—</div>
+            <div id="decision-sub" class="muted" style="font-size:12px">—</div>
+          </div>
+        </div>
+
+        <div id="factors-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="glass card mt-6">
+    <div class="h-md mb-3">Assessment History</div>
+    <div id="history-list" style="max-height:300px;overflow:auto"></div>
+    <div id="history-empty" class="muted" style="font-size:13px;padding:16px 0;text-align:center">No assessments run yet</div>
+  </div>
+
+</main>
+
+<script src="/static/nav.js"></script>
+<script>
+const API = '/api/v1/execute';
+let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const history = [];
+
+async function cmd(command, params = {}) {
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ command, params })
+  });
+  return r.json();
+}
+
+function resetForm() {
+  document.getElementById('r-uid').value = '';
+  document.getElementById('r-new-user').checked = false;
+  document.getElementById('r-untrusted-loc').checked = false;
+  document.getElementById('r-new-device').checked = false;
+  document.getElementById('r-mfa').checked = true;
+  document.getElementById('r-verified').checked = true;
+  document.getElementById('r-attempts').value = '0';
+  document.getElementById('result-panel').style.display = 'none';
+  document.getElementById('result-empty').style.display = '';
+}
+
+function riskColor(score) {
+  if (score < 30) return '#22c55e';
+  if (score < 60) return '#f59e0b';
+  return '#ef4444';
+}
+
+function riskLabel(score) {
+  if (score < 30) return 'Low';
+  if (score < 60) return 'Medium';
+  return 'High';
+}
+
+const DECISIONS = {
+  allow: { icon: '✅', text: 'Allow', sub: 'Authentication may proceed normally', color: '#22c55e' },
+  step_up: { icon: '🔐', text: 'Step Up Required', sub: 'Additional authentication factor required', color: '#f59e0b' },
+  block: { icon: '⛔', text: 'Blocked', sub: 'Authentication is denied due to high risk', color: '#ef4444' },
+  challenge: { icon: '🤔', text: 'Challenge', sub: 'CAPTCHA or additional verification required', color: '#f4a56a' },
+};
+
+async function assessRisk() {
+  const params = {
+    is_new_user: document.getElementById('r-new-user').checked,
+    is_from_untrusted_location: document.getElementById('r-untrusted-loc').checked,
+    is_new_device: document.getElementById('r-new-device').checked,
+    mfa_enabled: document.getElementById('r-mfa').checked,
+    email_verified: document.getElementById('r-verified').checked,
+    login_attempts: parseInt(document.getElementById('r-attempts').value) || 0,
+  };
+  const uid = document.getElementById('r-uid').value.trim();
+  if (uid) params.user_id = uid;
+
+  const r = await cmd('RISK.ASSESS', params);
+  const d = r.data || {};
+
+  document.getElementById('result-empty').style.display = 'none';
+  document.getElementById('result-panel').style.display = '';
+
+  const score = d.risk_score ?? d.score ?? 0;
+  const pct = Math.min(100, score);
+  const color = riskColor(score);
+  const label = riskLabel(score);
+
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('score-label').textContent = label + ' Risk';
+  document.getElementById('score-ring').style.borderColor = color;
+  document.getElementById('risk-bar').style.width = pct + '%';
+  document.getElementById('risk-bar').style.background = `linear-gradient(90deg, ${color}, ${color}99)`;
+
+  const dec = d.decision || d.action || (score < 30 ? 'allow' : score < 60 ? 'step_up' : 'block');
+  const decInfo = DECISIONS[dec] || { icon: '❓', text: dec, sub: '', color: '#e8702a' };
+  document.getElementById('decision-icon').textContent = decInfo.icon;
+  document.getElementById('decision-text').textContent = decInfo.text;
+  document.getElementById('decision-sub').textContent = decInfo.sub;
+  document.getElementById('decision-badge').style.borderColor = decInfo.color + '40';
+  document.getElementById('decision-badge').style.background = decInfo.color + '08';
+
+  const factors = d.factors || d.signals || d.risk_factors || [];
+  document.getElementById('factors-list').innerHTML = factors.length ? `
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:8px">Risk Factors</div>
+    ${factors.map(f => `
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
+        <span style="color:#ef4444;font-size:12px">▲</span>
+        <span style="font-size:12px">${typeof f === 'object' ? (f.factor || f.name || JSON.stringify(f)) : f}</span>
+        ${typeof f === 'object' && f.weight ? `<span class="pill pill-red" style="margin-left:auto">+${f.weight}</span>` : ''}
+      </div>`).join('')}
+  ` : '';
+
+  // Add to history
+  history.unshift({ ts: new Date().toLocaleTimeString(), score, label, decision: dec, params });
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  const empty = document.getElementById('history-empty');
+  if (!history.length) { empty.style.display = ''; el.innerHTML = ''; return; }
+  empty.style.display = 'none';
+  el.innerHTML = history.slice(0, 20).map(h => {
+    const color = riskColor(h.score);
+    const dec = DECISIONS[h.decision] || { icon: '❓', text: h.decision };
+    return `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);margin-bottom:6px">
+        <span style="font-size:18px">${dec.icon}</span>
+        <div style="flex:1">
+          <div style="font-size:12px;font-weight:600">${dec.text} — Score ${h.score} <span style="color:${color};font-weight:700">(${h.label})</span></div>
+          <div class="muted" style="font-size:11px">${h.ts} · ${Object.entries(h.params).filter(([,v]) => v === true).map(([k]) => k.replace(/_/g,' ')).join(', ') || 'baseline'}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

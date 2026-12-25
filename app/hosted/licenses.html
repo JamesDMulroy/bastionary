@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Licenses — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .accent-text { background: linear-gradient(135deg,#e8702a,#f4a56a);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
+  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
+    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
+    cursor: pointer; transition: all .2s; }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 28px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field textarea, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(232,112,42,0.4); }
+
+  /* License table */
+  table.lic { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.lic th, table.lic td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.lic th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
+  table.lic td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; }
+  table.lic tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.open { display: flex; }
+  .modal { max-width: 560px; width: 100%; }
+
+  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
+  .hide { display: none !important; }
+
+  .key-reveal { position: relative; }
+  .key-reveal .copy { position: absolute; top: 6px; right: 6px; font-size: 10px; padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); cursor: pointer; border: 1px solid rgba(255,255,255,0.12); }
+  .key-reveal .copy:hover { background: rgba(255,255,255,0.14); color: #fff; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1280px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Licenses</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-6 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="text-white font-semibold">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="hover:text-white">Audit</a>
+    <a href="/flags" class="hover:text-white">Flags</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1280px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8 flex items-end justify-between flex-wrap gap-4">
+  <div>
+    <span class="pill pill-purple">LICENSING</span>
+    <h1 class="h-xl mt-4 gradient-text">License keys</h1>
+    <p class="mt-3 text-white/60 max-w-2xl">Issue node-locked, floating, or offline RSA-signed license keys for your desktop and server apps. Replaces Keygen, Cryptlex, and LicenseSpring.</p>
+  </div>
+  <button id="btn-issue" class="btn-primary">+ Issue license</button>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="s-total">—</div><div class="l">Total keys</div></div>
+  <div class="stat"><div class="v" id="s-active">—</div><div class="l">Active</div></div>
+  <div class="stat"><div class="v" id="s-expired">—</div><div class="l">Expired</div></div>
+  <div class="stat"><div class="v" id="s-revoked">—</div><div class="l">Revoked</div></div>
+</div>
+
+<div class="grid grid-cols-12 gap-6">
+
+  <!-- LEFT: licenses table -->
+  <div class="col-span-12 lg:col-span-8">
+    <section class="glass card">
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <div class="h-lg">Your licenses</div>
+          <div class="muted text-sm mt-1" id="lic-sub">Loading…</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="filter-status" class="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm">
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="expired">Expired</option>
+            <option value="revoked">Revoked</option>
+          </select>
+          <input id="filter-search" placeholder="Search key…" class="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm w-48" />
+        </div>
+      </div>
+      <div class="overflow-x-auto mt-4">
+        <table class="lic">
+          <thead><tr><th>Key</th><th>App</th><th>Tier</th><th>Status</th><th>Expires</th><th></th></tr></thead>
+          <tbody id="lic-body"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="lic-alert"></div>
+    </section>
+  </div>
+
+  <!-- RIGHT: validate + register app -->
+  <div class="col-span-12 lg:col-span-4 space-y-6">
+    <section class="glass card">
+      <div class="h-lg">Validate a key</div>
+      <p class="muted text-sm mt-1">Paste a license key (and optionally a machine fingerprint) to see its current state.</p>
+      <div class="field mt-4"><label>License key</label><input id="v-key" class="mono" placeholder="BSTN-xxxx-xxxx-xxxx"/></div>
+      <div class="field mt-3"><label>Machine fingerprint (optional)</label><input id="v-fp" class="mono" placeholder="mac=…" /></div>
+      <div class="mt-4">
+        <button id="btn-validate" class="btn-primary">Validate</button>
+      </div>
+      <div id="v-alert"></div>
+      <pre id="v-out" class="mono text-xs mt-3 p-3 rounded-lg bg-black/40 border border-white/10 hide" style="white-space:pre-wrap;"></pre>
+    </section>
+
+    <section class="glass card">
+      <div class="h-lg">Your apps</div>
+      <p class="muted text-sm mt-1">License keys are scoped to an app slug. Register your product here first.</p>
+      <div id="apps-list" class="mt-4 space-y-2"></div>
+      <div class="mt-4">
+        <button id="btn-add-app" class="btn-ghost btn-sm">+ Register app</button>
+      </div>
+      <div id="apps-alert"></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<!-- Issue license modal -->
+<div id="modal-issue" class="modal-bg">
+  <div class="modal glass card" style="padding: 28px;">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="h-lg">Issue a license key</div>
+        <div class="muted text-sm mt-1">Specify the scope. User id is optional — leave blank to mint an unassigned key.</div>
+      </div>
+      <button class="btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <div class="divider"></div>
+    <div class="space-y-4">
+      <div class="field"><label>App</label>
+        <select id="i-app"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="field"><label>Tier</label>
+          <select id="i-tier">
+            <option value="">(none)</option>
+            <option value="free">free</option>
+            <option value="pro">pro</option>
+            <option value="team">team</option>
+            <option value="enterprise">enterprise</option>
+          </select>
+        </div>
+        <div class="field"><label>Purchase type</label>
+          <select id="i-purchase">
+            <option value="">(none)</option>
+            <option value="one_time">one-time</option>
+            <option value="subscription">subscription</option>
+            <option value="trial">trial</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="field"><label>Max activations</label><input id="i-max" type="number" min="1" value="3"/></div>
+        <div class="field"><label>Expires (days, blank = never)</label><input id="i-expires" type="number" min="1" placeholder="365"/></div>
+      </div>
+      <div class="field"><label>User id (optional)</label><input id="i-user" class="mono" placeholder="usr_…"/></div>
+    </div>
+    <div class="mt-6 flex items-center gap-3 justify-end">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button id="btn-submit-issue" class="btn-primary">Issue key</button>
+    </div>
+    <div id="issue-alert"></div>
+
+    <div id="issue-result" class="hide mt-5">
+      <div class="alert alert-ok">License issued. Copy the key now — it's stored hashed server-side.</div>
+      <div class="key-reveal mt-3">
+        <pre id="issue-key" class="mono text-sm p-4 pr-20 rounded-lg bg-black/50 border border-emerald-500/25" style="white-space:pre-wrap; word-break: break-all;"></pre>
+        <button class="copy" id="copy-key">Copy</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Register app modal -->
+<div id="modal-app" class="modal-bg">
+  <div class="modal glass card" style="padding: 28px; max-width: 460px;">
+    <div class="flex items-start justify-between">
+      <div>
+        <div class="h-lg">Register an app</div>
+        <div class="muted text-sm mt-1">An app is a product you'll be issuing licenses for.</div>
+      </div>
+      <button class="btn-ghost btn-sm" data-close-modal>✕</button>
+    </div>
+    <div class="divider"></div>
+    <div class="space-y-4">
+      <div class="field"><label>Name</label><input id="a-name" placeholder="Acme Pro"/></div>
+      <div class="field"><label>Slug</label><input id="a-slug" class="mono" placeholder="acme-pro"/></div>
+      <div class="field"><label>Description (optional)</label><input id="a-desc" placeholder="Professional edition"/></div>
+    </div>
+    <div class="mt-6 flex items-center gap-3 justify-end">
+      <button class="btn-ghost" data-close-modal>Cancel</button>
+      <button id="btn-submit-app" class="btn-primary">Register app</button>
+    </div>
+    <div id="app-alert"></div>
+  </div>
+</div>
+
+<script>
+const API = location.origin;
+let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+let STATE = { licenses: [], apps: [], isSuperadmin: false };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function relTime(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (Math.abs(diff) < 60)    return 'just now';
+  if (diff < 0) { // future
+    const f = -diff;
+    if (f < 3600)  return 'in ' + Math.floor(f / 60) + 'm';
+    if (f < 86400) return 'in ' + Math.floor(f / 3600) + 'h';
+    return 'in ' + Math.floor(f / 86400) + 'd';
+  }
+  if (diff < 3600)    return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400)   return Math.floor(diff / 3600) + 'h ago';
+  return Math.floor(diff / 86400) + 'd ago';
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(`${API}/api/v1/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!r.ok || body.ok === false) {
+    const msg = (body.error && (body.error.message || body.error)) || body.detail || 'Command failed';
+    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));
+  }
+  return body.data || {};
+}
+function showAlert(id, kind, msg) {
+  const el = $(id);
+  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
+  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3500);
+}
+
+if (!TOKEN) {
+  $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage licenses.</div>`;
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Me (to know if superadmin → use LIST_ALL)
+// ────────────────────────────────────────────────────────────────────
+async function loadMe() {
+  try {
+    const me = await exec('USER.ME', {});
+    STATE.isSuperadmin = !!me.is_superadmin;
+  } catch (e) { /* ignore */ }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Apps
+// ────────────────────────────────────────────────────────────────────
+async function loadApps() {
+  try {
+    const d = await exec('APP.LIST', {});
+    STATE.apps = d.items || d.apps || [];
+    renderApps();
+  } catch (e) {
+    showAlert('apps-alert', 'err', e.message);
+  }
+}
+function renderApps() {
+  const box = $('apps-list');
+  if (!STATE.apps.length) {
+    box.innerHTML = '<div class="muted text-sm">No apps registered. Register one to start issuing keys.</div>';
+  } else {
+    box.innerHTML = STATE.apps.map(a =>
+      `<div class="flex items-center justify-between p-2 px-3 rounded-lg bg-white/3 border border-white/6">
+         <div>
+           <div class="text-sm font-semibold">${esc(a.name || a.slug)}</div>
+           <div class="mono text-[11px] text-white/50">${esc(a.slug || '')}</div>
+         </div>
+         <span class="pill pill-blue">${(a.licenses_count ?? '?')} keys</span>
+       </div>`
+    ).join('');
+  }
+  // Populate issue-modal dropdown
+  const sel = $('i-app');
+  if (STATE.apps.length) {
+    sel.innerHTML = STATE.apps.map(a => `<option value="${esc(a.slug || '')}">${esc(a.name || a.slug)}</option>`).join('');
+  } else {
+    sel.innerHTML = '<option value="">(register an app first)</option>';
+  }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// Licenses
+// ────────────────────────────────────────────────────────────────────
+async function loadLicenses() {
+  try {
+    const cmd = STATE.isSuperadmin ? 'LICENSE.LIST_ALL' : 'LICENSE.LIST';
+    const d = await exec(cmd, { per_page: 200 });
+    STATE.licenses = d.items || d.licenses || [];
+    renderStats();
+    renderLicenses();
+  } catch (e) {
+    $('lic-body').innerHTML = `<tr><td colspan="6" class="muted">${esc(e.message)}</td></tr>`;
+    $('lic-sub').textContent = '—';
+  }
+}
+function renderStats() {
+  const l = STATE.licenses;
+  $('s-total').textContent = l.length;
+  $('s-active').textContent = l.filter(x => (x.status || 'active') === 'active').length;
+  $('s-expired').textContent = l.filter(x => x.status === 'expired').length;
+  $('s-revoked').textContent = l.filter(x => x.status === 'revoked').length;
+  $('lic-sub').textContent = `${l.length} key${l.length === 1 ? '' : 's'}`;
+}
+function appLabel(l) {
+  if (l.app_slug) return l.app_slug;
+  if (l.app_name) return l.app_name;
+  const app = STATE.apps.find(a => a.id === l.app_id);
+  return app ? (app.slug || app.name) : (l.app_id ? l.app_id.slice(0, 8) + '…' : '—');
+}
+
+function renderLicenses() {
+  const filterStatus = $('filter-status').value;
+  const q = $('filter-search').value.trim().toLowerCase();
+  const rows = STATE.licenses.filter(l => {
+    if (filterStatus && (l.status || 'active') !== filterStatus) return false;
+    if (q && !(l.key || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!rows.length) {
+    $('lic-body').innerHTML = '<tr><td colspan="6" class="muted">No licenses match.</td></tr>';
+    return;
+  }
+  $('lic-body').innerHTML = rows.map(l => {
+    const status = l.status || 'active';
+    const pillCls = status === 'active' ? 'pill-green' : (status === 'expired' ? 'pill-amber' : 'pill-red');
+    const expires = l.expires_at ? relTime(l.expires_at) : 'never';
+    const shortKey = l.key || l.masked_key || ('lic_' + (l.id || '').slice(0, 8));
+    return `
+      <tr>
+        <td class="mono">${esc(shortKey)}</td>
+        <td>${esc(appLabel(l))}</td>
+        <td><span class="pill pill-purple">${esc(l.tier || '—')}</span></td>
+        <td><span class="pill ${pillCls}">${esc(status)}</span></td>
+        <td class="muted">${esc(expires)}</td>
+        <td>${status === 'revoked' ? '' : `<button class="btn-danger" data-revoke="${esc(l.id || '')}" data-key="${esc(l.key || '')}">Revoke</button>`}</td>
+      </tr>
+    `;
+  }).join('');
+
+  $('lic-body').querySelectorAll('[data-revoke]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Revoke this license? It will stop validating immediately.')) return;
+      btn.disabled = true;
+      try {
+        const params = {};
+        if (btn.dataset.revoke) params.license_id = btn.dataset.revoke;
+        if (btn.dataset.key) params.key = btn.dataset.key;
+        await exec('LICENSE.REVOKE', params);
+        await loadLicenses();
+        showAlert('lic-alert', 'ok', 'License revoked.');
+      } catch (e) {
+        showAlert('lic-alert', 'err', e.message);
+      } finally { btn.disabled = false; }
+    });
+  });
+}
+
+$('filter-status').addEventListener('change', renderLicenses);
+$('filter-search').addEventListener('input', renderLicenses);
+
+// ────────────────────────────────────────────────────────────────────
+// Issue modal
+// ────────────────────────────────────────────────────────────────────
+function openModal(id) { $(id).classList.add('open'); }
+function closeModal(id) { $(id).classList.remove('open'); }
+
+$('btn-issue').addEventListener('click', () => {
+  if (!STATE.apps.length) { showAlert('apps-alert', 'err', 'Register an app first.'); return; }
+  $('issue-result').classList.add('hide');
+  $('issue-alert').innerHTML = '';
+  openModal('modal-issue');
+});
+$('btn-add-app').addEventListener('click', () => {
+  $('a-name').value = $('a-slug').value = $('a-desc').value = '';
+  $('app-alert').innerHTML = '';
+  openModal('modal-app');
+});
+
+document.querySelectorAll('[data-close-modal]').forEach(b =>
+  b.addEventListener('click', () => document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open')))
+);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open')); });
+
+$('btn-submit-issue').addEventListener('click', async () => {
+  const params = { app_slug: $('i-app').value };
+  if (!params.app_slug) { showAlert('issue-alert', 'err', 'Pick an app.'); return; }
+  const tier = $('i-tier').value; if (tier) params.tier = tier;
+  const purchase = $('i-purchase').value; if (purchase) params.purchase_type = purchase;
+  const max = parseInt($('i-max').value, 10); if (max > 0) params.max_activations = max;
+  const days = parseInt($('i-expires').value, 10);
+  if (days > 0) params.expires_at = new Date(Date.now() + days * 86400000).toISOString();
+  const user = $('i-user').value.trim(); if (user) params.user_id = user;
+
+  const btn = $('btn-submit-issue'); btn.disabled = true;
+  try {
+    const d = await exec('LICENSE.CREATE', params);
+    const key = d.key || d.license_key || d.license?.key || '';
+    $('issue-key').textContent = key || JSON.stringify(d, null, 2);
+    $('issue-result').classList.remove('hide');
+    await loadLicenses();
+  } catch (e) {
+    showAlert('issue-alert', 'err', e.message);
+  } finally { btn.disabled = false; }
+});
+
+$('copy-key').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('issue-key').textContent);
+    $('copy-key').textContent = 'Copied ✓';
+    setTimeout(() => { $('copy-key').textContent = 'Copy'; }, 1600);
+  } catch (e) {}
+});
+
+$('btn-submit-app').addEventListener('click', async () => {
+  const name = $('a-name').value.trim();
+  const slug = $('a-slug').value.trim();
+  const desc = $('a-desc').value.trim();
+  if (!name || !slug) { showAlert('app-alert', 'err', 'Name and slug required.'); return; }
+  if (!/^[a-z0-9-]+$/.test(slug)) { showAlert('app-alert', 'err', 'Slug must be lowercase letters, digits, dashes.'); return; }
+  const btn = $('btn-submit-app'); btn.disabled = true;
+  try {
+    const params = { name, slug };
+    if (desc) params.description = desc;
+    await exec('APP.REGISTER', params);
+    showAlert('app-alert', 'ok', 'App registered.');
+    setTimeout(() => { closeModal('modal-app'); loadApps(); }, 600);
+  } catch (e) {
+    showAlert('app-alert', 'err', e.message);
+  } finally { btn.disabled = false; }
+});
+
+// ────────────────────────────────────────────────────────────────────
+// Validate widget
+// ────────────────────────────────────────────────────────────────────
+$('btn-validate').addEventListener('click', async () => {
+  const key = $('v-key').value.trim();
+  if (!key) { showAlert('v-alert', 'err', 'Enter a license key.'); return; }
+  const params = { key };
+  const fp = $('v-fp').value.trim();
+  if (fp) params.machine_fingerprint = fp;
+  const btn = $('btn-validate'); btn.disabled = true;
+  try {
+    const d = await exec('LICENSE.VALIDATE', params);
+    $('v-out').textContent = JSON.stringify(d, null, 2);
+    $('v-out').classList.remove('hide');
+    const valid = d.valid || d.status === 'active';
+    showAlert('v-alert', valid ? 'ok' : 'err', valid ? 'Key is VALID.' : 'Key is NOT valid.');
+  } catch (e) {
+    showAlert('v-alert', 'err', e.message);
+    $('v-out').classList.add('hide');
+  } finally { btn.disabled = false; }
+});
+
+// ────────────────────────────────────────────────────────────────────
+if (TOKEN) {
+  (async () => {
+    await loadMe();
+    await loadApps();
+    await loadLicenses();
+  })();
+}
+
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>

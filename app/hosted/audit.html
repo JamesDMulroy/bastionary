@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Audit Log — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+  body { background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(232,112,42,0.06), transparent 60%);
+    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0% { transform: translate(0,0) scale(1); }
+    50% { transform: translate(-2%, 1%) scale(1.04); }
+    100% { transform: translate(2%, -1%) scale(0.98); }
+  }
+  .grid-bg { position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
+  }
+  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
+    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { padding: 10px 16px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
+    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: white;
+    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
+
+  .card { padding: 22px; border-radius: 16px; }
+  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .h-lg { font-size: 20px; font-weight: 700; }
+  .h-md { font-size: 14px; font-weight: 600; }
+  .muted { color: rgba(255,255,255,0.55); }
+
+  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
+  .stat .v { font-size: 28px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
+
+  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
+  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
+  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
+  .pill-gray   { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
+
+  table.audit { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.audit th, table.audit td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
+  table.audit th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; position: sticky; top: 0; background: rgba(20,20,30,0.9); backdrop-filter: blur(8px); }
+  table.audit td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; }
+  table.audit tr:hover td { background: rgba(255,255,255,0.02); }
+  .err-cell { color: #fca5a5; font-size: 11px; max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
+  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
+  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
+
+  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 9px 12px; color: #fafafa; font-size: 13px;
+    outline: none; transition: border-color .15s;
+  }
+  .field input:focus, .field select:focus { border-color: rgba(232,112,42,0.4); }
+
+  .page-btn { padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #fafafa; font-size: 12px; cursor: pointer; }
+  .page-btn:hover { background: rgba(255,255,255,0.08); }
+  .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .page-btn.active { background: linear-gradient(135deg, rgba(232,112,42,0.25), rgba(244,165,106,0.15)); border-color: rgba(232,112,42,0.5); }
+
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-bg"></div>
+
+<nav class="relative z-20 px-8 py-5 flex items-center justify-between max-w-[1400px] mx-auto">
+  <a href="/" class="flex items-center gap-3">
+    <div class="logo-mark">B</div>
+    <div>
+      <div class="text-lg font-bold tracking-tight leading-none">Bastionary</div>
+      <div class="text-[11px] text-white/50 mt-0.5 font-medium uppercase tracking-wider">Audit Log</div>
+    </div>
+  </a>
+  <div class="hidden md:flex items-center gap-5 text-sm text-white/70">
+    <a href="/" class="hover:text-white">Home</a>
+    <a href="/admin" class="hover:text-white">Admin</a>
+    <a href="/teams" class="hover:text-white">Teams</a>
+    <a href="/licenses" class="hover:text-white">Licenses</a>
+    <a href="/webhooks" class="hover:text-white">Webhooks</a>
+    <a href="/api-keys" class="hover:text-white">Keys</a>
+    <a href="/audit" class="text-white font-semibold">Audit</a>
+    <a href="/developers" class="hover:text-white">Docs</a>
+  </div>
+  <div class="flex items-center gap-3">
+    <a href="/account" class="btn-ghost btn-sm">Account</a>
+  </div>
+</nav>
+
+<div class="relative z-10 max-w-[1400px] mx-auto px-8 pb-24">
+
+<header class="pt-4 pb-8">
+  <h1 class="h-xl gradient-text mb-2">Audit Log</h1>
+  <p class="muted max-w-2xl">Every command executed against the Bastionary API, timestamped and attributed. Filter, search, and export for compliance.</p>
+</header>
+
+<div id="auth-warn"></div>
+
+<!-- Stats row -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat"><div class="v" id="stat-total">0</div><div class="l">Events (filter)</div></div>
+  <div class="stat"><div class="v" id="stat-success">0%</div><div class="l">Success rate</div></div>
+  <div class="stat"><div class="v" id="stat-errors">0</div><div class="l">Errors on page</div></div>
+  <div class="stat"><div class="v" id="stat-users">0</div><div class="l">Unique actors</div></div>
+</div>
+
+<!-- Filters -->
+<div class="glass card mb-6">
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+    <div class="field md:col-span-4">
+      <label>Command</label>
+      <select id="f-command">
+        <option value="">All commands</option>
+      </select>
+    </div>
+    <div class="field md:col-span-2">
+      <label>Result</label>
+      <select id="f-result">
+        <option value="">All</option>
+        <option value="success">Success</option>
+        <option value="error">Error</option>
+      </select>
+    </div>
+    <div class="field md:col-span-3">
+      <label>User ID</label>
+      <input id="f-user" placeholder="Optional user UUID" />
+    </div>
+    <div class="field md:col-span-2">
+      <label>Per page</label>
+      <select id="f-per">
+        <option>25</option>
+        <option selected>50</option>
+        <option>100</option>
+        <option>200</option>
+      </select>
+    </div>
+    <div class="md:col-span-1 flex gap-2">
+      <button class="btn-primary w-full" id="btn-apply">Apply</button>
+    </div>
+  </div>
+  <div class="flex gap-3 mt-4">
+    <button class="btn-ghost btn-sm" id="btn-export-json">⬇ Export JSON</button>
+    <button class="btn-ghost btn-sm" id="btn-export-csv">⬇ Export CSV</button>
+    <button class="btn-ghost btn-sm" id="btn-refresh">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="glass card">
+  <div id="empty" class="hide">
+    <div class="text-center py-12 muted">
+      <div class="text-5xl mb-3">📋</div>
+      <div class="h-md mb-1 text-white">No audit events match these filters</div>
+      <div class="text-sm">Try removing filters or broadening the date range.</div>
+    </div>
+  </div>
+
+  <div id="table-wrap" class="hide" style="max-height: 70vh; overflow-y: auto;">
+    <table class="audit">
+      <thead><tr>
+        <th>Time</th><th>Actor</th><th>Command</th><th>Result</th><th>IP</th><th>Error</th>
+      </tr></thead>
+      <tbody id="audit-body"></tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="flex items-center justify-between mt-4 px-2" id="pager">
+    <div class="muted text-xs" id="pager-info">—</div>
+    <div class="flex gap-2" id="pager-controls"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const API = '/api/v1/execute';
+const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const STATE = { items: [], total: 0, page: 1, perPage: 50, filters: {} };
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtTime(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit', second:'2-digit'})
+    : d.toLocaleString(undefined, {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+
+async function exec(command, params = {}) {
+  if (!TOKEN) throw new Error('Not signed in');
+  const r = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
+    body: JSON.stringify({ command, params }),
+  });
+  const body = await r.json();
+  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
+  return body.data;
+}
+
+async function loadCommandList() {
+  try {
+    const r = await fetch('/api/v1/commands', { headers: TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {} });
+    const body = await r.json();
+    const cmds = (body.commands || body.data || body || []).map(c =>
+      typeof c === 'string' ? c : (c.code || c.name || c.command || '')
+    ).filter(Boolean).sort();
+    const sel = $('f-command');
+    sel.innerHTML = '<option value="">All commands</option>' +
+      cmds.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  } catch {}
+}
+
+function renderRows() {
+  const items = STATE.items;
+  const errors = items.filter(i => i.result === 'error').length;
+  const successes = items.length - errors;
+  $('stat-total').textContent = STATE.total.toLocaleString();
+  $('stat-success').textContent = items.length ? Math.round((successes / items.length) * 100) + '%' : '—';
+  $('stat-errors').textContent = errors;
+  $('stat-users').textContent = new Set(items.map(i => i.user_id).filter(Boolean)).size;
+
+  if (items.length === 0) {
+    $('empty').classList.remove('hide');
+    $('table-wrap').classList.add('hide');
+    return;
+  }
+  $('empty').classList.add('hide');
+  $('table-wrap').classList.remove('hide');
+
+  $('audit-body').innerHTML = items.map(i => {
+    const resultPill = i.result === 'success'
+      ? '<span class="pill pill-green">ok</span>'
+      : `<span class="pill pill-red">error</span>`;
+    const actor = i.user_id
+      ? `<span class="mono text-xs">${esc(i.user_id.slice(0,8))}…</span>`
+      : '<span class="muted text-xs">anon</span>';
+    return `
+      <tr>
+        <td class="mono text-xs" style="white-space:nowrap">${fmtTime(i.created_at)}</td>
+        <td>${actor}</td>
+        <td class="mono" style="color:#ddd6fe">${esc(i.command || '—')}</td>
+        <td>${resultPill}</td>
+        <td class="mono text-xs muted">${esc(i.ip_address || '—')}</td>
+        <td class="err-cell" title="${esc(i.error_message || '')}">${esc(i.error_message || '')}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderPager() {
+  const totalPages = Math.max(1, Math.ceil(STATE.total / STATE.perPage));
+  const start = STATE.total === 0 ? 0 : (STATE.page - 1) * STATE.perPage + 1;
+  const end = Math.min(STATE.page * STATE.perPage, STATE.total);
+  $('pager-info').textContent = `${start}–${end} of ${STATE.total.toLocaleString()} events`;
+
+  const controls = $('pager-controls');
+  const btn = (label, page, disabled = false, active = false) =>
+    `<button class="page-btn${active ? ' active' : ''}" data-page="${page}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+
+  let html = btn('‹ Prev', STATE.page - 1, STATE.page <= 1);
+  const windowSize = 5;
+  let first = Math.max(1, STATE.page - Math.floor(windowSize / 2));
+  let last = Math.min(totalPages, first + windowSize - 1);
+  first = Math.max(1, last - windowSize + 1);
+  if (first > 1) html += btn('1', 1) + (first > 2 ? '<span class="muted px-1">…</span>' : '');
+  for (let p = first; p <= last; p++) html += btn(String(p), p, false, p === STATE.page);
+  if (last < totalPages) html += (last < totalPages - 1 ? '<span class="muted px-1">…</span>' : '') + btn(String(totalPages), totalPages);
+  html += btn('Next ›', STATE.page + 1, STATE.page >= totalPages);
+  controls.innerHTML = html;
+
+  controls.querySelectorAll('[data-page]').forEach(el => {
+    el.onclick = () => {
+      const p = parseInt(el.dataset.page, 10);
+      if (p >= 1 && p <= totalPages && p !== STATE.page) {
+        STATE.page = p;
+        load();
+      }
+    };
+  });
+}
+
+async function load() {
+  const params = { page: STATE.page, per_page: STATE.perPage, ...STATE.filters };
+  try {
+    const d = await exec('AUDIT.LIST', params);
+    STATE.items = d.items || [];
+    STATE.total = d.total || 0;
+    renderRows();
+    renderPager();
+  } catch (e) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
+  }
+}
+
+function readFilters() {
+  const f = {};
+  const cmd = $('f-command').value;
+  const res = $('f-result').value;
+  const usr = $('f-user').value.trim();
+  if (cmd) f.command = cmd;
+  if (res) f.result = res;
+  if (usr) f.user_id = usr;
+  STATE.filters = f;
+  STATE.perPage = parseInt($('f-per').value, 10) || 50;
+  STATE.page = 1;
+}
+
+function wireUI() {
+  $('btn-apply').onclick = () => { readFilters(); load(); };
+  $('btn-refresh').onclick = () => load();
+  $('f-per').onchange = () => { readFilters(); load(); };
+
+  $('btn-export-json').onclick = async () => {
+    try {
+      const d = await exec('AUDIT.EXPORT', { format: 'json' });
+      const blob = new Blob([typeof d.data === 'string' ? d.data : JSON.stringify(d.data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `bastionary-audit-${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+    } catch (e) { alert('Export failed: ' + e.message); }
+  };
+
+  $('btn-export-csv').onclick = async () => {
+    try {
+      const d = await exec('AUDIT.EXPORT', { format: 'csv' });
+      const blob = new Blob([typeof d.data === 'string' ? d.data : ''], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `bastionary-audit-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+    } catch (e) { alert('Export failed: ' + e.message); }
+  };
+}
+
+async function main() {
+  if (!TOKEN) {
+    $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to view the audit log.</div>`;
+    return;
+  }
+  wireUI();
+  await loadCommandList();
+  await load();
+}
+
+main();
+</script>
+<script src="/static/nav.js"></script>
+</body>
+</html>
