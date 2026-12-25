@@ -50,7 +50,7 @@ This document outlines the failure scenarios and abort criteria for the architec
 
 ### Scenario 7: External Service Failure
 
-* **Description**: An external service (e.g., payment processor, authentication provider) returns an error or becomes unavailable.
+* **Description**: An external service (e.g., email provider, authentication provider) returns an error or becomes unavailable.
 * **Cause**: Error in the external service or communication channel issue.
 * **Impact**: The system becomes unavailable or behaves unexpectedly.
 * **Abort Criteria**: The external service should recover automatically, or manually resolve the issue.

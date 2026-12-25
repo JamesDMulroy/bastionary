@@ -43,13 +43,6 @@ def test_cli():
     # Check output
     assert output == ''
 
-    # Test payments
-    cmd = 'bastionary payments'
-    output = subprocess.check_output(cmd, shell=True)
-    print(output)
-
-    # Check output
-    assert output == ''
 
     # Test providers
     cmd = 'bastionary providers'

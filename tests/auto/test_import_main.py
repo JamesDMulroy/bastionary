@@ -16,4 +16,4 @@ def test_main_imports_cleanly():
 
 def test_route_surface_floor():
     import main
-    assert len(main.app.routes) >= 250, "route surface collapsed (billing-free open-source export: 279 routes on 2026-11-19)"
+    assert len(main.app.routes) >= 250, "route surface collapsed (open-source build: 279 routes on 2026-11-19)"

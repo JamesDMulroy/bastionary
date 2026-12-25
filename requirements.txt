@@ -15,7 +15,7 @@ slowapi>=0.1.9
 gunicorn==23.0.0
 packaging>=24.0
 pyotp>=2.9.0
-qrcode[pil]>=8.0
+qrcode[png]>=8.0
 
 # Asymmetric JWT signing (RS256/ES256/EdDSA) — requires cryptography >=42 for Ed25519.
 # Floor raised to 46.0.7 to clear PYSEC-2026-35/36 (pip-audit, 2026-06-09).
@@ -33,16 +33,16 @@ requests>=2.33.0
 urllib3>=2.8.0
 idna>=3.15
 # Transitive CVE floors (pip-audit, 2026-06-14 security audit): aiohttp (6 CVEs incl
-# CVE-2026-34520/34993/47265), mako (CVE-2026-44307, via alembic), pillow (PYSEC-2026-165
-# +CVEs, via qrcode[pil]), pyasn1 (CVE-2026-30922, via jose/ldap3), python-dotenv (CVE-2026-28684).
+# CVE-2026-34520/34993/47265), mako (CVE-2026-44307, via alembic),
+# pyasn1 (CVE-2026-30922, via jose/ldap3), python-dotenv (CVE-2026-28684).
 aiohttp>=3.14.5
 mako>=1.4.3
-pillow>=13.0.0
 pyasn1>=0.6.5
 python-dotenv>=1.2.2
 # Security floors, OSV check of the deployed environment 2026-12-10 (zero known
 # vulnerabilities at these versions): cryptography 51.0.1, urllib3 2.8.0, aiohttp 3.14.5,
-# mako 1.4.3, pillow 13.0.0, pyasn1 0.6.5 above; transitive ones here.
+# mako 1.4.3, pyasn1 0.6.5 above; transitive ones here.
+# Pillow is not used: the sign-in QR code is drawn with the pure-Python PNG writer.
 starlette>=1.10.0
 anyio>=4.16.0
 certifi>=2026.11.20

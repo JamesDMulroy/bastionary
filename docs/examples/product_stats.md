@@ -9,5 +9,4 @@ summary = await get_product_stats(fixture_db, "sample-product")
 print(summary["product_slug"], summary["active_licenses"], summary["total_downloads"])
 ```
 
-The fixture's aggregate estimates are not a payment ledger or proof of
-settlement. Never use production product records for this example.
+The fixture's aggregate numbers are estimates. Never use production product records for this example.

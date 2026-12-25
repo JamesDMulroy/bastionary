@@ -17,7 +17,7 @@ router = APIRouter(prefix="/updates", tags=["updates"])
 
 @router.get("/check")
 async def check_update(
-    app_identifier: str = Query(..., description="App identifier (e.g., com.summitflux.fluxsheets)"),
+    app_identifier: str = Query(..., description="App identifier (e.g., com.example.myapp)"),
     current_version: str = Query(..., description="Current app version (semver)"),
     platform: str = Query("windows", description="Target platform"),
     user_id: str = Query(None, description="User ID for staged rollout targeting"),

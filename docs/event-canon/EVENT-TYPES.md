@@ -10,11 +10,6 @@
 * Entity update
 * Entity deletion
 
-### Payment Events
-* Payment creation
-* Payment update
-* Payment cancellation
-
 ### Routing Rules
 * Route creation
 * Route update
@@ -29,10 +24,6 @@
 * Entity activation
 * Entity deactivation
 
-### Payment Lifecycle
-* Payment confirmation
-* Payment rejection
-
 ## Audit Events
 ### User Audit
 * User login
@@ -41,10 +32,6 @@
 ### Entity Audit
 * Entity update (all fields)
 * Entity deletion (all fields)
-
-### Payment Audit
-* Payment confirmation
-* Payment rejection
 
 ## System Events
 * System maintenance

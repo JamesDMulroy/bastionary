@@ -1,7 +1,7 @@
 [project]
 name = "bastionary-cli"
 version = "0.1.0"
-description = "Bastionary CLI — auth, licensing, payments, users, providers"
+description = "Bastionary CLI — auth, licensing, users, providers"
 requires-python = ">=3.10"
 dependencies = [
     "typer>=0.12",

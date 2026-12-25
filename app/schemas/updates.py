@@ -5,7 +5,7 @@ from datetime import datetime
 
 class UpdateCheckParams(BaseModel):
     """Query parameters for checking updates."""
-    app_identifier: str  # e.g. "com.summitflux.fluxsheets"
+    app_identifier: str  # e.g. "com.example.myapp"
     current_version: str  # e.g. "0.1.0"
     platform: str = "windows"  # windows, macos, linux, android
 

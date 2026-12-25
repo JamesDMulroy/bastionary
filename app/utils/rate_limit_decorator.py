@@ -58,24 +58,42 @@ def register_decorated_routes(app):
     Call this during app startup (lifespan) after all routers are included.
     """
     for route in app.routes:
-        endpoint = getattr(route, "endpoint", None)
-        if endpoint is None:
-            continue
+        _register_route_limit(route)
 
-        max_req = getattr(endpoint, "_rate_limit_requests", None)
-        if max_req is None:
-            continue
 
-        window = getattr(endpoint, "_rate_limit_window", 60)
-        route_methods = getattr(endpoint, "_rate_limit_methods", None)
-        path = getattr(route, "path", None)
+def _register_route_limit(route):
+    """Register the limit for one route entry, recursing into included routers.
 
-        if not path:
-            continue
+    Newer FastAPI stores each include_router() call as a wrapper entry that
+    resolves its prefix-joined routes lazily via effective_candidates(); the
+    resolved contexts expose the final path plus the original endpoint, so
+    decorated endpoints register under their effective paths. Older versions
+    list flat APIRoute objects, which the same endpoint/path handling covers.
+    """
+    effective = getattr(route, "effective_candidates", None)
+    if callable(effective):
+        for candidate in effective():
+            _register_route_limit(candidate)
+        return
 
-        # Get methods from the route itself if the decorator didn't specify
-        if route_methods is None:
-            route_methods = getattr(route, "methods", {"GET"})
+    endpoint = getattr(route, "endpoint", None)
+    if endpoint is None:
+        return
 
-        for method in route_methods:
-            register_endpoint_limit(method.upper(), path, max_req, window)
+    max_req = getattr(endpoint, "_rate_limit_requests", None)
+    if max_req is None:
+        return
+
+    window = getattr(endpoint, "_rate_limit_window", 60)
+    route_methods = getattr(endpoint, "_rate_limit_methods", None)
+    path = getattr(route, "path", None)
+
+    if not path:
+        return
+
+    # Get methods from the route itself if the decorator didn't specify
+    if route_methods is None:
+        route_methods = getattr(route, "methods", {"GET"})
+
+    for method in route_methods:
+        register_endpoint_limit(method.upper(), path, max_req, window)

@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import event
+from sqlalchemy.engine import make_url
 from config import get_settings
 
 
@@ -10,25 +11,37 @@ class Base(DeclarativeBase):
 
 settings = get_settings()
 
-# SQLite-specific: enable WAL mode and busy timeout for better concurrency
-connect_args = {}
-if "sqlite" in settings.database_url:
-    connect_args = {"timeout": 30}
+# covers: BAS-035
+def create_database_engine(database_url: str, *, echo: bool = False):
+    """Keep nested SQLite savepoints inside the caller's real transaction."""
+    sqlite = make_url(database_url).get_backend_name() == "sqlite"
+    created = create_async_engine(
+        database_url,
+        echo=echo,
+        connect_args={"timeout": 30} if sqlite else {},
+    )
+    if sqlite:
+        # SQLAlchemy's documented cross-version aiosqlite transaction control:
+        # https://docs.sqlalchemy.org/en/20/dialects/sqlite.html
+        @event.listens_for(created.sync_engine, "connect")
+        # covers: BAS-035
+        def _set_sqlite_transaction_mode(dbapi_conn, _):
+            dbapi_conn.isolation_level = None
+            cursor = dbapi_conn.cursor()
+            try:
+                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA busy_timeout=5000")
+            finally:
+                cursor.close()
 
-engine = create_async_engine(
-    settings.database_url,
-    echo=settings.debug,
-    connect_args=connect_args,
-)
+        @event.listens_for(created.sync_engine, "begin")
+        # covers: BAS-035
+        def _begin_sqlite_transaction(connection):
+            connection.exec_driver_sql("BEGIN")
+    return created
 
-# Enable WAL mode for SQLite on first connection
-if "sqlite" in settings.database_url:
-    @event.listens_for(engine.sync_engine, "connect")
-    def _set_sqlite_pragma(dbapi_conn, _):
-        cursor = dbapi_conn.cursor()
-        cursor.execute("PRAGMA journal_mode=WAL")
-        cursor.execute("PRAGMA busy_timeout=5000")
-        cursor.close()
+
+engine = create_database_engine(settings.database_url, echo=settings.debug)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 

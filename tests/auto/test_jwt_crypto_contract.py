@@ -45,7 +45,7 @@ def load_file(name, path):
     return module
 
 
-@pytest.fixture(params=["utils/jwt_codec.py", "app/utils/jwt_codec.py"])
+@pytest.fixture(params=["app/utils/jwt_codec.py"])
 def codec(request):
     # covers: BAS-001
     return load_file("synthetic_codec_" + request.param.replace("/", "_"), ROOT / request.param)
@@ -180,7 +180,7 @@ def test_apple_es256_client_secret(monkeypatch, private_keys):
 
 def test_oidc_id_token_remains_rsa_signed_with_kid(monkeypatch, private_keys):
     # covers: BAS-001
-    keys = load_file("synthetic_flat_jwt_keys", ROOT / "services/jwt_keys.py")
+    keys = load_file("synthetic_flat_jwt_keys", ROOT / "app/services/jwt_keys.py")
     key = private_keys["RS256"]
     private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     public = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)

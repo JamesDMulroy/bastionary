@@ -86,22 +86,27 @@ class TestCommandRateLimiter:
         assert remaining == 0, "Remaining should be 0"
 
     @pytest.mark.asyncio
-    async def test_payment_charge_limit(self):
-        """PAYMENT.CHARGE should allow 1 attempt/min per org."""
+    async def test_export_users_limit(self):
+        """EXPORT.USERS should allow 2 attempts/min per org."""
         org_id = "org-333"
         user_id = "user-333"
 
-        # First attempt should succeed
+        # First two attempts should succeed
         allowed, remaining, _ = await check_command_rate_limit(
-            user_id, org_id, "PAYMENT.CHARGE"
+            user_id, org_id, "EXPORT.USERS"
         )
-        assert allowed, "First charge should be allowed"
+        assert allowed, "First export should be allowed"
 
-        # Second attempt should fail
         allowed, remaining, _ = await check_command_rate_limit(
-            user_id, org_id, "PAYMENT.CHARGE"
+            user_id, org_id, "EXPORT.USERS"
         )
-        assert not allowed, "Second charge should be rate limited"
+        assert allowed, "Second export should be allowed"
+
+        # Third attempt should fail
+        allowed, remaining, _ = await check_command_rate_limit(
+            user_id, org_id, "EXPORT.USERS"
+        )
+        assert not allowed, "Third export should be rate limited"
 
     @pytest.mark.asyncio
     async def test_different_users_have_separate_limits(self):
@@ -164,16 +169,21 @@ class TestCommandRateLimiter:
         """Rate limit should apply even without user_id for org-level commands."""
         org_id = "org-777"
 
-        # PAYMENT.CHARGE is org-level
+        # EXPORT.USERS is org-level
         allowed1, _, _ = await check_command_rate_limit(
-            None, org_id, "PAYMENT.CHARGE"
+            None, org_id, "EXPORT.USERS"
         )
-        assert allowed1, "First charge (anon) should be allowed"
+        assert allowed1, "First export (anon) should be allowed"
 
         allowed2, _, _ = await check_command_rate_limit(
-            None, org_id, "PAYMENT.CHARGE"
+            None, org_id, "EXPORT.USERS"
         )
-        assert not allowed2, "Second charge (anon) should be rate limited"
+        assert allowed2, "Second export (anon) should be allowed"
+
+        allowed3, _, _ = await check_command_rate_limit(
+            None, org_id, "EXPORT.USERS"
+        )
+        assert not allowed3, "Third export (anon) should be rate limited"
 
     @pytest.mark.asyncio
     async def test_reset_after_window(self):

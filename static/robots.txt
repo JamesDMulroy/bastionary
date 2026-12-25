@@ -1,6 +1,0 @@
-User-agent: *
-Disallow: /admin
-Disallow: /api/
-Allow: /login
-Allow: /signup
-Allow: /

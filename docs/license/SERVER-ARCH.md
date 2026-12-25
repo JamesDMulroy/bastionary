@@ -3,7 +3,7 @@
 
 ### Overview
 
-Bastionary is a software system for managing licenses and subscriptions.
+Bastionary is a software system for managing sign-in and licenses.
 
 ### Integration
 

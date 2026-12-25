@@ -639,7 +639,6 @@ def _collect_metrics() -> dict:
         from routers.auth import LOGIN_COUNTERS
     except Exception:
         LOGIN_COUNTERS = {"ok": 0, "fail": 0, "mfa_challenge": 0, "blocked": 0}
-    pay_n = 0
     try:
         from services.sms.router import list_providers as _sp
         sms_n = len(_sp())
@@ -661,7 +660,6 @@ def _collect_metrics() -> dict:
     return {
         "uptime_seconds": round(_time.time() - _BOOT_TS, 1),
         "commands_registered": registry.count,
-        "providers_payment": pay_n,
         "providers_sms": sms_n,
         "providers_email": em_n,
         "requests_total": _COUNTERS["total"],
@@ -707,7 +705,6 @@ async def metrics(request: Request):
             f"bastionary_commands_registered {m['commands_registered']}",
             "# HELP bastionary_providers Number of registered providers by kind",
             "# TYPE bastionary_providers gauge",
-            f'bastionary_providers{{kind="payment"}} {m["providers_payment"]}',
             f'bastionary_providers{{kind="sms"}} {m["providers_sms"]}',
             f'bastionary_providers{{kind="email"}} {m["providers_email"]}',
             "# HELP bastionary_requests_total Total HTTP requests served since boot",
@@ -756,7 +753,6 @@ async def metrics(request: Request):
         "uptime_seconds": m["uptime_seconds"],
         "commands_registered": m["commands_registered"],
         "providers": {
-            "payment": m["providers_payment"],
             "sms": m["providers_sms"],
             "email": m["providers_email"],
         },

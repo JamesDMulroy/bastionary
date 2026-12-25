@@ -172,7 +172,7 @@ async def user_search(db, user, **params):
 
 async def team_create(db, user, **params):
     if not user.is_superadmin:
-        # Plan and seat limit are set by billing or a superadmin, never by the caller.
+        # Plan and seat limit are set by a superadmin, never by the caller.
         params.pop("plan", None)
         params.pop("max_members", None)
     team = await team_svc.create_team(db, user.id, **params)

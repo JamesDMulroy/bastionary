@@ -18,7 +18,6 @@ class Product(Base):
     price_cents: Mapped[int] = mapped_column(Integer)
     currency: Mapped[str] = mapped_column(String(3), default="usd")
     purchase_type: Mapped[str] = mapped_column(String(32), default="one_time")
-    # Generic multi-PSP product catalog mapping: {provider_name: {product_id, price_id, ...}}
     # Per-product license-key prefix (NXT-28). When set, license keys for this
     # product are branded <PREFIX>-XXXX-XXXX-XXXX; falls back to the global
     # BASTION_LICENSE_KEY_PREFIX when null. The multi-tenant-SaaS branding form.
