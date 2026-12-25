@@ -907,7 +907,7 @@ async def config_template_render(
 
     # The template text comes from the request. It renders in Jinja's sandbox
     # (no attribute walk to Python internals) and never sees the process
-    # environment, which holds the signing, database and payment secrets.
+    # environment, which holds the signing and database secrets.
     from jinja2.sandbox import SandboxedEnvironment, SecurityError
     env = SandboxedEnvironment(undefined=Undefined)
     try:

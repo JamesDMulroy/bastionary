@@ -5,9 +5,9 @@ _REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 _APP_DIR = os.path.join(_REPO_ROOT, "app")
 
 # covers: BAS-001 BAS-028
-# Match the deployed main:app entrypoint first. Retained app imports remain
-# available explicitly; they must not shadow the production modules under test.
-sys.path[:] = [_REPO_ROOT, _APP_DIR] + [
+# The app lives in one tree, app/, which is what the image ships (main:app).
+# Unqualified imports in the tests must resolve there.
+sys.path[:] = [_APP_DIR, _REPO_ROOT] + [
     _p for _p in sys.path if _p not in (_REPO_ROOT, _APP_DIR)
 ]
 

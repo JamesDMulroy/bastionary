@@ -7,4 +7,5 @@ from services.email import (
     aws_ses_adapter,
     resend_adapter,
     smtp_adapter,
+    cloudflare_adapter,
 )  # noqa: F401

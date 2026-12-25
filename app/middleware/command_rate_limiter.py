@@ -1,7 +1,7 @@
 """Per-command rate limiting middleware for the command-bus router layer.
 
 Provides command-specific and command-category rate limits on top of the HTTP middleware layer.
-This allows fine-grained control over sensitive operations (e.g., 1 PAYMENT.CHARGE/min/org).
+This allows fine-grained control over sensitive operations (e.g., 2 EXPORT.USERS/min/org).
 
 Architecture:
 - RateLimitConfig: registry of command -> (max_requests, window_seconds)
@@ -239,12 +239,12 @@ async def check_command_rate_limit(
     # Build rate limit key: "cmd:<command>:<org_id>" or "cmd:<command>:<user_id>"
     # (org level for bulk operations, user level for account-specific).
     #
-    # EXPORT.*/PAYMENT.* prefer an org-scoped key, but MUST still be limited when
+    # EXPORT.* prefers an org-scoped key, but MUST still be limited when
     # no org context is present: the previous `return True` here let an anonymous
-    # or org-less caller bypass the EXPORT/PAYMENT limit entirely. Fall back to the
+    # or org-less caller bypass the EXPORT limit entirely. Fall back to the
     # user/IP identity (passed in as user_id by the /execute caller) so the limit
     # always applies. (Audit: command-rl org_id=None bypass)
-    if command.startswith("EXPORT.") or command.startswith("PAYMENT."):
+    if command.startswith("EXPORT."):
         scope = org_id or user_id
         if not scope:
             return True, -1, now  # No identity at all — nothing to key on

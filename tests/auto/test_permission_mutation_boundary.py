@@ -26,7 +26,7 @@ from models.user import User
 from routers.permissions import router
 from routers.delegated_admin import router as delegated_router
 from routers.execute import router as execute_router
-from app.routers.execute import router as retained_execute_router
+from routers.execute import router as retained_execute_router
 from commands.registry import registry
 import commands.definitions  # noqa: F401 -- register the real command handlers
 from utils.errors import ForbiddenError
@@ -340,28 +340,17 @@ async def test_caller_can_grant_is_false_for_unavailable_callers(role_boundary, 
 
 
 # covers: BAS-022
-def test_retained_and_root_mutation_guards_have_matching_function_asts():
-    source_root = Path(__file__).resolve().parents[2]
-    functions = []
-    module_guards = []
-    for relative in ["services/permission.py", "app/services/permission.py"]:
-        tree = ast.parse((source_root / relative).read_text(encoding="utf-8-sig"))
-        module_guards.append([ast.dump(node, include_attributes=False) for node in tree.body
-                              if isinstance(node, (ast.Import, ast.ImportFrom)) or
-                              (isinstance(node, ast.Assign) and any(
-                                  isinstance(target, ast.Name) and target.id == "SYS_ADMIN_CODE"
-                                  for target in node.targets))])
-        functions.append({node.name: ast.dump(node, include_attributes=False)
-                          for node in tree.body
-                          if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))})
+def test_mutation_guards_are_all_defined_in_the_app_tree():
+    source = Path(__file__).resolve().parents[2] / "app" / "services" / "permission.py"
+    tree = ast.parse(source.read_text(encoding="utf-8-sig"))
+    functions = {node.name for node in tree.body
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     names = {"_active_caller", "_require_team_membership", "_scope_codes",
              "_require_mutation_capability", "caller_can_grant", "_ensure_can_grant_codes",
              "_role_for_mutation", "_role_permission_codes", "create_role", "update_role",
              "delete_role", "assign_role", "remove_role"}
-    assert module_guards[0] == module_guards[1], "Retained guard imports/constants diverged"
-    assert names <= functions[0].keys() and names <= functions[1].keys()
-    for name in names:
-        assert functions[0][name] == functions[1][name], f"Retained mutation guard diverged: {name}"
+    assert names <= functions
+    assert not (source.parents[2] / "services" / "permission.py").exists(), "A second copy of the app tree is back"
 
 
 # covers: BAS-022

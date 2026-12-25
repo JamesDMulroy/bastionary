@@ -71,7 +71,6 @@ Overall, the factory pattern is a valuable tool in the toolset of a software dev
 
 *   **User registration**: Create a user with a unique email address.
 *   **Order creation**: Create an order with a specific status (e.g., "pending" or "delivered").
-*   **Payment creation**: Create a payment with a specific status (e.g., "pending" or "processed").
 
 ### Implementation
 

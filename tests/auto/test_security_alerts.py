@@ -30,7 +30,7 @@ from services.security_alerts import enqueue_privileged_signin, enqueue_privileg
 
 @pytest_asyncio.fixture
 # covers: BAS-037
-async def alert_db():
+async def alert_db(monkeypatch):
     # covers: BAS-037
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
@@ -54,14 +54,26 @@ async def alert_db():
                 SecurityAuditEntry.__table__, SecurityAlertCursor.__table__, SecurityAlertGroup.__table__,
             ]
             # The live root uses a DB JTI guard; retained app/ uses its older cache.
-            magic_jti = Base.metadata.tables.get("magic_link_used_jti")
-            if magic_jti is not None:
-                tables.append(magic_jti)
+            # Sign-in paths also read hook, flow, risk, claim and identity-provider
+            # tables. Load the sign-in services, then add every table they register.
+            import importlib
+            for module in ("services.custom_claims", "services.auth", "services.magic_link",
+                           "services.email_otp", "services.flow_runner", "services.auth_hooks",
+                           "services.risk_engine", "services.anomaly_detection",
+                           "services.impossible_travel", "models.domain_idp"):
+                importlib.import_module(module)
+            listed = {table.name for table in tables}
+            tables.extend(t for t in Base.metadata.sorted_tables if t.name not in listed)
             await connection.run_sync(lambda sync: Base.metadata.create_all(sync, tables=tables))
             await connection.execute(text(
                 "INSERT INTO security_alert_cursor (id, start_event_id, last_event_id) VALUES (1, 0, 0)"
             ))
-        yield async_sessionmaker(engine, expire_on_commit=False)
+        maker = async_sessionmaker(engine, expire_on_commit=False)
+        # Out-of-band writers (failed-attempt counters) open their own session:
+        # point them at this test schema, not the default application database.
+        import database
+        monkeypatch.setattr(database, "async_session", maker)
+        yield maker
     finally:
         await engine.dispose()
         async with control.begin() as connection:
@@ -561,7 +573,9 @@ async def test_successful_email_otp_login_enqueues_and_failure_does_not(alert_db
         result = await otp_login(db, "otp-owner@example.invalid", code)
         assert result["user_id"] == owner_id and result["access_token"]
         jobs = (await db.execute(select(MailDeliveryJob))).scalars().all()
-        assert len(jobs) == 1 and jobs[0].idempotency_key.startswith("security_signin/email_otp/")
+        # The OTP sign-in opens a real session, so the alert is keyed by that session.
+        assert len(jobs) == 1 and jobs[0].idempotency_key.startswith("security_signin/")
+        assert not jobs[0].idempotency_key.startswith("security_signin/email_otp/")
         await db.rollback()
     async with alert_db() as db:
         assert (await db.execute(select(MailDeliveryJob))).scalars().all() == []

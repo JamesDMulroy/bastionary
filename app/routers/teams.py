@@ -20,7 +20,7 @@ router = APIRouter(prefix="/teams", tags=["teams"])
 async def create_team(body: TeamCreateParams, user: User = Depends(require_user),
                       db: AsyncSession = Depends(get_db)):
     try:
-        # Plan and seat limit are set by billing or a superadmin, never by the caller.
+        # Plan and seat limit are set by a superadmin, never by the caller.
         locked = set() if user.is_superadmin else {"plan", "max_members"}
         team = await team_svc.create_team(db, user.id, **body.model_dump(exclude=locked))
         return success_response("TEAM.CREATE", {

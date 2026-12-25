@@ -56,6 +56,3 @@
 4.  **Content Filtering and Recommendation**
     *   Develop and implement an AI-driven content filtering and recommendation system.
     *   Continuously iterate on user feedback and improve content discovery experience.
-5.  **Monetization**
-    *   Explore revenue models, including subscription-based, advertising, and sponsored content.
-    *   Develop a robust payment and transaction system for creators and viewers.

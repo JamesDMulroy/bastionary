@@ -58,7 +58,7 @@ def render(namespace, css, **changes):
 class ManagedLoginCssContract(unittest.TestCase):
     """Both supported source trees must enforce the same context; covers: BAS-001."""
 
-    sources = ("services/managed_login.py", "app/services/managed_login.py")
+    sources = ("app/services/managed_login.py",)
 
     def test_stored_css_cannot_escape_style(self):
         # covers: BAS-001
@@ -155,7 +155,7 @@ class ManagedLoginCssContract(unittest.TestCase):
 
     def test_form_action_matches_registered_hosted_post_route(self):
         # covers: BAS-001
-        root = Path(__file__).resolve().parents[2]
+        root = Path(__file__).resolve().parents[2] / 'app'
         router = ast.parse((root / 'routers/managed_login.py').read_text(encoding='utf-8'))
         post_paths = [decorator.args[0].value for node in router.body
                       if isinstance(node, ast.AsyncFunctionDef) for decorator in node.decorator_list

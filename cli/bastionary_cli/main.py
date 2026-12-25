@@ -18,7 +18,7 @@ from bastionary_cli.config import CliConfig
 
 app = typer.Typer(
     name="bastionary",
-    help="Bastionary CLI — auth, licensing, payments, providers (and more).",
+    help="Bastionary CLI — auth, licensing, providers (and more).",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )
@@ -125,7 +125,7 @@ def status():
 
 @app.command(name="exec")
 def exec_cmd(
-    command: str = typer.Argument(..., help="Command name, e.g. PAYMENT.LIST_PROVIDERS"),
+    command: str = typer.Argument(..., help="Command name, e.g. EMAIL.LIST_PROVIDERS"),
     params: Optional[str] = typer.Option(None, "--params", "-p", help="JSON params"),
 ):
     """Execute any Command-Code API command."""
@@ -145,7 +145,7 @@ def exec_cmd(
 
 
 @app.command()
-def commands(prefix: Optional[str] = typer.Argument(None, help="Optional prefix filter (e.g. PAYMENT.)")):
+def commands(prefix: Optional[str] = typer.Argument(None, help="Optional prefix filter (e.g. EMAIL.)")):
     """List every command exposed by the server."""
     try:
         result = _client().execute("META.LIST_COMMANDS", {})
@@ -168,7 +168,7 @@ def commands(prefix: Optional[str] = typer.Argument(None, help="Optional prefix 
 
 # ── providers ─────────────────────────────────────────────────────────────────
 
-providers_app = typer.Typer(help="Inspect/configure payment, SMS, and email providers.")
+providers_app = typer.Typer(help="Inspect/configure SMS and email providers.")
 app.add_typer(providers_app, name="providers")
 
 
@@ -185,7 +185,6 @@ def _list_providers_table(title: str, items: list[dict]) -> Table:
 
 def _providers_for(domain: str) -> list[dict]:
     cmd = {
-        "payments": "PAYMENT.LIST_PROVIDERS",
         "sms": "SMS.LIST_PROVIDERS",
         "email": "EMAIL.LIST_PROVIDERS",
     }[domain]
@@ -198,9 +197,9 @@ def _providers_for(domain: str) -> list[dict]:
 
 @providers_app.command("list")
 def providers_list():
-    """Show payments, SMS, and email providers all at once."""
+    """Show SMS and email providers all at once."""
     try:
-        for domain, label in [("payments", "Payments"), ("sms", "SMS"), ("email", "Email")]:
+        for domain, label in [("sms", "SMS"), ("email", "Email")]:
             console.print(_list_providers_table(label, _providers_for(domain)))
     except BastionaryError as e:
         console.print(f"[red]✗[/] {e}")
@@ -209,17 +208,16 @@ def providers_list():
 
 @providers_app.command("set-default")
 def providers_set_default(
-    domain: str = typer.Argument(..., help="payments | sms | email"),
+    domain: str = typer.Argument(..., help="sms | email"),
     name: str = typer.Argument(..., help="provider name"),
 ):
     """Set the default provider for a given domain."""
     cmd = {
-        "payments": "PAYMENT.SET_DEFAULT_PROVIDER",
         "sms": "SMS.SET_DEFAULT_PROVIDER",
         "email": "EMAIL.SET_DEFAULT_PROVIDER",
     }.get(domain)
     if not cmd:
-        console.print("[red]✗[/] domain must be payments | sms | email")
+        console.print("[red]✗[/] domain must be sms | email")
         raise typer.Exit(1)
     try:
         result = _client().execute(cmd, {"provider": name})

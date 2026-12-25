@@ -15,7 +15,7 @@
 
 - **Data**:
   - user data: `data/userdata.json` (user preferences, login info)
-  - product data: `data/productdata.json` (product info, pricing, features)
+  - product data: `data/productdata.json` (product info, features)
   - language dictionaries: `data/languagedictionary.json` (translations, language support)
 
 - **Documentation**:

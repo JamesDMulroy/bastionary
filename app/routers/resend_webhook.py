@@ -146,7 +146,7 @@ async def resend_inbound(
         }
       }
     NOTE: requires Resend Pro plan with `receiving` capability enabled on
-    bastionary.com. Free plan returns this route as 200 OK no-op so any test
+    your sending domain. This route returns 200 OK as a no-op so any test
     POSTs from the dashboard succeed; real routing happens after upgrade.
     """
     raw = await request.body()

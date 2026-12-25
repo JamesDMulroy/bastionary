@@ -4,7 +4,6 @@ import os
 import pytest
 import numpy as np
 import torch
-from PIL import Image
 from torch import Tensor
 
 from fastapi import FastAPI

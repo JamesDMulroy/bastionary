@@ -8,6 +8,7 @@ import time
 
 import pyotp
 import qrcode
+from qrcode.image.pure import PyPNGImage
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -50,9 +51,10 @@ def _claim_totp_code(user_id: str, code: str) -> None:
 
 def _generate_qr_data_url(secret: str, email: str) -> str:
     uri = pyotp.TOTP(secret).provisioning_uri(name=email, issuer_name=ISSUER_NAME)
-    img = qrcode.make(uri)
+    # Pure-Python PNG writer: no image library to keep patched.
+    img = qrcode.make(uri, image_factory=PyPNGImage)
     buf = io.BytesIO()
-    img.save(buf, format="PNG")
+    img.save(buf)
     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
     return f"data:image/png;base64,{b64}"
 
