@@ -122,7 +122,7 @@ def _serialize_license(lic: License) -> dict:
         "license_id": lic.id,
         "tier": lic.tier,
         "status": lic.status,
-        "purchase_type": lic.purchase_type,
+        "license_type": lic.license_type,
         "max_activations": lic.max_activations,
         "activation_count": lic.activation_count,
         "seats_used": lic.seats_used,
@@ -187,7 +187,7 @@ async def get_tenant_license(
             "tenant": tenant,
             "license": _serialize_license(lic),
             "tier": lic.tier,
-            "plan": lic.purchase_type,
+            "plan": lic.license_type,
             "quotas": _quotas_for_tier(lic.tier),
             "expires_at": lic.expires_at.isoformat() if lic.expires_at else None,
             "is_expired": (

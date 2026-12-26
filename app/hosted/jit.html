@@ -119,10 +119,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -150,7 +151,7 @@ async function createMapping() {
     // Auto-load for the same org
     document.getElementById('list-org').value = org;
     loadMappings();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function loadMappings() {
@@ -165,13 +166,13 @@ async function loadMappings() {
     list.innerHTML = mappings.map(m => `
       <div class="glass rounded-xl p-4 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <span class="pill pill-group mono">${m.idp_group}</span>
+          <span class="pill pill-group mono">${escH(m.idp_group)}</span>
           <span class="arrow">→</span>
-          <span class="pill pill-role">${m.role}</span>
+          <span class="pill pill-role">${escH(m.role)}</span>
         </div>
-        <button class="btn btn-danger text-xs py-1.5" onclick="deleteMapping('${org}','${m.idp_group}')">Remove</button>
+        <button class="btn btn-danger text-xs py-1.5" onclick="deleteMapping('${escJ(org)}','${escJ(m.idp_group)}')">Remove</button>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function deleteMapping(org, group) {

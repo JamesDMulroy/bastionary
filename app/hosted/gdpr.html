@@ -182,9 +182,10 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 
 async function cmd(command, params = {}) {
   const r = await fetch(API, {
@@ -216,7 +217,7 @@ async function exportData() {
     a.href = url; a.download = `gdpr-export-${user_id}.json`; a.click();
     el.innerHTML = '<div class="notice notice-green">Data exported and downloaded.</div>';
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Export failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Export failed')}</div>`;
   }
 }
 
@@ -229,8 +230,8 @@ async function anonymizeUser() {
   const r = await cmd('GDPR.ANONYMIZE', { user_id });
   const el = document.getElementById('anon-result');
   el.innerHTML = r.ok
-    ? `<div class="notice notice-green">User ${user_id} anonymized. PII has been pseudonymized.</div>`
-    : `<div class="notice notice-red">${r.error || 'Anonymization failed'}</div>`;
+    ? `<div class="notice notice-green">User ${escH(user_id)} anonymized. PII has been pseudonymized.</div>`
+    : `<div class="notice notice-red">${escH(r.error || 'Anonymization failed')}</div>`;
   if (r.ok) document.getElementById('anon-confirm').checked = false;
 }
 
@@ -241,8 +242,8 @@ async function purgeData() {
   const r = await cmd('GDPR.PURGE');
   const el = document.getElementById('purge-result');
   el.innerHTML = r.ok
-    ? `<div class="notice notice-green">Purge complete. ${r.data?.deleted_count ?? ''} records removed.</div>`
-    : `<div class="notice notice-red">${r.error || 'Purge failed'}</div>`;
+    ? `<div class="notice notice-green">Purge complete. ${escH(r.data?.deleted_count ?? '')} records removed.</div>`
+    : `<div class="notice notice-red">${escH(r.error || 'Purge failed')}</div>`;
   if (r.ok) document.getElementById('purge-confirm').checked = false;
 }
 </script>

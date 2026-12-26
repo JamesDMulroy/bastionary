@@ -294,8 +294,9 @@
 
 </div><!-- /main -->
 
+<script src="/static/esc.js"></script>
 <script>
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function exec(command, params = {}) {
   const r = await fetch('/api/v1/execute', {
@@ -335,9 +336,9 @@ document.getElementById('btn-create-challenge').addEventListener('click', async 
     document.getElementById('challenge-txt').textContent = d.txt_record || d.challenge || JSON.stringify(d);
     document.getElementById('challenge-panel').classList.remove('hide');
     document.getElementById('verify-alert').innerHTML = '';
-    document.getElementById('create-alert').innerHTML = `<div class="alert alert-ok mt-3">DNS challenge created for <strong>${domain}</strong>. Add the TXT record below and click Verify when done.</div>`;
+    document.getElementById('create-alert').innerHTML = `<div class="alert alert-ok mt-3">DNS challenge created for <strong>${escH(domain)}</strong>. Add the TXT record below and click Verify when done.</div>`;
   } catch(e) {
-    document.getElementById('create-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('create-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Generate DNS Challenge';
   }
@@ -362,15 +363,15 @@ document.getElementById('btn-verify-domain').addEventListener('click', async () 
     document.getElementById('verify-alert').innerHTML = verified
       ? `<div class="alert alert-ok">
           <div class="font-semibold">✓ Domain verified!</div>
-          <div class="text-xs mt-1">${currentDomain} is now linked to your organization.</div>
+          <div class="text-xs mt-1">${escH(currentDomain)} is now linked to your organization.</div>
         </div>`
       : `<div class="alert" style="background:rgba(251,191,36,0.10);color:#fde68a;border:1px solid rgba(251,191,36,0.25)">
           <div class="font-semibold">⏳ Not yet verified</div>
           <div class="text-xs mt-1">DNS record not found. Check the TXT record is correct and wait for propagation, then try again.</div>
-          ${d.message ? `<div class="text-xs mt-1 opacity-70">${d.message}</div>` : ''}
+          ${d.message ? `<div class="text-xs mt-1 opacity-70">${escH(d.message)}</div>` : ''}
         </div>`;
   } catch(e) {
-    document.getElementById('verify-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('verify-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Verify Domain';
     btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Verify Domain`;

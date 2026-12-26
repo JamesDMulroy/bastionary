@@ -159,9 +159,10 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 let currentEnforced = false;
 
 async function cmd(command, params = {}) {
@@ -214,7 +215,7 @@ async function toggleEnforcement() {
     updateToggleUI(newVal);
     el.innerHTML = `<div class="notice ${newVal ? 'notice-green' : 'notice-amber'}">SSO enforcement ${newVal ? 'enabled' : 'disabled'} for this organization.</div>`;
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -224,8 +225,8 @@ async function toggleBypass(grant) {
   if (!targetOrg) return;
   const r = await cmd('SSO.BYPASS_ORG', { org_id: targetOrg });
   document.getElementById('bypass-result').innerHTML = r.ok
-    ? `<div class="notice notice-amber">${grant ? 'Bypass granted' : 'Bypass removed'} for org ${targetOrg}.</div>`
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    ? `<div class="notice notice-amber">${grant ? 'Bypass granted' : 'Bypass removed'} for org ${escH(targetOrg)}.</div>`
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function loadGlobalStatus() {
@@ -238,8 +239,8 @@ async function loadGlobalStatus() {
     <div class="grid md:grid-cols-2 gap-4 mt-2">
       ${Object.entries(d).map(([k, v]) => `
         <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
-          <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">${k}</div>
-          <div style="font-size:13px">${typeof v === 'boolean' ? (v ? '<span class="pill pill-green">Yes</span>' : '<span class="pill pill-red">No</span>') : String(v)}</div>
+          <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">${escH(k)}</div>
+          <div style="font-size:13px">${typeof v === 'boolean' ? (v ? '<span class="pill pill-green">Yes</span>' : '<span class="pill pill-red">No</span>') : escH(String(v))}</div>
         </div>`).join('')}
     </div>`;
 }

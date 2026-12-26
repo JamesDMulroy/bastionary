@@ -192,9 +192,10 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 
 async function cmd(command, params = {}) {
   const r = await fetch(API, {
@@ -227,9 +228,9 @@ function provCard(p) {
   const color = PROV_COLORS[name] || '#e8702a';
   return `
     <div class="provider-row flex items-center gap-3">
-      <div class="prov-icon" style="background:${color}18;border:1px solid ${color}40;color:${color}">${name.substring(0,2).toUpperCase()}</div>
+      <div class="prov-icon" style="background:${color}18;border:1px solid ${color}40;color:${color}">${escH(String(name).substring(0,2).toUpperCase())}</div>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:600">${name}</div>
+        <div style="font-size:13px;font-weight:600">${escH(name)}</div>
         ${p.configured !== undefined ? `<div class="muted" style="font-size:11px">${p.configured ? 'Configured' : 'Not configured'}</div>` : ''}
       </div>
       ${isDefault ? '<span class="pill pill-green">Default</span>' : ''}
@@ -250,7 +251,7 @@ async function setEmailDefault() {
   const r = await cmd('EMAIL.SET_DEFAULT_PROVIDER', { provider });
   document.getElementById('email-default-result').innerHTML = r.ok
     ? '<div class="notice notice-green">Default set.</div>'
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   if (r.ok) loadEmailProviders();
 }
 
@@ -269,7 +270,7 @@ async function sendEmail() {
   const r = await cmd('EMAIL.SEND', params);
   document.getElementById('email-send-result').innerHTML = r.ok
     ? '<div class="notice notice-green">Email sent.</div>'
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function loadSmsProviders() {
@@ -286,7 +287,7 @@ async function setSmsDefault() {
   const r = await cmd('SMS.SET_DEFAULT_PROVIDER', { provider });
   document.getElementById('sms-default-result').innerHTML = r.ok
     ? '<div class="notice notice-green">Default set.</div>'
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   if (r.ok) loadSmsProviders();
 }
 
@@ -300,7 +301,7 @@ async function sendSms() {
   const r = await cmd('SMS.SEND', params);
   document.getElementById('sms-send-result').innerHTML = r.ok
     ? '<div class="notice notice-green">SMS sent.</div>'
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 loadEmailProviders();

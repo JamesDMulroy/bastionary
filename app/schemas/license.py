@@ -6,7 +6,7 @@ class LicenseCreateParams(BaseModel):
     app_slug: str
     user_id: str | None = None
     tier: str = "standard"
-    purchase_type: str = "one_time"
+    license_type: str = "standard"
     max_activations: int = Field(3, ge=1, le=1000)
     expires_at: str | None = None
     metadata: dict | None = None
@@ -64,11 +64,11 @@ class LicenseOut(BaseModel):
     key: str
     tier: str
     status: str
-    purchase_type: str
+    license_type: str
     machine_fingerprint: str | None = None
     max_activations: int
     activation_count: int
-    purchased_at: datetime
+    issued_at: datetime
     expires_at: datetime | None = None
     revoked_at: datetime | None = None
     created_at: datetime

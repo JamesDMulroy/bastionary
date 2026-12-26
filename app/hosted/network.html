@@ -130,10 +130,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -156,7 +157,7 @@ function openCreate() {
 
 function typePill(t) {
   const cls = { private:'pill-private', public:'pill-public', vpc:'pill-vpc' }[t] || 'pill-private';
-  return `<span class="pill ${cls}">${t || 'private'}</span>`;
+  return `<span class="pill ${cls}">${escH(t || 'private')}</span>`;
 }
 
 async function loadNetworks() {
@@ -170,15 +171,15 @@ async function loadNetworks() {
       <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 mb-1">
-            <span class="font-semibold">${n.name}</span>
+            <span class="font-semibold">${escH(n.name)}</span>
             ${typePill(n.type)}
           </div>
-          <div class="text-xs text-white/50">CIDR: ${n.cidr || '—'} · Region: ${n.region || '—'}</div>
-          ${n.org_id ? `<div class="text-xs text-white/40 mt-0.5">Org: ${n.org_id}</div>` : ''}
+          <div class="text-xs text-white/50">CIDR: ${escH(n.cidr || '—')} · Region: ${escH(n.region || '—')}</div>
+          ${n.org_id ? `<div class="text-xs text-white/40 mt-0.5">Org: ${escH(n.org_id)}</div>` : ''}
         </div>
-        <button class="btn btn-danger text-xs py-1.5" onclick="deleteNetwork('${n.name}')">Delete</button>
+        <button class="btn btn-danger text-xs py-1.5" onclick="deleteNetwork('${escJ(n.name)}')">Delete</button>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function createNetwork() {
@@ -202,7 +203,7 @@ async function createNetwork() {
     msg.innerHTML = '<span class="text-green-300">✓ Network created.</span>';
     setTimeout(() => document.getElementById('create-form').classList.add('hidden'), 800);
     loadNetworks();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function deleteNetwork(name) {

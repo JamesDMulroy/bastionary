@@ -140,10 +140,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -168,7 +169,7 @@ async function rotateToken() {
   try {
     const data = await cmd('TOKEN.ROTATE', { old_token: old });
     if (data.rotated === false) {
-      msg.innerHTML = `<span class="text-amber-300">Token not rotated: ${data.reason || 'not eligible'}</span>`;
+      msg.innerHTML = `<span class="text-amber-300">Token not rotated: ${escH(data.reason || 'not eligible')}</span>`;
       return;
     }
     const newToken = data.token || data.refresh_token || data.access_token || JSON.stringify(data);
@@ -176,7 +177,7 @@ async function rotateToken() {
     document.getElementById('rot-out').textContent = newToken;
     result.classList.remove('hidden');
     document.getElementById('rot-token').value = '';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 function copyNew() {
@@ -213,10 +214,10 @@ async function confirmRevoke() {
   document.getElementById('fam-btn-row').classList.remove('hidden');
   try {
     await cmd('TOKEN.REVOKE_FAMILY', { family_id: pendingFamilyId });
-    msg.innerHTML = `<span class="text-green-300">✓ Family ${pendingFamilyId} fully revoked. All sessions ended.</span>`;
+    msg.innerHTML = `<span class="text-green-300">✓ Family ${escH(pendingFamilyId)} fully revoked. All sessions ended.</span>`;
     document.getElementById('fam-id').value = '';
     pendingFamilyId = null;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 const t = token();

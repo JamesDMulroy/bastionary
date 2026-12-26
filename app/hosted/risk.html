@@ -161,9 +161,10 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 const history = [];
 
 async function cmd(command, params = {}) {
@@ -249,8 +250,8 @@ async function assessRisk() {
     ${factors.map(f => `
       <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
         <span style="color:#ef4444;font-size:12px">▲</span>
-        <span style="font-size:12px">${typeof f === 'object' ? (f.factor || f.name || JSON.stringify(f)) : f}</span>
-        ${typeof f === 'object' && f.weight ? `<span class="pill pill-red" style="margin-left:auto">+${f.weight}</span>` : ''}
+        <span style="font-size:12px">${escH(typeof f === 'object' ? (f.factor || f.name || JSON.stringify(f)) : f)}</span>
+        ${typeof f === 'object' && f.weight ? `<span class="pill pill-red" style="margin-left:auto">+${escH(f.weight)}</span>` : ''}
       </div>`).join('')}
   ` : '';
 
@@ -269,10 +270,10 @@ function renderHistory() {
     const dec = DECISIONS[h.decision] || { icon: '❓', text: h.decision };
     return `
       <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);margin-bottom:6px">
-        <span style="font-size:18px">${dec.icon}</span>
+        <span style="font-size:18px">${escH(dec.icon)}</span>
         <div style="flex:1">
-          <div style="font-size:12px;font-weight:600">${dec.text} — Score ${h.score} <span style="color:${color};font-weight:700">(${h.label})</span></div>
-          <div class="muted" style="font-size:11px">${h.ts} · ${Object.entries(h.params).filter(([,v]) => v === true).map(([k]) => k.replace(/_/g,' ')).join(', ') || 'baseline'}</div>
+          <div style="font-size:12px;font-weight:600">${escH(dec.text)} — Score ${escH(h.score)} <span style="color:${color};font-weight:700">(${escH(h.label)})</span></div>
+          <div class="muted" style="font-size:11px">${escH(h.ts)} · ${escH(Object.entries(h.params).filter(([,v]) => v === true).map(([k]) => k.replace(/_/g,' ')).join(', ') || 'baseline')}</div>
         </div>
       </div>`;
   }).join('');

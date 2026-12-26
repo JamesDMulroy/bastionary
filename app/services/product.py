@@ -21,12 +21,9 @@ async def create_product(
     app_slug: str,
     name: str,
     slug: str,
-    price_cents: int,
     tagline: str | None = None,
     description: str | None = None,
     version: str = "1.0.0",
-    currency: str = "usd",
-    purchase_type: str = "one_time",
     features: list | None = None,
     system_requirements: dict | None = None,
     download_url: str | None = None,
@@ -53,9 +50,6 @@ async def create_product(
         tagline=tagline,
         description=description,
         version=version,
-        price_cents=price_cents,
-        currency=currency,
-        purchase_type=purchase_type,
         features=features,
         system_requirements=system_requirements,
         download_url=download_url,
@@ -73,8 +67,8 @@ async def update_product(db: AsyncSession, product_id: str | None = None,
                          slug: str | None = None, **fields) -> Product:
     product = await get_product(db, slug=slug, product_id=product_id)
     updatable = [
-        "name", "tagline", "description", "version", "price_cents", "currency",
-        "purchase_type", "features", "system_requirements",
+        "name", "tagline", "description", "version",
+        "features", "system_requirements",
         "download_url", "download_filename", "download_size_bytes", "update_url",
         "changelog", "is_active", "license_key_prefix",
     ]
@@ -111,7 +105,6 @@ async def get_product(db: AsyncSession, slug: str | None = None,
 async def list_products(
     db: AsyncSession,
     is_active: bool | None = None,
-    purchase_type: str | None = None,
     page: int = 1,
     per_page: int = 50,
 ) -> dict:
@@ -121,9 +114,6 @@ async def list_products(
     if is_active is not None:
         query = query.where(Product.is_active == is_active)
         count_query = count_query.where(Product.is_active == is_active)
-    if purchase_type:
-        query = query.where(Product.purchase_type == purchase_type)
-        count_query = count_query.where(Product.purchase_type == purchase_type)
 
     total_result = await db.execute(count_query)
     total = total_result.scalar()

@@ -272,9 +272,10 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 let debTimer;
 
 async function cmd(command, params = {}) {
@@ -319,19 +320,19 @@ async function loadConnections() {
         <div class="flex items-center gap-3">
           <div class="provider-icon ${c.type === 'saml' ? 'pi-saml' : 'pi-oidc'}">${c.type === 'saml' ? 'S' : 'O'}</div>
           <div>
-            <div style="font-size:14px;font-weight:600">${c.name}</div>
-            <div class="muted mono" style="font-size:11px">${c.connection_id || c.id}</div>
+            <div style="font-size:14px;font-weight:600">${escH(c.name)}</div>
+            <div class="muted mono" style="font-size:11px">${escH(c.connection_id || c.id)}</div>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="pill ${c.type === 'saml' ? 'pill-blue' : 'pill-purple'}">${c.type}</span>
+          <span class="pill ${c.type === 'saml' ? 'pill-blue' : 'pill-purple'}">${escH(c.type)}</span>
           <span class="pill ${c.enabled !== false ? 'pill-green' : 'pill-red'}">${c.enabled !== false ? 'Active' : 'Disabled'}</span>
-          <button class="btn-green btn-sm" onclick="testConn('${c.connection_id || c.id}')">Test</button>
-          <button class="btn-amber btn-sm" onclick="editConn(${JSON.stringify(c).replace(/"/g,'&quot;')})">Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteConn('${c.connection_id || c.id}', '${c.name}')">Delete</button>
+          <button class="btn-green btn-sm" onclick="testConn('${escJ(c.connection_id || c.id)}')">Test</button>
+          <button class="btn-amber btn-sm" onclick="editConn(${escH(JSON.stringify(c))})">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteConn('${escJ(c.connection_id || c.id)}', '${escJ(c.name)}')">Delete</button>
         </div>
       </div>
-      ${c.config ? `<div class="mt-3"><pre class="json-view" style="max-height:80px">${JSON.stringify(c.config, null, 2)}</pre></div>` : ''}
+      ${c.config ? `<div class="mt-3"><pre class="json-view" style="max-height:80px">${escH(JSON.stringify(c.config, null, 2))}</pre></div>` : ''}
     </div>
   `).join('');
 }
@@ -365,7 +366,7 @@ async function createConnection() {
     loadConnections();
     setTimeout(() => closeModal('create-modal'), 1200);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -394,7 +395,7 @@ async function saveEdit() {
     loadConnections();
     setTimeout(() => closeModal('edit-modal'), 1200);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 

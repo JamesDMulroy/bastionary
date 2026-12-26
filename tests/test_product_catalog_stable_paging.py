@@ -22,7 +22,7 @@ def test_product_catalog_page_has_stable_tie_order_and_keeps_filters():
             return self.name + " DESC"
 
     product = SimpleNamespace(**{
-        n: Column(n) for n in ("id", "created_at", "is_active", "purchase_type")
+        n: Column(n) for n in ("id", "created_at", "is_active")
     })
 
     class Select:
@@ -51,10 +51,10 @@ def test_product_catalog_page_has_stable_tie_order_and_keeps_filters():
                  func=SimpleNamespace(count=lambda _: "COUNT(*)"))
     exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), "exec"), scope)
     with sqlite3.connect(":memory:") as connection:
-        connection.execute("CREATE TABLE catalog(id, created_at, is_active, purchase_type)")
-        connection.executemany("INSERT INTO catalog VALUES(?,?,?,?)", [
-            (101, 2, True, "inert"), (102, 2, True, "inert"),
-            (103, 3, True, "other"), (105, 3, False, "inert"),
+        connection.execute("CREATE TABLE catalog(id, created_at, is_active)")
+        connection.executemany("INSERT INTO catalog VALUES(?,?,?)", [
+            (101, 2, True), (102, 2, True),
+            (103, 1, True), (105, 3, False),
         ])
 
         class SyntheticDB:
@@ -77,8 +77,8 @@ def test_product_catalog_page_has_stable_tie_order_and_keeps_filters():
                 )
 
         db = SyntheticDB()
-        first = asyncio.run(scope["list_products"](db, is_active=True, purchase_type="inert", page=1, per_page=1))
-        second = asyncio.run(scope["list_products"](db, is_active=True, purchase_type="inert", page=2, per_page=1))
+        first = asyncio.run(scope["list_products"](db, is_active=True, page=1, per_page=1))
+        second = asyncio.run(scope["list_products"](db, is_active=True, page=2, per_page=1))
         assert first["items"] == [102] and second["items"] == [101]
-        assert first["total"] == second["total"] == 2
+        assert first["total"] == second["total"] == 3
         assert db.statements[-1][1:] == (("created_at DESC", "id DESC"), 1, 1)

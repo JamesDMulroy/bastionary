@@ -266,12 +266,12 @@
 
 <script>
 const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 const STATE = { keys: [], selectedScopes: new Set(['read']) };
 const KNOWN_SCOPES = ['read','write','admin','webhooks','licenses','teams'];
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtDate(s) {
   if (!s) return '—';
   const d = new Date(s);
@@ -303,7 +303,7 @@ async function exec(command, params = {}) {
 function renderChips() {
   $('scope-chips').innerHTML = KNOWN_SCOPES.map(s => {
     const on = STATE.selectedScopes.has(s);
-    return `<div class="scope-chip${on ? ' on' : ''}" data-scope="${s}">${s}</div>`;
+    return `<div class="scope-chip${on ? ' on' : ''}" data-scope="${esc(s)}">${esc(s)}</div>`;
   }).join('');
   document.querySelectorAll('#scope-chips .scope-chip').forEach(el => {
     el.onclick = () => {

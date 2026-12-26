@@ -33,11 +33,8 @@ We strongly recommend upgrading to the latest LTS version as soon as possible.
 
 ## Example of a Successful Upgrade
 
-1.  Check the [upgrade documentation][UPGRADE-DOC] for specific instructions.
+1.  Check the release notes for specific instructions.
 2.  Follow the instructions to the letter.
 3.  Test the upgrade in a non-production environment before applying it to production.
 4.  Verify the functionality of your application after the upgrade.
 
-[UPGRADE-DOC]: <https://docs.bastionary.io/upgrade/>
-
-[<sup>[<https://docs.bastionary.io/>](https://docs.bastionary.io/)>]

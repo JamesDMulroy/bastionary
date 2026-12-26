@@ -81,7 +81,8 @@
 
     <script src="api.js"></script>
     <script src="nav.js"></script>
-    <script>
+    <script src="esc.js"></script>
+<script>
         // Auto-generate slug
         let slugEdited = false;
         document.getElementById('app-slug').addEventListener('input', () => {
@@ -113,7 +114,7 @@
                 let cardsHtml = '';
                 for (const app of apps) {
                     cardsHtml += `
-                        <div class="stat-card" style="cursor:pointer" onclick="viewApp('${app.id}')">
+                        <div class="stat-card" style="cursor:pointer" onclick="viewApp('${escJ(app.id)}')">
                             <div class="stat-label">${escapeHtml(app.slug || app.name)}</div>
                             <div style="font-size:1.1rem; font-weight:600; margin-bottom:6px;">${escapeHtml(app.name)}</div>
                             <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:8px;">${escapeHtml(app.description || 'No description')}</div>
@@ -133,7 +134,7 @@
                         <td><span class="truncate">${escapeHtml(app.description || '—')}</span></td>
                         <td>${formatDate(app.created_at)}</td>
                         <td>
-                            <button class="btn btn-xs btn-secondary" onclick="viewApp('${app.id}')">Details</button>
+                            <button class="btn btn-xs btn-secondary" onclick="viewApp('${escJ(app.id)}')">Details</button>
                         </td>
                     </tr>`;
                 }

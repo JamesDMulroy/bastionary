@@ -142,7 +142,7 @@ async def admin_get_user(
                 "app_id": lic.app_id,
                 "tier": lic.tier,
                 "status": lic.status,
-                "purchase_type": lic.purchase_type,
+                "license_type": lic.license_type,
                 "activation_count": lic.activation_count,
                 "max_activations": lic.max_activations,
                 "created_at": lic.created_at.isoformat() if lic.created_at else None,

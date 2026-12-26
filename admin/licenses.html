@@ -115,7 +115,8 @@
 
     <script src="api.js"></script>
     <script src="nav.js"></script>
-    <script>
+    <script src="esc.js"></script>
+<script>
         let currentPage = 1;
 
         async function loadLicenses() {
@@ -162,8 +163,8 @@
                         <td>${activations}</td>
                         <td>${formatDate(lic.created_at)}</td>
                         <td>
-                            <button class="btn btn-xs btn-secondary" onclick="viewLicense('${lic.id}')">View</button>
-                            ${lic.status === 'active' ? `<button class="btn btn-xs btn-danger" onclick="revokeLicense('${lic.id}')">Revoke</button>` : ''}
+                            <button class="btn btn-xs btn-secondary" onclick="viewLicense('${escJ(lic.id)}')">View</button>
+                            ${lic.status === 'active' ? `<button class="btn btn-xs btn-danger" onclick="revokeLicense('${escJ(lic.id)}')">Revoke</button>` : ''}
                         </td>
                     </tr>`;
                 }
@@ -217,10 +218,10 @@
                     <div class="detail-row"><div class="detail-label">User ID</div><div class="detail-value mono">${escapeHtml(lic.user_id)}</div></div>
                     <div class="detail-row"><div class="detail-label">Status</div><div class="detail-value"><span class="badge ${statusMap[lic.status] || ''}">${escapeHtml(lic.status)}</span></div></div>
                     <div class="detail-row"><div class="detail-label">Tier</div><div class="detail-value"><span class="badge info">${escapeHtml(lic.tier)}</span></div></div>
-                    <div class="detail-row"><div class="detail-label">Purchase Type</div><div class="detail-value">${escapeHtml(lic.purchase_type)}</div></div>
-                    <div class="detail-row"><div class="detail-label">Activations</div><div class="detail-value">${lic.activation_count} / ${lic.max_activations}</div></div>
+                    <div class="detail-row"><div class="detail-label">License Type</div><div class="detail-value">${escapeHtml(lic.license_type)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Activations</div><div class="detail-value">${escH(lic.activation_count)} / ${escH(lic.max_activations)}</div></div>
                     <div class="detail-row"><div class="detail-label">Machine</div><div class="detail-value mono">${escapeHtml(lic.machine_fingerprint || '—')}</div></div>
-                    <div class="detail-row"><div class="detail-label">Purchased</div><div class="detail-value">${formatDate(lic.purchased_at)}</div></div>
+                    <div class="detail-row"><div class="detail-label">Issued</div><div class="detail-value">${formatDate(lic.issued_at)}</div></div>
                     <div class="detail-row"><div class="detail-label">Expires</div><div class="detail-value">${formatDate(lic.expires_at)}</div></div>
                     <div class="detail-row"><div class="detail-label">Revoked</div><div class="detail-value">${formatDate(lic.revoked_at)}</div></div>
                     <div class="detail-row"><div class="detail-label">Created</div><div class="detail-value">${formatDate(lic.created_at)}</div></div>

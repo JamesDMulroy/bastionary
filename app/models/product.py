@@ -15,9 +15,6 @@ class Product(Base):
     tagline: Mapped[str | None] = mapped_column(String(256), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     version: Mapped[str] = mapped_column(String(32), default="1.0.0")
-    price_cents: Mapped[int] = mapped_column(Integer)
-    currency: Mapped[str] = mapped_column(String(3), default="usd")
-    purchase_type: Mapped[str] = mapped_column(String(32), default="one_time")
     # Per-product license-key prefix (NXT-28). When set, license keys for this
     # product are branded <PREFIX>-XXXX-XXXX-XXXX; falls back to the global
     # BASTION_LICENSE_KEY_PREFIX when null. The multi-tenant-SaaS branding form.

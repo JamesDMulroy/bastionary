@@ -251,12 +251,12 @@
 
 <script>
 const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 const KNOWN_TIERS = ['free','starter','pro','enterprise','custom'];
 const STATE = { flags: [], editCode: null, tiers: new Set() };
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');
@@ -300,8 +300,8 @@ function renderFlags() {
     const tierList = (f.tiers || []).map(t => `<span class="tier-chip on" style="cursor:default">${esc(t)}</span>`).join('');
     const rolloutBar = f.flag_type === 'rollout' ? `
       <div class="mt-2">
-        <div class="flex justify-between text-xs muted mb-1"><span>Rollout</span><span>${f.rollout_percentage ?? 0}%</span></div>
-        <div class="rollout-bar"><div class="rollout-fill" style="width:${f.rollout_percentage ?? 0}%"></div></div>
+        <div class="flex justify-between text-xs muted mb-1"><span>Rollout</span><span>${esc(f.rollout_percentage ?? 0)}%</span></div>
+        <div class="rollout-bar"><div class="rollout-fill" style="width:${Number(f.rollout_percentage) || 0}%"></div></div>
       </div>` : '';
     return `
       <div class="flag-row">

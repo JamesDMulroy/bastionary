@@ -243,11 +243,10 @@
             <option value="enterprise">enterprise</option>
           </select>
         </div>
-        <div class="field"><label>Purchase type</label>
-          <select id="i-purchase">
+        <div class="field"><label>License type</label>
+          <select id="i-license-type">
             <option value="">(none)</option>
-            <option value="one_time">one-time</option>
-            <option value="subscription">subscription</option>
+            <option value="standard">standard</option>
             <option value="trial">trial</option>
           </select>
         </div>
@@ -300,7 +299,7 @@
 
 <script>
 const API = location.origin;
-let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+let TOKEN = sessionStorage.getItem('bastionary_token') || '';
 let STATE = { licenses: [], apps: [], isSuperadmin: false };
 
 function $(id) { return document.getElementById(id); }
@@ -377,7 +376,7 @@ function renderApps() {
            <div class="text-sm font-semibold">${esc(a.name || a.slug)}</div>
            <div class="mono text-[11px] text-white/50">${esc(a.slug || '')}</div>
          </div>
-         <span class="pill pill-blue">${(a.licenses_count ?? '?')} keys</span>
+         <span class="pill pill-blue">${esc(a.licenses_count ?? '?')} keys</span>
        </div>`
     ).join('');
   }
@@ -497,7 +496,7 @@ $('btn-submit-issue').addEventListener('click', async () => {
   const params = { app_slug: $('i-app').value };
   if (!params.app_slug) { showAlert('issue-alert', 'err', 'Pick an app.'); return; }
   const tier = $('i-tier').value; if (tier) params.tier = tier;
-  const purchase = $('i-purchase').value; if (purchase) params.purchase_type = purchase;
+  const licType = $('i-license-type').value; if (licType) params.license_type = licType;
   const max = parseInt($('i-max').value, 10); if (max > 0) params.max_activations = max;
   const days = parseInt($('i-expires').value, 10);
   if (days > 0) params.expires_at = new Date(Date.now() + days * 86400000).toISOString();

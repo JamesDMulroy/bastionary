@@ -106,10 +106,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -156,21 +157,21 @@ async function loadCerts() {
           <div class="flex items-start justify-between mb-3">
             <div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-semibold mono">${c.domain || c.common_name || c.id}</span>
-                <span class="pill ${s.cls}">${s.label}</span>
-                ${c.type ? `<span class="pill pill-type">${c.type}</span>` : ''}
+                <span class="font-semibold mono">${escH(c.domain || c.common_name || c.id)}</span>
+                <span class="pill ${escH(s.cls)}">${escH(s.label)}</span>
+                ${c.type ? `<span class="pill pill-type">${escH(c.type)}</span>` : ''}
               </div>
-              ${(c.sans || []).length ? `<div class="text-xs text-white/40 mt-0.5">SANs: ${c.sans.join(', ')}</div>` : ''}
+              ${(c.sans || []).length ? `<div class="text-xs text-white/40 mt-0.5">SANs: ${escH([].concat(c.sans).join(', '))}</div>` : ''}
               <div class="text-xs text-white/50 mt-1">Issued: ${fmtDate(c.issued_at || c.not_before)} · Expires: ${fmtDate(c.expires_at || c.not_after)}</div>
             </div>
-            <button class="btn btn-ghost text-xs py-1.5" onclick="renewCert('${c.id}')">Renew</button>
+            <button class="btn btn-ghost text-xs py-1.5" onclick="renewCert('${escJ(c.id)}')">Renew</button>
           </div>
           <div class="cert-bar">
-            <div class="cert-bar-fill" style="width:${s.pct.toFixed(0)}%;background:${s.barColor}"></div>
+            <div class="cert-bar-fill" style="width:${s.pct.toFixed(0)}%;background:${escH(s.barColor)}"></div>
           </div>
         </div>`;
     }).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function issueCert() {
@@ -192,7 +193,7 @@ async function issueCert() {
     out.textContent = JSON.stringify(data, null, 2);
     loadCerts();
   } catch (e) {
-    msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`;
+    msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`;
   }
 }
 

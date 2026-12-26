@@ -117,10 +117,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -146,7 +147,7 @@ async function loadSteps() {
     allSteps = data.steps || data.items || (Array.isArray(data) ? data : []);
     renderSteps(allSteps);
   } catch (e) {
-    container.innerHTML = `<div class="glass rounded-2xl p-6 text-red-300 text-sm">${e.message}</div>`;
+    container.innerHTML = `<div class="glass rounded-2xl p-6 text-red-300 text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -173,11 +174,11 @@ function renderSteps(steps) {
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-3">
               <div>
-                <div class="font-semibold text-sm ${isCompleted ? 'text-white/50 line-through' : ''}">${s.title || s.name || s.step_id || 'Step ' + (i+1)}</div>
-                ${s.description ? `<div class="text-xs text-white/40 mt-0.5">${s.description}</div>` : ''}
+                <div class="font-semibold text-sm ${isCompleted ? 'text-white/50 line-through' : ''}">${escH(s.title || s.name || s.step_id || 'Step ' + (i+1))}</div>
+                ${s.description ? `<div class="text-xs text-white/40 mt-0.5">${escH(s.description)}</div>` : ''}
               </div>
               ${!isCompleted ? `
-                <button onclick="openCompletePanel('${s.step_id || s.id}', '${(s.title || s.name || '').replace(/'/g, "\\'")}')"
+                <button onclick="openCompletePanel('${escJ(s.step_id || s.id)}', '${escJ(s.title || s.name || '')}')"
                   class="btn ${isCurrent ? 'btn-primary' : 'btn-ghost'} text-xs py-1.5 px-3 flex-shrink-0">
                   ${isCurrent ? 'Complete' : 'Skip to this'}
                 </button>` : ''}
@@ -208,9 +209,9 @@ async function getNextStep() {
     }
     const id = s.step_id || s.id;
     const title = s.title || s.name || id;
-    msg.innerHTML = `Next: <span class="text-purple-300 font-semibold">${title}</span>`;
+    msg.innerHTML = `Next: <span class="text-purple-300 font-semibold">${escH(title)}</span>`;
     openCompletePanel(id, title, s.description || '');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">${escH(e.message)}</span>`; }
 }
 
 function openCompletePanel(stepId, title, description = '') {
@@ -242,7 +243,7 @@ async function completeStep() {
       closeCompletePanel();
       loadSteps();
     }, 800);
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 document.addEventListener('DOMContentLoaded', loadSteps);

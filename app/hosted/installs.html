@@ -146,10 +146,11 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -189,18 +190,18 @@ async function loadInstalls() {
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 mb-1">
             <span class="text-lg">📦</span>
-            <span class="font-semibold">${i.app_name || i.app_id || '—'}</span>
+            <span class="font-semibold">${escH(i.app_name || i.app_id || '—')}</span>
             ${i.is_active === false ? '<span class="pill pill-failed">inactive</span>' : '<span class="pill pill-installed">active</span>'}
           </div>
-          <div class="text-xs text-white/50">App: ${i.app_id || '—'} · Team: ${i.team_id || team}</div>
-          <div class="text-xs text-white/40 mt-0.5">Installed: ${fmtDate(i.created_at || i.installed_at)} ${i.installed_by ? '· by ' + i.installed_by : ''}</div>
+          <div class="text-xs text-white/50">App: ${escH(i.app_id || '—')} · Team: ${escH(i.team_id || team)}</div>
+          <div class="text-xs text-white/40 mt-0.5">Installed: ${fmtDate(i.created_at || i.installed_at)} ${i.installed_by ? '· by ' + escH(i.installed_by) : ''}</div>
         </div>
         <div class="flex gap-2 shrink-0">
-          <button class="btn btn-ghost text-xs py-1.5" onclick='openCfg("${i.app_id}", "${i.team_id || team}", ${JSON.stringify(JSON.stringify(i.config || {}))})'>Config</button>
-          <button class="btn btn-danger text-xs py-1.5" onclick='removeInstall("${i.app_id}", "${i.team_id || team}")'>Remove</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick='openCfg("${escJ(i.app_id)}", "${escJ(i.team_id || team)}", ${escH(JSON.stringify(JSON.stringify(i.config || {})))})'>Config</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick='removeInstall("${escJ(i.app_id)}", "${escJ(i.team_id || team)}")'>Remove</button>
         </div>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 function openAdd() {
@@ -237,7 +238,7 @@ async function addInstall() {
     document.getElementById('f-team').value = params.team_id;
     setTimeout(() => closeModal(), 800);
     loadInstalls();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function updateConfig() {
@@ -252,7 +253,7 @@ async function updateConfig() {
     msg.innerHTML = '<span class="text-green-300">✓ Updated.</span>';
     setTimeout(() => document.getElementById('modal-cfg').classList.remove('open'), 800);
     loadInstalls();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function removeInstall(appId, teamId) {

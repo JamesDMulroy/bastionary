@@ -171,7 +171,7 @@
           </div>
           <div>
             <label class="block text-xs text-white/60 mb-2">Request URI (htu)</label>
-            <input id="ver-htu" class="input" placeholder="https://api.bastionary.io/..." />
+            <input id="ver-htu" class="input" placeholder="https://api.example.com/..." />
           </div>
         </div>
         <div>
@@ -211,10 +211,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -258,19 +259,19 @@ async function loadBindings() {
           <div class="space-y-1">
             <div class="flex items-center gap-2">
               <span class="pill ${status}">${statusLabel}</span>
-              <span class="mono text-white/70">${b.binding_id || b.id || '—'}</span>
+              <span class="mono text-white/70">${escH(b.binding_id || b.id || '—')}</span>
             </div>
             <div class="text-xs text-white/40">
-              JKT: <span class="mono text-sky-400">${b.jkt || b.thumbprint || '—'}</span>
-              ${b.agent_id ? ' · Agent: ' + b.agent_id : ''}
+              JKT: <span class="mono text-sky-400">${escH(b.jkt || b.thumbprint || '—')}</span>
+              ${b.agent_id ? ' · Agent: ' + escH(b.agent_id) : ''}
               ${exp ? ' · Expires: ' + exp.toLocaleString() : ''}
             </div>
           </div>
-          <button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${b.binding_id || b.id}')">Revoke</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${escJ(b.binding_id || b.id)}')">Revoke</button>
         </div>`;
     }).join('');
   } catch (e) {
-    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+    list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -311,7 +312,7 @@ async function registerBinding() {
     msg.innerHTML = '<span class="text-green-300">✓ Binding registered.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function computeThumbprint() {
@@ -329,7 +330,7 @@ async function computeThumbprint() {
     msg.innerHTML = '';
     document.getElementById('tp-value').textContent = tp;
     result.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function verifyProof() {
@@ -353,7 +354,7 @@ async function verifyProof() {
       : '<span class="text-red-300">✗ Proof invalid</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function revokeBinding() {
@@ -366,7 +367,7 @@ async function revokeBinding() {
     await cmd('DPOP.REVOKE', { binding_id: id });
     msg.innerHTML = '<span class="text-green-300">✓ Binding revoked.</span>';
     document.getElementById('rev-id').value = '';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // Auto-load bindings on tab switch

@@ -1,7 +1,7 @@
 """REST routes for the product statistics service.
 
 Sprint follow-up #11 — thin read-only status surface backed by
-`services.product_stats` (per-product license, download and revenue
+`services.product_stats` (per-product license and download
 roll-ups for the admin dashboard).
 """
 

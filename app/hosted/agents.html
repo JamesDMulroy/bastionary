@@ -327,8 +327,9 @@
   </div>
 </div>
 
+<script src="/static/esc.js"></script>
 <script>
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function exec(command, params = {}) {
   const r = await fetch('/api/v1/execute', {
@@ -359,12 +360,12 @@ function agentAvatar(name, id) {
   const idx = id ? id.charCodeAt(0) % AVATAR_COLORS.length : 0;
   const [c1,c2] = AVATAR_COLORS[idx];
   const initials = (name||'?').slice(0,2).toUpperCase();
-  return `<div class="agent-avatar" style="background:linear-gradient(135deg,${c1},${c2})">${initials}</div>`;
+  return `<div class="agent-avatar" style="background:linear-gradient(135deg,${c1},${c2})">${escH(initials)}</div>`;
 }
 
 function scopePills(scopes) {
   const colors = ['purple','blue','amber','teal'];
-  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]}" style="font-size:9px">${s}</span>`).join(' ');
+  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]}" style="font-size:9px">${escH(s)}</span>`).join(' ');
 }
 
 if (!TOKEN) {
@@ -390,7 +391,7 @@ async function loadAgents() {
     document.getElementById('stat-inactive').textContent = agents.length - active;
     document.getElementById('stat-scopes').textContent = scopes || '—';
   } catch(e) {
-    document.getElementById('agents-wrap').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('agents-wrap').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -410,20 +411,20 @@ function renderAgents() {
         <div class="flex items-center gap-3">
           ${agentAvatar(a.name, a.id)}
           <div>
-            <div class="font-semibold text-sm text-white">${a.name}</div>
-            ${a.description ? `<div class="muted text-xs mt-0.5">${a.description}</div>` : ''}
+            <div class="font-semibold text-sm text-white">${escH(a.name)}</div>
+            ${a.description ? `<div class="muted text-xs mt-0.5">${escH(a.description)}</div>` : ''}
           </div>
         </div>
       </td>
-      <td class="mono text-xs text-white/50">${a.api_key_prefix || '—'}…</td>
+      <td class="mono text-xs text-white/50">${escH(a.api_key_prefix || '—')}…</td>
       <td>${scopePills(a.scopes)}</td>
       <td><span class="pill pill-${a.is_active ? 'green' : 'red'}">${a.is_active ? 'active' : 'inactive'}</span></td>
       <td class="muted text-xs">${a.last_used_at ? relTime(a.last_used_at) : 'Never'}</td>
       <td>
         <div class="flex gap-1 items-center flex-wrap">
-          ${a.is_active ? `<button class="btn-ghost btn-sm" onclick="openJWT('${a.id}','${(a.name||'').replace(/'/g,"\\'")}')">JWT</button>` : ''}
-          ${a.is_active ? `<button class="btn-amber" onclick="rotateKey('${a.id}')">Rotate</button>` : ''}
-          ${a.is_active ? `<button class="btn-danger" onclick="deactivateAgent('${a.id}')">Deactivate</button>` : ''}
+          ${a.is_active ? `<button class="btn-ghost btn-sm" onclick="openJWT('${escJ(a.id)}','${escJ((a.name||''))}')">JWT</button>` : ''}
+          ${a.is_active ? `<button class="btn-amber" onclick="rotateKey('${escJ(a.id)}')">Rotate</button>` : ''}
+          ${a.is_active ? `<button class="btn-danger" onclick="deactivateAgent('${escJ(a.id)}')">Deactivate</button>` : ''}
         </div>
       </td>
     </tr>
@@ -450,7 +451,7 @@ async function deactivateAgent(id) {
     await loadAgents();
     setTimeout(() => document.getElementById('agents-alert').innerHTML = '', 3000);
   } catch(e) {
-    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -464,7 +465,7 @@ async function rotateKey(id) {
     document.getElementById('modal-rotate').classList.add('open');
     await loadAgents();
   } catch(e) {
-    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('agents-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -498,7 +499,7 @@ document.getElementById('btn-do-jwt').addEventListener('click', async () => {
     document.getElementById('jwt-val').textContent = tok;
     document.getElementById('jwt-result').classList.remove('hide');
   } catch(e) {
-    document.getElementById('jwt-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('jwt-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Issue JWT';
   }
@@ -523,12 +524,12 @@ document.getElementById('btn-validate').addEventListener('click', async () => {
     const d = await exec('AGENT.VALIDATE', { api_key: key });
     document.getElementById('validate-result').innerHTML = `<div class="alert alert-ok">
       <div class="font-semibold mb-1">✓ Valid key</div>
-      ${d.agent_id ? `<div class="mono text-xs">${d.agent_id}</div>` : ''}
-      ${d.name ? `<div class="text-xs mt-1">${d.name}</div>` : ''}
-      ${d.scopes ? `<div class="text-xs mt-1 opacity-70">${(d.scopes||[]).join(', ')}</div>` : ''}
+      ${d.agent_id ? `<div class="mono text-xs">${escH(d.agent_id)}</div>` : ''}
+      ${d.name ? `<div class="text-xs mt-1">${escH(d.name)}</div>` : ''}
+      ${d.scopes ? `<div class="text-xs mt-1 opacity-70">${escH([].concat(d.scopes||[]).join(', '))}</div>` : ''}
     </div>`;
   } catch(e) {
-    document.getElementById('validate-result').innerHTML = `<div class="alert alert-err">✗ ${e.message}</div>`;
+    document.getElementById('validate-result').innerHTML = `<div class="alert alert-err">✗ ${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Validate';
   }
@@ -571,7 +572,7 @@ document.getElementById('btn-do-register').addEventListener('click', async () =>
     document.getElementById('modal-key').classList.add('open');
     await loadAgents();
   } catch(e) {
-    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Register';
   }

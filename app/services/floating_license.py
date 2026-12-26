@@ -21,7 +21,7 @@ from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.floating_license")
 
-FLOATING_PURCHASE_TYPE = "floating"
+FLOATING_LICENSE_TYPE = "floating"
 
 
 async def create_floating_license(
@@ -56,7 +56,7 @@ async def create_floating_license(
         key_hash=hash_key(key),
         tier=tier,
         status="active",
-        purchase_type=FLOATING_PURCHASE_TYPE,
+        license_type=FLOATING_LICENSE_TYPE,
         max_activations=concurrent_limit,  # reuse field for concurrent cap
         activation_count=0,
         metadata_json=meta,
@@ -86,7 +86,7 @@ async def checkout_seat(
     lic_result = await db.execute(
         select(License).where(
             License.key == license_key,
-            License.purchase_type == FLOATING_PURCHASE_TYPE,
+            License.license_type == FLOATING_LICENSE_TYPE,
             License.status == "active",
         ).with_for_update()
     )
@@ -166,7 +166,7 @@ async def release_seat(
     lic_result = await db.execute(
         select(License).where(
             License.key == license_key,
-            License.purchase_type == FLOATING_PURCHASE_TYPE,
+            License.license_type == FLOATING_LICENSE_TYPE,
         )
     )
     lic = lic_result.scalar_one_or_none()
@@ -217,7 +217,7 @@ async def list_active_seats(db: AsyncSession, license_id: str) -> dict:
     lic_result = await db.execute(
         select(License).where(
             License.id == license_id,
-            License.purchase_type == FLOATING_PURCHASE_TYPE,
+            License.license_type == FLOATING_LICENSE_TYPE,
         )
     )
     lic = lic_result.scalar_one_or_none()

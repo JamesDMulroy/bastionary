@@ -258,10 +258,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -390,7 +391,7 @@ async function geoValidate() {
     if (data.is_valid || data.valid) {
       verdict.innerHTML = `<span class="text-2xl">✅</span><div class="font-bold text-green-300">Location valid</div>`;
     } else {
-      verdict.innerHTML = `<span class="text-2xl">🚨</span><div><div class="font-bold text-red-300">Anomalous location</div><div class="text-xs text-white/50 mt-0.5">${data.detected_country || ip} is outside trusted zones</div></div>`;
+      verdict.innerHTML = `<span class="text-2xl">🚨</span><div><div class="font-bold text-red-300">Anomalous location</div><div class="text-xs text-white/50 mt-0.5">${escH(data.detected_country || ip)} is outside trusted zones</div></div>`;
     }
   } catch (e) {
     out.textContent = 'Error: ' + e.message;
@@ -412,7 +413,7 @@ async function checkPerm() {
     result.innerHTML = (data.allowed || data.has_permission)
       ? '<span class="text-green-300 font-semibold">✓ Allowed</span>'
       : '<span class="text-red-300 font-semibold">✗ Denied</span>';
-  } catch (e) { result.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { result.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function userPerms() {
@@ -442,7 +443,7 @@ async function assignRole() {
     if (team) params.team_id = team;
     await cmd('PERM.ASSIGN_ROLE', params);
     msg.innerHTML = '<span class="text-green-300">✓ Role assigned.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function removeRole() {
@@ -458,7 +459,7 @@ async function removeRole() {
     if (team) params.team_id = team;
     await cmd('PERM.REMOVE_ROLE', params);
     msg.innerHTML = '<span class="text-green-300">✓ Role removed.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 const t = token();

@@ -161,10 +161,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -212,7 +213,7 @@ async function issueToken() {
     msg.innerHTML = '<span class="text-green-300">✓ Token issued.</span>';
     result.classList.remove('hidden');
     out.textContent = JSON.stringify(data, null, 2);
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 function copyToken() {
@@ -241,7 +242,7 @@ async function revokeToken() {
   try {
     await cmd('M2M.REVOKE', { token: tok });
     msg.innerHTML = '<span class="text-green-300">✓ Token revoked.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 const t = token();

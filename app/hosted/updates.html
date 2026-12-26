@@ -253,9 +253,10 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 
 async function cmd(command, params = {}) {
   const r = await fetch(API, {
@@ -291,16 +292,16 @@ async function checkUpdate() {
     if (d.update_available) {
       el.innerHTML = `
         <div class="notice notice-amber">
-          <div style="font-weight:700;margin-bottom:4px">Update available: v${d.latest_version}</div>
-          <div>${d.release_notes || ''}</div>
+          <div style="font-weight:700;margin-bottom:4px">Update available: v${escH(d.latest_version)}</div>
+          <div>${escH(d.release_notes || '')}</div>
           ${d.critical ? '<div style="margin-top:4px;color:#ef4444;font-weight:700">⚠ Critical update</div>' : ''}
-          ${d.download_url ? `<div class="mt-2"><a href="${d.download_url}" target="_blank" style="color:#7dd3fc;text-decoration:underline">Download</a></div>` : ''}
+          ${/^https?:\/\//i.test(String(d.download_url || '')) ? `<div class="mt-2"><a href="${escH(d.download_url)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;text-decoration:underline">Download</a></div>` : ''}
         </div>`;
     } else {
       el.innerHTML = '<div class="notice notice-green">Up to date. No new version available.</div>';
     }
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Check failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Check failed')}</div>`;
   }
 }
 
@@ -334,10 +335,10 @@ async function publishRelease() {
   const r = await cmd('UPDATE.PUBLISH', params);
   const el = document.getElementById('publish-result');
   if (r.ok) {
-    el.innerHTML = `<div class="notice notice-green">v${version} published successfully.</div>`;
+    el.innerHTML = `<div class="notice notice-green">v${escH(version)} published successfully.</div>`;
     setTimeout(() => closeModal('publish-modal'), 1500);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Publish failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Publish failed')}</div>`;
   }
 }
 
@@ -350,7 +351,7 @@ async function setRollout() {
   const el = document.getElementById('rollout-result');
   el.innerHTML = r.ok
     ? `<div class="notice notice-green">Rollout set to ${rollout_percentage}%.</div>`
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function getDelta() {

@@ -75,7 +75,7 @@ async def _exercise(case):
         db.add(License(id="lic", user_id="owner", app_id="app", key="key", key_hash="hash",
                        status="active"))
         db.add(Product(id="prod", app_id="app", name="Installer", slug="installer",
-                       price_cents=0, is_active=True, version="1.2.3",
+                       is_active=True, version="1.2.3",
                        download_filename="installer.zip", download_size_bytes=123,
                        download_url="s3://installers/installer.zip"))
         await db.commit()

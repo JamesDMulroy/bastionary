@@ -1088,6 +1088,7 @@ go get github.com/MicahParks/keyfunc/v3</pre>
 </div>
 </div>
 
+<script src="/static/esc.js"></script>
 <script>
 // ─── Code tab switching ─────────────────────────────────────────────
 document.querySelectorAll('.code-tab-group').forEach(group => {
@@ -1173,9 +1174,9 @@ document.querySelectorAll('.copy-btn[data-copy-group]').forEach(btn => {
       .filter(c => !f || c.code.toLowerCase().includes(f) || (c.description || '').toLowerCase().includes(f))
       .sort((a, b) => a.code.localeCompare(b.code));
     listEl.innerHTML = matches.slice(0, 400).map(c =>
-      `<div class="cmd-row" data-name="${c.code}">
-         <span class="cmd-name">${c.code}</span>
-         ${c.description ? `<span class="cmd-desc">${c.description.replace(/</g, '&lt;')}</span>` : ''}
+      `<div class="cmd-row" data-name="${escH(c.code)}">
+         <span class="cmd-name">${escH(c.code)}</span>
+         ${c.description ? `<span class="cmd-desc">${escH(c.description)}</span>` : ''}
        </div>`
     ).join('') || '<div class="muted text-sm col-span-2 px-3">No commands match.</div>';
     listEl.querySelectorAll('.cmd-row').forEach(row => {

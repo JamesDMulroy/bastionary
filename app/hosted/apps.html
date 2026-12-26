@@ -155,10 +155,11 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -185,17 +186,17 @@ async function loadApps() {
     list.innerHTML = apps.map(a => `
       <div class="glass rounded-xl p-4 flex items-center justify-between gap-4 flex-wrap mb-2">
         <div class="space-y-1">
-          <div class="font-semibold text-sm">${a.name || a.slug}</div>
-          <div class="mono text-white/40">${a.app_id || a.id} ${a.slug ? '· ' + a.slug : ''}</div>
+          <div class="font-semibold text-sm">${escH(a.name || a.slug)}</div>
+          <div class="mono text-white/40">${escH(a.app_id || a.id)} ${a.slug ? '· ' + escH(a.slug) : ''}</div>
           ${(a.redirect_urls || a.redirect_uris || []).length > 0 ? `
-            <div class="text-xs text-white/30">${(a.redirect_urls || a.redirect_uris || []).join(', ')}</div>` : ''}
+            <div class="text-xs text-white/30">${escH((a.redirect_urls || a.redirect_uris || []).join(', '))}</div>` : ''}
         </div>
         <div class="flex gap-2">
-          <button class="btn btn-ghost text-xs py-1.5" onclick="viewApp('${a.app_id || a.id}', '${(a.name || '').replace(/'/g, "\\'")}')">View</button>
-          <button class="btn btn-ghost text-xs py-1.5" onclick="openUpdateModal('${a.app_id || a.id}', '${(a.name || '').replace(/'/g, "\\'")}', '${(a.description || '').replace(/'/g, "\\'")}', ${JSON.stringify(a.redirect_urls || a.redirect_uris || [])})">Edit</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="viewApp('${escJ(a.app_id || a.id)}', '${escJ(a.name || '')}')">View</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="openUpdateModal('${escJ(a.app_id || a.id)}', '${escJ(a.name || '')}', '${escJ(a.description || '')}', ${escH(JSON.stringify(a.redirect_urls || a.redirect_uris || []))})">Edit</button>
         </div>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function viewApp(appId, name) {
@@ -227,9 +228,9 @@ async function rotateKey() {
     const data = await cmd('APP.ROTATE_KEY', { app_id: currentAppId });
     const newSecret = data.client_secret || data.secret || data.key;
     msg.innerHTML = newSecret
-      ? `<span class="text-green-300">✓ New secret: <span class="mono text-sky-300">${newSecret}</span> — copy it now, it won't be shown again.</span>`
+      ? `<span class="text-green-300">✓ New secret: <span class="mono text-sky-300">${escH(newSecret)}</span> — copy it now, it won't be shown again.</span>`
       : '<span class="text-green-300">✓ Key rotated.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function deleteApp() {
@@ -241,7 +242,7 @@ async function deleteApp() {
     msg.innerHTML = '<span class="text-green-300">✓ App deleted.</span>';
     closeDetail();
     loadApps();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 function openModal() {
@@ -271,10 +272,10 @@ async function registerApp() {
     const data = await cmd('APP.REGISTER', params);
     const secret = data.client_secret || data.secret;
     msg.innerHTML = secret
-      ? `<span class="text-green-300">✓ Registered! Client ID: <span class="mono">${data.app_id || data.id || data.client_id}</span><br>Client Secret: <span class="mono text-sky-300">${secret}</span> — copy now.</span>`
+      ? `<span class="text-green-300">✓ Registered! Client ID: <span class="mono">${escH(data.app_id || data.id || data.client_id)}</span><br>Client Secret: <span class="mono text-sky-300">${escH(secret)}</span> — copy now.</span>`
       : '<span class="text-green-300">✓ App registered.</span>';
     loadApps();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 function openUpdateModal(appId, name, desc, redirectUrls) {
@@ -303,7 +304,7 @@ async function updateApp() {
     await cmd('APP.UPDATE', params);
     msg.innerHTML = '<span class="text-green-300">✓ Updated.</span>';
     loadApps();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 document.addEventListener('DOMContentLoaded', loadApps);

@@ -243,12 +243,12 @@
 
 <script>
 const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 const TIERS = ['free','starter','pro','enterprise'];
 const STATE = { products: [], entitlements: [], selectedProduct: null, tierFilter: '' };
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');

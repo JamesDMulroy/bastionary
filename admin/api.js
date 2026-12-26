@@ -8,29 +8,29 @@ const API_BASE = 'http://localhost:8400/api/v1';
 const api = {
     /** Get stored JWT access token */
     getToken() {
-        return localStorage.getItem('bastion_access_token');
+        return sessionStorage.getItem('bastion_access_token');
     },
 
     /** Get stored refresh token */
     getRefreshToken() {
-        return localStorage.getItem('bastion_refresh_token');
+        return sessionStorage.getItem('bastion_refresh_token');
     },
 
     /** Store tokens after login */
     setTokens(access, refresh) {
-        localStorage.setItem('bastion_access_token', access);
-        localStorage.setItem('bastion_refresh_token', refresh);
+        sessionStorage.setItem('bastion_access_token', access);
+        sessionStorage.setItem('bastion_refresh_token', refresh);
     },
 
     /** Store user info */
     setUser(user) {
-        localStorage.setItem('bastion_user', JSON.stringify(user));
+        sessionStorage.setItem('bastion_user', JSON.stringify(user));
     },
 
     /** Get stored user info */
     getUser() {
         try {
-            return JSON.parse(localStorage.getItem('bastion_user'));
+            return JSON.parse(sessionStorage.getItem('bastion_user'));
         } catch {
             return null;
         }
@@ -38,9 +38,9 @@ const api = {
 
     /** Clear all auth state */
     clearAuth() {
-        localStorage.removeItem('bastion_access_token');
-        localStorage.removeItem('bastion_refresh_token');
-        localStorage.removeItem('bastion_user');
+        sessionStorage.removeItem('bastion_access_token');
+        sessionStorage.removeItem('bastion_refresh_token');
+        sessionStorage.removeItem('bastion_user');
     },
 
     /** Redirect to login page */
@@ -312,14 +312,15 @@ function formatDate(dateStr) {
 
 function shortId(id) {
     if (!id) return '—';
-    return id.length > 12 ? id.substring(0, 8) + '...' : id;
+    id = String(id);
+    return escapeHtml(id.length > 12 ? id.substring(0, 8) + '...' : id);
 }
 
 function escapeHtml(str) {
     if (!str) return '';
     const div = document.createElement('div');
     div.textContent = str;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function renderPagination(container, page, total, perPage, onPageChange) {

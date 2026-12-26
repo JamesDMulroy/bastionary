@@ -117,6 +117,7 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 
@@ -150,18 +151,18 @@ async function loadConnections() {
     list.innerHTML = conns.map(c => `
       <div class="glass rounded-xl p-4 flex items-center justify-between">
         <div>
-          <div class="font-semibold">${c.name || c.display_name || c.id}</div>
-          <div class="text-xs text-white/50 mt-1">${c.domain || ''} · ${c.id}</div>
+          <div class="font-semibold">${escH(c.name || c.display_name || c.id)}</div>
+          <div class="text-xs text-white/50 mt-1">${escH(c.domain || '')} · ${escH(c.id)}</div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="pill pill-${(c.type || 'saml').toLowerCase()}">${(c.type || 'SAML').toUpperCase()}</span>
+          <span class="pill pill-${escH(String(c.type || 'saml').toLowerCase().replace(/[^a-z0-9_-]/g, ''))}">${escH(String(c.type || 'SAML').toUpperCase())}</span>
           <span class="pill pill-${c.is_active === false ? 'inactive' : 'active'}">${c.is_active === false ? 'inactive' : 'active'}</span>
-          <button class="btn btn-ghost text-xs" onclick="testConn('${c.id}')">Test</button>
-          <button class="btn btn-ghost text-xs" onclick="deleteConn('${c.id}')">Delete</button>
+          <button class="btn btn-ghost text-xs" onclick="testConn('${escJ(c.id)}')">Test</button>
+          <button class="btn btn-ghost text-xs" onclick="deleteConn('${escJ(c.id)}')">Delete</button>
         </div>
       </div>`).join('');
   } catch (e) {
-    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+    list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -181,7 +182,7 @@ async function createConnection(e) {
     msg.innerHTML = '<div class="text-green-300 text-sm">✓ Connection created.</div>';
     loadConnections();
   } catch (err) {
-    msg.innerHTML = `<div class="text-red-300 text-sm">✗ ${err.message}</div>`;
+    msg.innerHTML = `<div class="text-red-300 text-sm">✗ ${escH(err.message)}</div>`;
   }
 }
 

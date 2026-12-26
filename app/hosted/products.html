@@ -63,9 +63,6 @@
   .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
   .prod-card { border-radius: 16px; padding: 20px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); transition: all .2s; }
   .prod-card:hover { border-color: rgba(232,112,42,0.25); transform: translateY(-2px); }
-  .price-badge { display: inline-flex; align-items: baseline; gap: 3px; }
-  .price-badge .amount { font-size: 22px; font-weight: 800; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .price-badge .cur { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.5); text-transform: uppercase; }
 </style>
 </head>
 <body class="min-h-screen">
@@ -104,15 +101,6 @@
   <!-- FILTER -->
   <div class="glass card mb-6">
     <div class="flex flex-wrap gap-4 items-end">
-      <div style="flex:1;min-width:160px">
-        <label class="fld">Type</label>
-        <select id="filter-type" class="inp" onchange="loadProducts()">
-          <option value="">All types</option>
-          <option value="one_time">One-time</option>
-          <option value="subscription">Subscription</option>
-          <option value="usage">Usage-based</option>
-        </select>
-      </div>
       <div style="flex:1;min-width:160px">
         <label class="fld">Status</label>
         <select id="filter-status" class="inp" onchange="loadProducts()">
@@ -159,28 +147,6 @@
     </div>
     <div class="grid grid-cols-2 gap-4 mb-4">
       <div>
-        <label class="fld">Price (cents) *</label>
-        <input id="c-price" class="inp" type="number" min="0" placeholder="999 = $9.99" />
-      </div>
-      <div>
-        <label class="fld">Currency</label>
-        <select id="c-currency" class="inp">
-          <option value="usd">USD</option>
-          <option value="eur">EUR</option>
-          <option value="gbp">GBP</option>
-          <option value="cad">CAD</option>
-          <option value="aud">AUD</option>
-        </select>
-      </div>
-      <div>
-        <label class="fld">Purchase Type</label>
-        <select id="c-type" class="inp">
-          <option value="one_time">One-time</option>
-          <option value="subscription">Subscription</option>
-          <option value="usage">Usage-based</option>
-        </select>
-      </div>
-      <div>
         <label class="fld">Version</label>
         <input id="c-version" class="inp" value="1.0.0" />
       </div>
@@ -215,10 +181,6 @@
         <input id="edit-tagline" class="inp" />
       </div>
       <div>
-        <label class="fld">Price (cents)</label>
-        <input id="edit-price" class="inp" type="number" min="0" />
-      </div>
-      <div>
         <label class="fld">Version</label>
         <input id="edit-version" class="inp" />
       </div>
@@ -247,9 +209,10 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 
 async function cmd(command, params = {}) {
   const r = await fetch(API, {
@@ -263,18 +226,11 @@ async function cmd(command, params = {}) {
 function openModal(id) { document.getElementById(id).style.display = 'flex'; }
 function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
-function fmtPrice(cents, currency) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'usd', minimumFractionDigits: 0 }).format(cents / 100);
-}
 
-const TYPE_COLORS = { one_time: 'blue', subscription: 'purple', usage: 'amber' };
-const TYPE_LABELS = { one_time: 'One-time', subscription: 'Subscription', usage: 'Usage' };
 
 async function loadProducts() {
-  const filterType = document.getElementById('filter-type').value;
   const filterStatus = document.getElementById('filter-status').value;
   const params = {};
-  if (filterType) params.purchase_type = filterType;
   if (filterStatus === 'active') params.is_active = true;
   if (filterStatus === 'inactive') params.is_active = false;
 
@@ -292,33 +248,24 @@ async function loadProducts() {
 
   document.getElementById('products-grid').innerHTML = items.map(p => {
     const id = p.product_id || p.id;
-    const color = TYPE_COLORS[p.purchase_type] || 'blue';
-    const typeLabel = TYPE_LABELS[p.purchase_type] || p.purchase_type;
     return `
       <div class="prod-card">
         <div class="flex items-start justify-between mb-3">
           <div>
-            <div style="font-size:15px;font-weight:700">${p.name}</div>
-            <code style="font-size:11px;color:#e8702a">${p.slug}</code>
+            <div style="font-size:15px;font-weight:700">${escH(p.name)}</div>
+            <code style="font-size:11px;color:#e8702a">${escH(p.slug)}</code>
           </div>
           <span class="pill pill-${p.is_active !== false ? 'green' : 'red'}">${p.is_active !== false ? 'Live' : 'Draft'}</span>
         </div>
-        ${p.tagline ? `<p class="muted mb-3" style="font-size:12px">${p.tagline}</p>` : ''}
-        <div class="flex items-center justify-between mb-4">
-          <div class="price-badge">
-            <span class="cur">${p.currency || 'USD'}</span>
-            <span class="amount">${fmtPrice(p.price_cents, p.currency)}</span>
-          </div>
-          <span class="pill pill-${color}">${typeLabel}</span>
-        </div>
+        ${p.tagline ? `<p class="muted mb-3" style="font-size:12px">${escH(p.tagline)}</p>` : ''}
         <div class="flex items-center justify-between" style="font-size:12px;color:rgba(255,255,255,0.4)">
-          <span>v${p.version || '1.0.0'}</span>
-          <span>${p.app_slug || ''}</span>
+          <span>v${escH(p.version || '1.0.0')}</span>
+          <span>${escH(p.app_slug || '')}</span>
         </div>
         <div class="flex gap-2 mt-3 pt-3" style="border-top:1px solid rgba(255,255,255,0.06)">
-          <button class="btn-green btn-sm" onclick="viewStats('${p.slug}')">Stats</button>
-          <button class="btn-amber btn-sm" onclick="editProduct(${JSON.stringify(p).replace(/"/g,'&quot;')})">Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteProduct('${id}', '${p.name}')">Delete</button>
+          <button class="btn-green btn-sm" onclick="viewStats('${escJ(p.slug)}')">Stats</button>
+          <button class="btn-amber btn-sm" onclick="editProduct(${escH(JSON.stringify(p))})">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteProduct('${escJ(id)}', '${escJ(p.name)}')">Delete</button>
         </div>
       </div>`;
   }).join('');
@@ -328,14 +275,12 @@ async function createProduct() {
   const app_slug = document.getElementById('c-app').value.trim();
   const slug = document.getElementById('c-slug').value.trim();
   const name = document.getElementById('c-name').value.trim();
-  const price_cents = parseInt(document.getElementById('c-price').value);
-  if (!app_slug || !slug || !name || isNaN(price_cents)) {
-    alert('App slug, product slug, name, and price are required.'); return;
+  
+  if (!app_slug || !slug || !name ) {
+    alert('App slug, product slug and name are required.'); return;
   }
   const params = {
-    app_slug, slug, name, price_cents,
-    currency: document.getElementById('c-currency').value,
-    purchase_type: document.getElementById('c-type').value,
+    app_slug, slug, name,
     version: document.getElementById('c-version').value || '1.0.0',
   };
   const tagline = document.getElementById('c-tagline').value.trim();
@@ -350,7 +295,7 @@ async function createProduct() {
     loadProducts();
     setTimeout(() => closeModal('create-modal'), 1200);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -358,7 +303,6 @@ function editProduct(p) {
   document.getElementById('edit-id').value = p.product_id || p.id || p.slug;
   document.getElementById('edit-name').value = p.name;
   document.getElementById('edit-tagline').value = p.tagline || '';
-  document.getElementById('edit-price').value = p.price_cents;
   document.getElementById('edit-version').value = p.version || '';
   document.getElementById('edit-desc').value = p.description || '';
   document.getElementById('edit-result').innerHTML = '';
@@ -369,9 +313,7 @@ async function saveEdit() {
   const id = document.getElementById('edit-id').value;
   const params = { product_id: id };
   const name = document.getElementById('edit-name').value.trim();
-  const price = parseInt(document.getElementById('edit-price').value);
   if (name) params.name = name;
-  if (!isNaN(price)) params.price_cents = price;
   const tagline = document.getElementById('edit-tagline').value.trim();
   const ver = document.getElementById('edit-version').value.trim();
   const desc = document.getElementById('edit-desc').value.trim();
@@ -384,7 +326,7 @@ async function saveEdit() {
     el.innerHTML = '<div class="notice notice-green">Updated.</div>';
     loadProducts(); setTimeout(() => closeModal('edit-modal'), 1200);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -394,7 +336,7 @@ async function viewStats(slug) {
   document.getElementById('stats-content').innerHTML = `
     <div class="grid grid-cols-2 gap-4 mb-4">
       ${Object.entries(d).map(([k, v]) => `
-        <div class="stat"><div class="v">${typeof v === 'number' ? v.toLocaleString() : v}</div><div class="l">${k.replace(/_/g,' ')}</div></div>`).join('')}
+        <div class="stat"><div class="v">${typeof v === 'number' ? v.toLocaleString() : escH(v)}</div><div class="l">${escH(k.replace(/_/g,' '))}</div></div>`).join('')}
     </div>`;
   openModal('stats-modal');
 }
