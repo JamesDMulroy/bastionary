@@ -119,10 +119,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -155,15 +156,15 @@ async function loadKeys() {
       <div class="key-card flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 flex-wrap mb-1">
-            <span class="pill pill-active">${k.kty || '?'}</span>
-            <span class="pill pill-algo">${k.alg || '?'}</span>
-            ${k.use ? `<span class="pill pill-use">${k.use}</span>` : ''}
-            ${k.crv ? `<span class="pill pill-use">${k.crv}</span>` : ''}
+            <span class="pill pill-active">${escH(k.kty || '?')}</span>
+            <span class="pill pill-algo">${escH(k.alg || '?')}</span>
+            ${k.use ? `<span class="pill pill-use">${escH(k.use)}</span>` : ''}
+            ${k.crv ? `<span class="pill pill-use">${escH(k.crv)}</span>` : ''}
           </div>
-          <div class="kid">kid: ${k.kid || '—'}</div>
+          <div class="kid">kid: ${escH(k.kid || '—')}</div>
         </div>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function rotateKey() {
@@ -177,7 +178,7 @@ async function rotateKey() {
     await cmd('KEY.ROTATE', reason ? { reason } : {});
     msg.innerHTML = '<span class="text-green-300">✓ Rotated.</span>';
     loadKeys();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function ensureAll() {
@@ -185,9 +186,9 @@ async function ensureAll() {
   msg.innerHTML = '<span class="text-white/40">Running…</span>';
   try {
     const data = await cmd('KEY.ENSURE_ALL', {});
-    msg.innerHTML = `<span class="text-green-300">✓ Done. ${JSON.stringify(data)}</span>`;
+    msg.innerHTML = `<span class="text-green-300">✓ Done. ${escH(JSON.stringify(data))}</span>`;
     loadKeys();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function showJwks(e) {

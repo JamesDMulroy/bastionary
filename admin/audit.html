@@ -64,7 +64,8 @@
 
     <script src="api.js"></script>
     <script src="nav.js"></script>
-    <script>
+    <script src="esc.js"></script>
+<script>
         let currentPage = 1;
 
         // Handle enter key in filter inputs
@@ -106,7 +107,7 @@
                     const statusClass = statusMap[e.status] || '';
                     const errorMsg = e.error_message ? escapeHtml(e.error_message.substring(0, 60)) : '—';
 
-                    html += `<tr onclick="viewAuditEntry(${JSON.stringify(e).replace(/"/g, '&quot;')})" style="cursor:pointer">
+                    html += `<tr onclick="viewAuditEntry(${escH(JSON.stringify(e))})" style="cursor:pointer">
                         <td class="mono">${shortId(e.id)}</td>
                         <td class="primary mono">${escapeHtml(e.command)}</td>
                         <td><span class="badge ${statusClass}">${escapeHtml(e.status)}</span></td>

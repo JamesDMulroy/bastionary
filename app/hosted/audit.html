@@ -215,11 +215,11 @@
 
 <script>
 const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 const STATE = { items: [], total: 0, page: 1, perPage: 50, filters: {} };
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtTime(s) {
   if (!s) return '—';
   const d = new Date(s);

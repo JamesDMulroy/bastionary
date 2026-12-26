@@ -67,7 +67,7 @@ async def issue_m2m_token(
     s = get_settings()
 
     claims = {
-        "iss": getattr(s, "issuer_url", "https://bastionary.dev"),
+        "iss": getattr(s, "issuer_url", None) or s.app_url,
         "sub": client_id,
         "azp": client_id,
         "aud": audience or client_id,

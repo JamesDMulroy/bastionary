@@ -422,9 +422,10 @@
   </div>
 </div>
 
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
-let TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token') || '';
+let TOKEN = sessionStorage.getItem('bastionary_token') || '';
 
 async function bastionaryLogout(e) {
   if (e) e.preventDefault();
@@ -514,9 +515,9 @@ function renderHealthDashboard(d) {
     </div>
     ${services.length ? services.map(s => `
       <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
-        <span style="color:rgba(255,255,255,0.7)">${s.name || s.service || '—'}</span>
-        <span style="color:${(s.status||s.health) === 'ok'||(s.status||s.health) === 'healthy' ? '#86efac' : '#fca5a5'}">${s.status || s.health || '—'}</span>
-      </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.4)">' + JSON.stringify(d).substring(0,200) + '</div>'}
+        <span style="color:rgba(255,255,255,0.7)">${esc(s.name || s.service || '—')}</span>
+        <span style="color:${(s.status||s.health) === 'ok'||(s.status||s.health) === 'healthy' ? '#86efac' : '#fca5a5'}">${esc(s.status || s.health || '—')}</span>
+      </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.4)">' + esc(JSON.stringify(d).substring(0,200)) + '</div>'}
   `;
 }
 
@@ -583,7 +584,7 @@ function renderSessions() {
             <td><span class="muted">${esc(s.ip_address || '—')}</span></td>
             <td>${esc(relTime(s.created_at))}</td>
             <td><span class="muted">${esc(relTime(s.expires_at))}</span></td>
-            <td style="text-align:right"><button class="btn-danger" onclick="revokeSession('${esc(s.id)}')">Revoke</button></td>
+            <td style="text-align:right"><button class="btn-danger" onclick="revokeSession('${escJ(s.id)}')">Revoke</button></td>
           </tr>
         `).join('')}
       </tbody>
@@ -606,7 +607,7 @@ function renderFlows() {
         <span class="status-dot ${f.enabled ? 'status-on' : 'status-off'}"></span>
         <span class="flow-name">${esc(f.name)}</span>
         <span class="trigger-pill">${esc(f.trigger)}</span>
-        <span class="muted">v${f.version}</span>
+        <span class="muted">v${escH(f.version)}</span>
       </div>
       <button class="btn-ghost" onclick="window.location='/flows'">Edit</button>
     </div>

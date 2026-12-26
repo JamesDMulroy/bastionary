@@ -10,7 +10,7 @@ from utils.errors import NotFoundError
 
 
 async def get_product_stats(db: AsyncSession, product_slug: str) -> dict:
-    """Get sales/usage stats for a product."""
+    """Get licence and download counts for a product."""
     result = await db.execute(select(Product).where(Product.slug == product_slug))
     product = result.scalar_one_or_none()
     if not product:
@@ -36,7 +36,6 @@ async def get_product_stats(db: AsyncSession, product_slug: str) -> dict:
         )
     ).scalar() or 0
 
-    revenue_cents = active_licenses * (product.price_cents or 0)
 
     return {
         "product_slug": product.slug,
@@ -44,6 +43,4 @@ async def get_product_stats(db: AsyncSession, product_slug: str) -> dict:
         "total_licenses": total_licenses,
         "active_licenses": active_licenses,
         "total_downloads": total_downloads,
-        "revenue_cents": revenue_cents,
-        "price_cents": product.price_cents,
     }

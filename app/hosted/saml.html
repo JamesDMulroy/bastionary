@@ -224,19 +224,19 @@
       <div class="text-2xl mb-1">🟧</div>JumpCloud
     </div>
   </div>
-  <p class="muted text-xs mt-4">Full documentation at <a href="/developers" class="text-purple-300 hover:text-white">bastionary.dev/developers</a></p>
+  <p class="muted text-xs mt-4">Full documentation at <a href="/developers" class="text-purple-300 hover:text-white">the developer guide</a></p>
 </div>
 
 </div>
 
 <script>
 const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 let SELECTED_APP = null;
 let SP_META = null;
 
 function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');

@@ -116,7 +116,8 @@ async def authorize(
         if result.get("state"):
             params["state"] = result["state"]
 
-        redirect_url = f"{result['redirect_uri']}?{urlencode(params)}"
+        sep = "&" if "?" in result["redirect_uri"] else "?"
+        redirect_url = f"{result['redirect_uri']}{sep}{urlencode(params)}"
         return RedirectResponse(url=redirect_url, status_code=302)
 
     except BastionError as e:
@@ -680,6 +681,38 @@ async def backchannel_logout(
 
 # ── Consent Management ────────────────────────────────────────────────────────
 
+
+@router.get("/consent/deny")
+async def deny_consent(
+    client_id: str = Query(...),
+    redirect_uri: str = Query(...),
+    state: str | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    """Send the user back to the client with error=access_denied.
+
+    The redirect target is used only when it exactly matches a redirect URI
+    registered for the client, so this can never be used as an open redirect.
+    """
+    client_result = await db.execute(
+        select(OIDCClient).where(
+            OIDCClient.client_id == client_id,
+            OIDCClient.enabled == True,
+        )
+    )
+    client = client_result.scalar_one_or_none()
+    allowed = []
+    if client and client.redirect_uris:
+        allowed = [u.strip() for u in client.redirect_uris.split("\n") if u.strip()]
+    if redirect_uri not in allowed:
+        return JSONResponse(status_code=400, content=error_response(
+            "OIDC.CONSENT_DENY", "INVALID_REDIRECT_URI",
+            "redirect_uri is not registered for this client"))
+    params = {"error": "access_denied", "error_description": "User denied access"}
+    if state:
+        params["state"] = state
+    sep = "&" if "?" in redirect_uri else "?"
+    return RedirectResponse(url=f"{redirect_uri}{sep}{urlencode(params)}", status_code=302)
 
 @router.post("/consent")
 async def grant_consent(

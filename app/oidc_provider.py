@@ -25,7 +25,7 @@ from utils.errors import AuthError, NotFoundError, ValidationError
 
 def _get_issuer() -> str:
     s = get_settings()
-    base = s.cors_origins[0] if s.cors_origins and s.cors_origins[0] != "*" else "https://auth.bastionary.dev"
+    base = s.cors_origins[0] if s.cors_origins and s.cors_origins[0] != "*" else s.app_url
     return base
 
 

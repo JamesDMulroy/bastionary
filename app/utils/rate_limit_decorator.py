@@ -70,11 +70,14 @@ def _register_route_limit(route):
     decorated endpoints register under their effective paths. Older versions
     list flat APIRoute objects, which the same endpoint/path handling covers.
     """
-    effective = getattr(route, "effective_candidates", None)
-    if callable(effective):
-        for candidate in effective():
-            _register_route_limit(candidate)
-        return
+    for resolver in ("effective_route_contexts", "effective_candidates"):
+        effective = getattr(route, resolver, None)
+        if callable(effective):
+            for candidate in effective():
+                # A candidate may wrap the resolved context (final path,
+                # endpoint and methods) instead of exposing them itself.
+                _register_route_limit(getattr(candidate, "context", None) or candidate)
+            return
 
     endpoint = getattr(route, "endpoint", None)
     if endpoint is None:

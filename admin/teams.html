@@ -74,7 +74,8 @@
 
     <script src="api.js"></script>
     <script src="nav.js"></script>
-    <script>
+    <script src="esc.js"></script>
+<script>
         let currentPage = 1;
 
         // Auto-generate slug from name
@@ -106,7 +107,7 @@
                         <td><span class="truncate mono" title="${escapeHtml(t.owner_id)}">${shortId(t.owner_id)}</span></td>
                         <td>${formatDate(t.created_at)}</td>
                         <td>
-                            <button class="btn btn-xs btn-secondary" onclick="viewTeam('${t.id}', '${escapeHtml(t.name)}')">Members</button>
+                            <button class="btn btn-xs btn-secondary" onclick="viewTeam('${escJ(t.id)}', '${escJ(t.name)}')">Members</button>
                         </td>
                     </tr>`;
                 }

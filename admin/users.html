@@ -83,7 +83,8 @@
 
     <script src="api.js"></script>
     <script src="nav.js"></script>
-    <script>
+    <script src="esc.js"></script>
+<script>
         let currentPage = 1;
         let searchQuery = '';
         let searchTimeout = null;
@@ -145,8 +146,8 @@
                         <td>${mfaBadge}</td>
                         <td>${formatDate(u.created_at)}</td>
                         <td>
-                            <button class="btn btn-xs btn-secondary" onclick="viewUser('${u.id}')">View</button>
-                            ${!u.is_superadmin ? `<button class="btn btn-xs btn-danger" onclick="deleteUser('${u.id}', '${escapeHtml(u.username)}')">Delete</button>` : ''}
+                            <button class="btn btn-xs btn-secondary" onclick="viewUser('${escJ(u.id)}')">View</button>
+                            ${!u.is_superadmin ? `<button class="btn btn-xs btn-danger" onclick="deleteUser('${escJ(u.id)}', '${escJ(u.username)}')">Delete</button>` : ''}
                         </td>
                     </tr>`;
                 }

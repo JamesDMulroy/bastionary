@@ -407,10 +407,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -442,7 +443,7 @@ async function sendEmailOTP() {
     await cmd('EMAIL_OTP.SEND', { email });
     msg.innerHTML = '<span class="text-green-300">✓ OTP sent. Check email.</span>';
     document.getElementById('eotp-verify-email').value = email;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function loginEmailOTP() {
@@ -458,7 +459,7 @@ async function loginEmailOTP() {
     msg.innerHTML = '<span class="text-green-300">✓ Login successful.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // Magic Link
@@ -470,7 +471,7 @@ async function sendMagicLink() {
   try {
     await cmd('MAGIC_LINK.SEND', { email });
     msg.innerHTML = '<span class="text-green-300">✓ Magic link sent.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function verifyMagicLink() {
@@ -485,7 +486,7 @@ async function verifyMagicLink() {
     msg.innerHTML = '<span class="text-green-300">✓ Link verified.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // SMS
@@ -500,7 +501,7 @@ async function smsAuthSend() {
   try {
     await cmd('SMS.AUTH.SEND_CODE', { phone });
     msg.innerHTML = '<span class="text-green-300">✓ Code sent (AUTH).</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function smsSendCode() {
@@ -511,7 +512,7 @@ async function smsSendCode() {
   try {
     await cmd('SMS.SEND_CODE', { phone_number: phone });
     msg.innerHTML = '<span class="text-green-300">✓ Code sent (general).</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function smsAuthVerify() {
@@ -526,7 +527,7 @@ async function smsAuthVerify() {
     msg.innerHTML = '<span class="text-green-300">✓ Verified (AUTH).</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function smsVerifyCode() {
@@ -541,7 +542,7 @@ async function smsVerifyCode() {
     msg.innerHTML = '<span class="text-green-300">✓ Verified (general).</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function smsAuthLogin() {
@@ -556,7 +557,7 @@ async function smsAuthLogin() {
     msg.innerHTML = '<span class="text-green-300">✓ Logged in.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // Social
@@ -574,7 +575,7 @@ async function getSocialAuthURL() {
     document.getElementById('social-url-box').classList.remove('hidden');
     document.getElementById('cb-provider').value = provider;
     document.getElementById('cb-redirect').value = redirect;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 function copyUrl() {
@@ -598,7 +599,7 @@ async function handleCallback() {
     msg.innerHTML = '<span class="text-green-300">✓ Auth complete.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // Guest
@@ -614,7 +615,7 @@ async function createGuest() {
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
     if (guestToken) document.getElementById('guest-token').value = guestToken;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function convertGuest() {
@@ -637,7 +638,7 @@ async function convertGuest() {
     msg.innerHTML = '<span class="text-green-300">✓ Account created.</span>';
     out.textContent = JSON.stringify(data, null, 2);
     out.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // PAR
@@ -672,10 +673,10 @@ async function createPAR() {
     if (audience) params.audience = audience;
     const data = await cmd('PAR.CREATE', params);
     const uri = data.request_uri || data.uri || data;
-    msg.innerHTML = `<span class="text-green-300">✓ PAR request created. Expires in ${data.expires_in || 90}s.</span>`;
+    msg.innerHTML = `<span class="text-green-300">✓ PAR request created. Expires in ${escH(data.expires_in || 90)}s.</span>`;
     document.getElementById('par-uri').textContent = typeof uri === 'string' ? uri : JSON.stringify(uri);
     result.classList.remove('hidden');
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 const t = token();

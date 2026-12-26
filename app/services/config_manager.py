@@ -128,7 +128,7 @@ async def _export_products(db: AsyncSession) -> list[dict]:
     result = await db.execute(select(Product))
     return [
         {"id": p.id, "name": p.name, "slug": p.slug, "description": p.description,
-         "price_cents": p.price_cents, "currency": p.currency, "is_active": p.is_active}
+         "is_active": p.is_active}
         for p in result.scalars().all()
     ]
 
@@ -228,7 +228,7 @@ async def _import_products(db: AsyncSession, products: list[dict], merge: bool) 
         existing = result.scalar_one_or_none()
         if existing:
             if merge:
-                for key in ("name", "description", "price_cents", "currency", "is_active"):
+                for key in ("name", "description", "is_active"):
                     if key in p:
                         setattr(existing, key, p[key])
                 count += 1
@@ -236,8 +236,6 @@ async def _import_products(db: AsyncSession, products: list[dict], merge: bool) 
             new = Product(
                 name=p["name"], slug=p["slug"],
                 description=p.get("description", ""),
-                price_cents=p.get("price_cents", 0),
-                currency=p.get("currency", "usd"),
                 is_active=p.get("is_active", True),
             )
             db.add(new)

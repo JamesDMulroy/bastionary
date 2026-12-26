@@ -283,8 +283,9 @@
   </div>
 </div>
 
+<script src="/static/esc.js"></script>
 <script>
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function exec(command, params = {}) {
   const r = await fetch('/api/v1/execute', {
@@ -331,7 +332,7 @@ async function loadTuples(filters = {}) {
     document.getElementById('stat-subjects').textContent = subjects;
     document.getElementById('stat-namespaces').textContent = namespaces;
   } catch(e) {
-    document.getElementById('tuples-wrap').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('tuples-wrap').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -349,12 +350,12 @@ function renderTuples(tuples) {
     const [objType, ...objRest] = (t.object || '').split(':');
     const [subType, ...subRest] = (t.subject || '').split(':');
     return `<tr>
-      <td class="mono"><span class="tuple-sub">${subType}:<strong>${subRest.join(':')}</strong></span></td>
-      <td class="mono"><span class="tuple-rel">${t.relation}</span></td>
-      <td class="mono"><span class="tuple-obj">${objType}:<strong>${objRest.join(':')}</strong></span></td>
-      <td><span class="tuple-ns">${t.namespace || 'default'}</span></td>
+      <td class="mono"><span class="tuple-sub">${escH(subType)}:<strong>${escH(subRest.join(':'))}</strong></span></td>
+      <td class="mono"><span class="tuple-rel">${escH(t.relation)}</span></td>
+      <td class="mono"><span class="tuple-obj">${escH(objType)}:<strong>${escH(objRest.join(':'))}</strong></span></td>
+      <td><span class="tuple-ns">${escH(t.namespace || 'default')}</span></td>
       <td class="muted text-xs">${relTime(t.created_at)}</td>
-      <td><button class="btn-danger" onclick="deleteTuple('${t.id}')">Delete</button></td>
+      <td><button class="btn-danger" onclick="deleteTuple('${escJ(t.id)}')">Delete</button></td>
     </tr>`;
   }).join('');
   wrap.innerHTML = `<div style="overflow-x:auto;max-height:400px;overflow-y:auto">
@@ -403,7 +404,7 @@ async function deleteTuple(id) {
     await loadTuples();
     setTimeout(() => document.getElementById('tuples-alert').innerHTML = '', 3000);
   } catch(e) {
-    document.getElementById('tuples-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('tuples-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -428,14 +429,14 @@ document.getElementById('btn-check').addEventListener('click', async () => {
     document.getElementById('check-result').innerHTML = d.allowed
       ? `<div class="alert alert-ok text-center">
           <div class="check-allowed">✓ ALLOWED</div>
-          <div class="mt-1 mono text-xs opacity-70">${d.subject} → ${d.relation} → ${d.object}</div>
+          <div class="mt-1 mono text-xs opacity-70">${escH(d.subject)} → ${escH(d.relation)} → ${escH(d.object)}</div>
         </div>`
       : `<div class="alert alert-deny text-center">
           <div class="check-denied">✗ DENIED</div>
-          <div class="mt-1 mono text-xs opacity-70">${d.subject} → ${d.relation} → ${d.object}</div>
+          <div class="mt-1 mono text-xs opacity-70">${escH(d.subject)} → ${escH(d.relation)} → ${escH(d.object)}</div>
         </div>`;
   } catch(e) {
-    document.getElementById('check-result').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('check-result').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Check Permission';
   }
@@ -488,16 +489,16 @@ document.getElementById('btn-expand').addEventListener('click', async () => {
     const d = await exec('FGA.EXPAND', params);
     const subjects = d.subjects || [];
     if (!subjects.length) {
-      document.getElementById('expand-result').innerHTML = `<div class="muted text-sm">No subjects found with <span class="mono">${params.relation}</span> on <span class="mono">${params.object_type}:${params.object_id}</span></div>`;
+      document.getElementById('expand-result').innerHTML = `<div class="muted text-sm">No subjects found with <span class="mono">${escH(params.relation)}</span> on <span class="mono">${escH(params.object_type)}:${escH(params.object_id)}</span></div>`;
       return;
     }
     document.getElementById('expand-result').innerHTML = `
-      <div class="text-xs muted mb-2">${subjects.length} subject(s) with <span class="mono text-amber-300">${params.relation}</span> on <span class="mono text-blue-300">${params.object_type}:${params.object_id}</span></div>
+      <div class="text-xs muted mb-2">${subjects.length} subject(s) with <span class="mono text-amber-300">${escH(params.relation)}</span> on <span class="mono text-blue-300">${escH(params.object_type)}:${escH(params.object_id)}</span></div>
       <div class="flex flex-wrap gap-2">
-        ${subjects.map(s => `<span class="pill pill-purple" style="font-family:'JetBrains Mono',monospace">${s}</span>`).join('')}
+        ${subjects.map(s => `<span class="pill pill-purple" style="font-family:'JetBrains Mono',monospace">${escH(typeof s === 'string' ? s : JSON.stringify(s))}</span>`).join('')}
       </div>`;
   } catch(e) {
-    document.getElementById('expand-result').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('expand-result').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Expand';
   }
@@ -528,7 +529,7 @@ function updatePreview() {
   const oi = document.getElementById('w-obj-id').value || '?';
   const prev = document.getElementById('write-preview');
   prev.style.color = '';
-  prev.innerHTML = `<span class="tuple-sub">${st}:${si}</span>  <span class="tuple-rel">${rel}</span>  <span class="tuple-obj">${ot}:${oi}</span>`;
+  prev.innerHTML = `<span class="tuple-sub">${escH(st)}:${escH(si)}</span>  <span class="tuple-rel">${escH(rel)}</span>  <span class="tuple-obj">${escH(ot)}:${escH(oi)}</span>`;
 }
 
 document.getElementById('btn-do-write').addEventListener('click', async () => {
@@ -555,7 +556,7 @@ document.getElementById('btn-do-write').addEventListener('click', async () => {
     await loadTuples();
     setTimeout(() => document.getElementById('tuples-alert').innerHTML = '', 3000);
   } catch(e) {
-    document.getElementById('write-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('write-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Write Tuple';
   }

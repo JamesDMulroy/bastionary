@@ -65,7 +65,7 @@ async def create_device_authorization(
 
     from config import get_settings
     settings = get_settings()
-    base_url = settings.cors_origins[0] if settings.cors_origins and settings.cors_origins[0] != "*" else "https://auth.bastionary.dev"
+    base_url = settings.cors_origins[0] if settings.cors_origins and settings.cors_origins[0] != "*" else settings.app_url
 
     return {
         "device_code": device_code,

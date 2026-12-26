@@ -120,10 +120,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -172,21 +173,21 @@ async function loadDownloads() {
       <div class="dl-card">
         <div class="flex items-start justify-between mb-2">
           <div>
-            <div class="font-semibold">${platformIcon(d.platform)} ${d.name || d.filename || d.id}</div>
-            <div class="text-xs text-white/50 mt-0.5">${d.app_slug || ''} · v${d.version || '?'}</div>
+            <div class="font-semibold">${platformIcon(d.platform)} ${escH(d.name || d.filename || d.id)}</div>
+            <div class="text-xs text-white/50 mt-0.5">${escH(d.app_slug || '')} · v${escH(d.version || '?')}</div>
           </div>
           <div class="flex items-center gap-2">
-            ${d.platform ? `<span class="pill pill-os">${d.platform}</span>` : ''}
-            ${d.file_type ? `<span class="pill pill-type">${d.file_type}</span>` : ''}
+            ${d.platform ? `<span class="pill pill-os">${escH(d.platform)}</span>` : ''}
+            ${d.file_type ? `<span class="pill pill-type">${escH(d.file_type)}</span>` : ''}
           </div>
         </div>
         <div class="flex items-center justify-between mt-3">
-          <span class="text-xs text-white/40 mono">${fmtSize(d.size_bytes)} · ${d.downloads_count ?? 0} downloads</span>
-          <button class="btn btn-ghost text-xs py-1.5" onclick="document.getElementById('get-id').value='${d.id}'; getDownload()">Get URL</button>
+          <span class="text-xs text-white/40 mono">${fmtSize(d.size_bytes)} · ${escH(d.downloads_count ?? 0)} downloads</span>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="document.getElementById('get-id').value='${escJ(d.id)}'; getDownload()">Get URL</button>
         </div>
       </div>`).join('');
   } catch (e) {
-    list.innerHTML = `<div class="text-red-300 text-sm col-span-2">${e.message}</div>`;
+    list.innerHTML = `<div class="text-red-300 text-sm col-span-2">${escH(e.message)}</div>`;
   }
 }
 

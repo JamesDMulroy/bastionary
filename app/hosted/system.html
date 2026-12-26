@@ -393,9 +393,10 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = '/api/v1/execute';
-let token = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+let token = sessionStorage.getItem('bastionary_token');
 let allCommands = [];
 
 async function cmd(command, params = {}) {
@@ -425,8 +426,8 @@ function switchTab(name) {
 
 function kv(label, value, pill) {
   return `<div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
-    <span class="muted" style="font-size:12px;min-width:140px;font-weight:600">${label}</span>
-    ${pill ? `<span class="pill pill-${pill}">${value}</span>` : `<span style="font-size:13px">${value}</span>`}
+    <span class="muted" style="font-size:12px;min-width:140px;font-weight:600">${escH(label)}</span>
+    ${pill ? `<span class="pill pill-${pill}">${escH(value)}</span>` : `<span style="font-size:13px">${escH(value)}</span>`}
   </div>`;
 }
 
@@ -483,7 +484,7 @@ async function loadDbStatus() {
 
   const tc = document.getElementById('table-counts');
   tc.innerHTML = Object.entries(tables).sort((a,b) => b[1]-a[1]).map(([name, count]) =>
-    `<div class="stat"><div class="v" style="font-size:22px">${count.toLocaleString()}</div><div class="l">${name}</div></div>`
+    `<div class="stat"><div class="v" style="font-size:22px">${escH(Number(count).toLocaleString())}</div><div class="l">${escH(name)}</div></div>`
   ).join('') || '<div class="muted" style="font-size:13px">No table data</div>';
 }
 
@@ -497,12 +498,12 @@ async function loadBackups() {
   document.getElementById('backups-list').innerHTML = items.map(b => `
     <div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:600" class="mono">${b.name}</div>
-        <div class="muted" style="font-size:11px">${b.created_at ? new Date(b.created_at).toLocaleString() : ''} ${b.notes ? '· ' + b.notes : ''}</div>
+        <div style="font-size:13px;font-weight:600" class="mono">${escH(b.name)}</div>
+        <div class="muted" style="font-size:11px">${b.created_at ? new Date(b.created_at).toLocaleString() : ''} ${b.notes ? '· ' + escH(b.notes) : ''}</div>
       </div>
-      <span class="pill pill-blue">${b.backend || 'db'}</span>
-      <button class="btn-blue btn-sm" onclick="restoreBackup('${b.name}')">Restore</button>
-      <button class="btn-danger btn-sm" onclick="deleteBackup('${b.name}')">Delete</button>
+      <span class="pill pill-blue">${escH(b.backend || 'db')}</span>
+      <button class="btn-blue btn-sm" onclick="restoreBackup('${escJ(b.name)}')">Restore</button>
+      <button class="btn-danger btn-sm" onclick="deleteBackup('${escJ(b.name)}')">Delete</button>
     </div>
   `).join('');
 }
@@ -516,11 +517,11 @@ async function createBackup() {
   const r = await cmd('SYS.BACKUP', params);
   const el = document.getElementById('backup-result');
   if (r.ok) {
-    el.innerHTML = `<div class="notice notice-green">Backup created: ${r.data?.name || 'done'}</div>`;
+    el.innerHTML = `<div class="notice notice-green">Backup created: ${escH(r.data?.name || 'done')}</div>`;
     loadBackups();
     setTimeout(() => closeModal('backup-modal'), 1500);
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -547,7 +548,7 @@ async function rotateKey() {
   const el = document.getElementById('rotate-result');
   el.innerHTML = r.ok
     ? `<div class="notice notice-green">Key rotated. All sessions terminated.</div>`
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function sendTestEmail() {
@@ -561,7 +562,7 @@ async function sendTestEmail() {
   const el = document.getElementById('email-result');
   el.innerHTML = r.ok
     ? `<div class="notice notice-green">Email sent successfully.</div>`
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function exportConfig() {
@@ -573,7 +574,7 @@ async function exportConfig() {
     const a = document.createElement('a'); a.href = url; a.download = 'bastionary-config.json'; a.click();
     el.innerHTML = '<div class="notice notice-green">Config downloaded.</div>';
   } else {
-    el.innerHTML = `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    el.innerHTML = `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
   }
 }
 
@@ -582,7 +583,7 @@ async function seedDefaults() {
   const el = document.getElementById('seed-result');
   el.innerHTML = r.ok
     ? `<div class="notice notice-green">Seed complete.</div>`
-    : `<div class="notice notice-red">${r.error || 'Failed'}</div>`;
+    : `<div class="notice notice-red">${escH(r.error || 'Failed')}</div>`;
 }
 
 async function runMigration() {
@@ -617,11 +618,11 @@ function filterCommands() {
   });
   document.getElementById('cmd-list').innerHTML = Object.entries(cats).sort().map(([cat, cmds]) => `
     <div style="margin-bottom:16px">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);margin-bottom:6px">${cat}</div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);margin-bottom:6px">${escH(cat)}</div>
       ${cmds.map(c => `
         <div class="row" style="padding:8px 10px">
-          <span class="mono" style="font-size:12px;color:#f4a56a;min-width:200px">${c.command || c.name}</span>
-          <span class="muted" style="font-size:12px">${c.description || ''}</span>
+          <span class="mono" style="font-size:12px;color:#f4a56a;min-width:200px">${escH(c.command || c.name)}</span>
+          <span class="muted" style="font-size:12px">${escH(c.description || '')}</span>
         </div>
       `).join('')}
     </div>
@@ -642,8 +643,8 @@ async function aggregateLogs() {
     const text = data.logs || data.output || JSON.stringify(data, null, 2);
     out.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
     out.style.display = 'block';
-    res.innerHTML = `<span style="color:#86efac">✓ Fetched logs for ${nameList.join(', ')}</span>`;
-  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${e.message}</span>`; }
+    res.innerHTML = `<span style="color:#86efac">✓ Fetched logs for ${escH(nameList.join(', '))}</span>`;
+  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${escH(e.message)}</span>`; }
 }
 
 async function applyTemplate() {
@@ -655,7 +656,7 @@ async function applyTemplate() {
   try {
     const data = await cmd('CONFIG.TEMPLATE', { service_name: service, template });
     res.innerHTML = '<span style="color:#86efac">✓ Template applied.</span>';
-  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${e.message}</span>`; }
+  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${escH(e.message)}</span>`; }
 }
 
 async function refreshAll() {

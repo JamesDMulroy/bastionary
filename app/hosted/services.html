@@ -291,10 +291,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -324,7 +325,7 @@ function statusDot(status) {
 
 function statusPill(status) {
   const cls = { running:'pill-running', stopped:'pill-stopped', degraded:'pill-degraded' }[status] || 'pill-unknown';
-  return `<span class="pill ${cls}">${status || 'unknown'}</span>`;
+  return `<span class="pill ${cls}">${escH(status || 'unknown')}</span>`;
 }
 
 async function loadServices() {
@@ -340,20 +341,20 @@ async function loadServices() {
           ${statusDot(s.status)}
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="font-semibold">${s.name || s.service_name || s.id}</span>
+              <span class="font-semibold">${escH(s.name || s.service_name || s.id)}</span>
               ${statusPill(s.status)}
-              ${s.version ? `<span class="text-xs text-white/40">v${s.version}</span>` : ''}
+              ${s.version ? `<span class="text-xs text-white/40">v${escH(s.version)}</span>` : ''}
             </div>
-            <div class="text-xs text-white/50 mt-0.5">${s.host || ''}${s.port ? ':'+s.port : ''} · ${s.description || ''}</div>
+            <div class="text-xs text-white/50 mt-0.5">${escH(s.host || '')}${s.port ? ':'+escH(s.port) : ''} · ${escH(s.description || '')}</div>
           </div>
         </div>
         <div class="flex gap-2 shrink-0">
-          <button class="btn btn-ghost text-xs py-1.5" onclick="svcHealth('${s.name || s.id}')">Health</button>
-          <button class="btn btn-ghost text-xs py-1.5" onclick="svcRestart('${s.name || s.id}')">Restart</button>
-          <button class="btn btn-danger text-xs py-1.5" onclick="svcStop('${s.name || s.id}')">Stop</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="svcHealth('${escJ(s.name || s.id)}')">Health</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="svcRestart('${escJ(s.name || s.id)}')">Restart</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick="svcStop('${escJ(s.name || s.id)}')">Stop</button>
         </div>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function svcHealth(name) {
@@ -392,15 +393,15 @@ async function loadStacks() {
     list.innerHTML = stacks.map(s => `
       <div class="glass rounded-xl p-4 flex items-center justify-between">
         <div>
-          <span class="font-semibold">${s.name}</span>
+          <span class="font-semibold">${escH(s.name)}</span>
           <span class="text-xs text-white/50 ml-2">${(s.services || []).length} services</span>
         </div>
         <div class="flex gap-2">
-          <button class="btn btn-ghost text-xs py-1.5" onclick="startStack('${s.name}')">▶ Start</button>
-          <button class="btn btn-danger text-xs py-1.5" onclick="stopStack('${s.name}')">■ Stop</button>
+          <button class="btn btn-ghost text-xs py-1.5" onclick="startStack('${escJ(s.name)}')">▶ Start</button>
+          <button class="btn btn-danger text-xs py-1.5" onclick="stopStack('${escJ(s.name)}')">■ Stop</button>
         </div>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function startStack(name) {
@@ -428,7 +429,7 @@ async function defineStack() {
     await cmd('SERVICE.STACK_DEFINE', { definition: def });
     msg.innerHTML = '<span class="text-green-300">✓ Stack defined.</span>';
     loadStacks();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function getConfig() {
@@ -459,7 +460,7 @@ async function setConfig() {
     try { val = JSON.parse(valStr); } catch { val = valStr; }
     await cmd('SERVICE.CONFIG_SET', { service_name: svc, key, value: val });
     msg.innerHTML = '<span class="text-green-300">✓ Config set.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function meshEnable() {
@@ -467,7 +468,7 @@ async function meshEnable() {
   const msg = document.getElementById('mesh-msg');
   if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
   try { await cmd('SERVICE.MESH.ENABLE', { service_name: svc }); msg.innerHTML = '<span class="text-green-300">✓ Mesh enabled.</span>'; }
-  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function meshDisable() {
@@ -475,7 +476,7 @@ async function meshDisable() {
   const msg = document.getElementById('mesh-msg');
   if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
   try { await cmd('SERVICE.MESH.DISABLE', { service_name: svc }); msg.innerHTML = '<span class="text-green-300">✓ Mesh disabled.</span>'; }
-  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function setLB() {
@@ -484,7 +485,7 @@ async function setLB() {
   const msg = document.getElementById('lb-msg');
   if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
   try { await cmd('SERVICE.LB.SET', { service_name: svc, strategy }); msg.innerHTML = '<span class="text-green-300">✓ LB strategy set.</span>'; }
-  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function canaryDeploy() {
@@ -496,7 +497,7 @@ async function canaryDeploy() {
   try {
     await cmd('SERVICE.CANARY', { service_name: svc, version, traffic_percentage: pct });
     msg.innerHTML = '<span class="text-green-300">✓ Canary deployed.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function loadLogs() {
@@ -521,8 +522,8 @@ async function backupService() {
   try {
     const data = await cmd('BACKUP.SERVICE', { service_name: svc, name });
     const backupId = data.backup_id || data.id || name;
-    msg.innerHTML = `<span class="text-green-300">✓ Backup created: <span class="font-mono text-xs">${backupId}</span></span>`;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+    msg.innerHTML = `<span class="text-green-300">✓ Backup created: <span class="font-mono text-xs">${escH(backupId)}</span></span>`;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function restoreService() {
@@ -534,7 +535,7 @@ async function restoreService() {
   try {
     await cmd('RESTORE.SERVICE', { backup_id: id });
     msg.innerHTML = '<span class="text-green-300">✓ Restore initiated.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // Init

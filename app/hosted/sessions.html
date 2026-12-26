@@ -141,10 +141,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -179,20 +180,20 @@ async function loadSessions() {
           <div class="space-y-1">
             <div class="flex items-center gap-2">
               <span class="pill ${revoked ? 'pill-revoked' : 'pill-active'}">${revoked ? 'Revoked' : 'Active'}</span>
-              <span class="mono text-white/70">${s.session_id || s.id || '—'}</span>
+              <span class="mono text-white/70">${escH(s.session_id || s.id || '—')}</span>
             </div>
             <div class="text-xs text-white/40">
-              ${s.user_id ? 'User: ' + s.user_id + ' · ' : ''}
+              ${s.user_id ? 'User: ' + escH(s.user_id) + ' · ' : ''}
               Created: ${created}
-              ${s.ip ? ' · IP: ' + s.ip : ''}
-              ${s.user_agent ? ' · UA: ' + s.user_agent.substring(0,40) + '…' : ''}
+              ${s.ip ? ' · IP: ' + escH(s.ip) : ''}
+              ${s.user_agent ? ' · UA: ' + escH(String(s.user_agent).substring(0,40)) + '…' : ''}
             </div>
           </div>
-          ${!revoked ? `<button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${s.session_id || s.id}')">Revoke</button>` : ''}
+          ${!revoked ? `<button class="btn btn-danger text-xs py-1.5" onclick="quickRevoke('${escJ(s.session_id || s.id)}')">Revoke</button>` : ''}
         </div>`;
     }).join('');
   } catch (e) {
-    list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`;
+    list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -214,7 +215,7 @@ async function revokeSession() {
     msg.innerHTML = '<span class="text-green-300">✓ Session revoked.</span>';
     document.getElementById('revoke-id').value = '';
     loadSessions();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function revokeAll() {
@@ -231,7 +232,7 @@ async function revokeAll() {
     await cmd('SESSION.REVOKE_ALL', params);
     msg.innerHTML = '<span class="text-green-300">✓ All sessions revoked.</span>';
     loadSessions();
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function getLimit() {
@@ -242,8 +243,8 @@ async function getLimit() {
   try {
     const data = await cmd('SESSION.LIMIT.GET', { user_id: userId });
     const limit = data.max_sessions ?? data.limit ?? data;
-    result.innerHTML = `<span class="text-white/70">Max sessions: <strong class="text-purple-300">${limit}</strong></span>`;
-  } catch (e) { result.innerHTML = `<span class="text-red-300">${e.message}</span>`; }
+    result.innerHTML = `<span class="text-white/70">Max sessions: <strong class="text-purple-300">${escH(limit)}</strong></span>`;
+  } catch (e) { result.innerHTML = `<span class="text-red-300">${escH(e.message)}</span>`; }
 }
 
 async function setLimit() {
@@ -254,8 +255,8 @@ async function setLimit() {
   msg.innerHTML = '<span class="text-white/40">Setting…</span>';
   try {
     await cmd('SESSION.LIMIT.SET', { plan, max_sessions: max });
-    msg.innerHTML = `<span class="text-green-300">✓ Session limit for "${plan}" set to ${max}.</span>`;
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+    msg.innerHTML = `<span class="text-green-300">✓ Session limit for "${escH(plan)}" set to ${escH(max)}.</span>`;
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 const t = token();

@@ -165,7 +165,7 @@
   document.head.appendChild(style);
 
   async function doLogout() {
-    const tok = localStorage.getItem('bastionary_token') || sessionStorage.getItem('bastionary_token') || '';
+    const tok = sessionStorage.getItem('bastionary_token') || '';
     if (tok) {
       try {
         await fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
@@ -203,7 +203,7 @@
   }
 
   function injectNav() {
-    const tok = localStorage.getItem('bastionary_token') || sessionStorage.getItem('bastionary_token');
+    const tok = sessionStorage.getItem('bastionary_token');
 
     // Landing page: if logged in, go to dashboard
     if (PATH === '/') {
@@ -229,7 +229,7 @@
         makeDropdown('Develop ▾', DEVELOP) +
         makeDropdown('Enterprise ▾', ENTERPRISE) +
         `<button class="nav-logout-btn" onclick="(function(){
-          const t=localStorage.getItem('bastionary_token')||sessionStorage.getItem('bastionary_token')||'';
+          const t=sessionStorage.getItem('bastionary_token')||'';
           if(t){fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});}
           localStorage.removeItem('bastionary_token');sessionStorage.removeItem('bastionary_token');
           window.location.href='/login';

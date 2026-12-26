@@ -9,9 +9,6 @@ class ProductCreateParams(BaseModel):
     tagline: str | None = None
     description: str | None = None
     version: str = "1.0.0"
-    price_cents: int = Field(..., ge=0)
-    currency: str = "usd"
-    purchase_type: str = "one_time"
     features: list[str] | None = None
     system_requirements: dict | None = None
     download_url: str | None = None
@@ -27,9 +24,6 @@ class ProductUpdateParams(BaseModel):
     tagline: str | None = None
     description: str | None = None
     version: str | None = None
-    price_cents: int | None = Field(None, ge=0)
-    currency: str | None = None
-    purchase_type: str | None = None
     features: list[str] | None = None
     system_requirements: dict | None = None
     download_url: str | None = None
@@ -53,7 +47,6 @@ class ProductDeleteParams(BaseModel):
 
 class ProductListParams(BaseModel):
     is_active: bool | None = None
-    purchase_type: str | None = None
     page: int = Field(1, ge=1)
     per_page: int = Field(50, ge=1, le=200)
 
@@ -75,9 +68,6 @@ class ProductOut(BaseModel):
     tagline: str | None = None
     description: str | None = None
     version: str
-    price_cents: int
-    currency: str
-    purchase_type: str
     download_url: str | None = None
     download_size_bytes: int | None = None
     download_filename: str | None = None

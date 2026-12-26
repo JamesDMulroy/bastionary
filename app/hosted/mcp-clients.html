@@ -334,8 +334,9 @@
 
 </div><!-- /main -->
 
+<script src="/static/esc.js"></script>
 <script>
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function exec(command, params = {}) {
   const r = await fetch('/api/v1/execute', {
@@ -363,7 +364,7 @@ function pill(text, cls) {
 
 function scopePills(scopes) {
   const colors = ['purple','blue','teal','amber'];
-  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]}" style="font-size:9px">${s}</span>`).join(' ');
+  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]}" style="font-size:9px">${escH(s)}</span>`).join(' ');
 }
 
 // ── Auth guard ──────────────────────────────────────────────────────────────
@@ -385,7 +386,7 @@ async function loadClients() {
     updateStats();
   } catch(e) {
     document.getElementById('clients-wrap').innerHTML =
-      `<div class="alert alert-err">${e.message}</div>`;
+      `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -402,17 +403,17 @@ function renderClients() {
   const rows = clients.map(c => `
     <tr>
       <td>
-        <div class="font-semibold text-sm text-white">${c.name}</div>
-        ${c.description ? `<div class="muted text-xs mt-0.5">${c.description}</div>` : ''}
+        <div class="font-semibold text-sm text-white">${escH(c.name)}</div>
+        ${c.description ? `<div class="muted text-xs mt-0.5">${escH(c.description)}</div>` : ''}
       </td>
-      <td class="mono">${c.client_id || '—'}</td>
+      <td class="mono">${escH(c.client_id || '—')}</td>
       <td>${scopePills(c.allowed_scopes)}</td>
       <td>${pill(c.is_active ? 'active' : 'revoked', c.is_active ? 'green' : 'red')}</td>
       <td class="muted text-xs">${relTime(c.created_at)}</td>
       <td>
         <div class="flex gap-2 items-center">
-          ${c.is_active ? `<button class="btn-ghost btn-sm" onclick="openIssue('${c.id}','${c.client_id}','${(c.name||'').replace(/'/g,"\\'")}')">Issue Token</button>` : ''}
-          ${c.is_active ? `<button class="btn-danger" onclick="revokeClient('${c.client_id}')">Revoke</button>` : ''}
+          ${c.is_active ? `<button class="btn-ghost btn-sm" onclick="openIssue('${escJ(c.id)}','${escJ(c.client_id)}','${escJ((c.name||''))}')">Issue Token</button>` : ''}
+          ${c.is_active ? `<button class="btn-danger" onclick="revokeClient('${escJ(c.client_id)}')">Revoke</button>` : ''}
         </div>
       </td>
     </tr>
@@ -449,14 +450,14 @@ async function loadTokens() {
     wrap.innerHTML = tokens.slice(0,8).map(t => `
       <div class="flex items-start justify-between gap-2 py-2 border-b border-white/5 last:border-0">
         <div>
-          <div class="mono text-xs text-purple-300">${(t.token || t.id || '').slice(0,20)}…</div>
-          <div class="muted text-xs mt-0.5">${t.client_id ? t.client_id.slice(0,16)+'…' : ''} · ${relTime(t.created_at)}</div>
+          <div class="mono text-xs text-purple-300">${escH(String(t.token || t.id || '').slice(0,20))}…</div>
+          <div class="muted text-xs mt-0.5">${t.client_id ? escH(String(t.client_id).slice(0,16))+'…' : ''} · ${relTime(t.created_at)}</div>
         </div>
-        ${t.id ? `<button class="btn-danger" style="padding:4px 8px;font-size:11px" onclick="revokeToken('${t.id}')">Revoke</button>` : ''}
+        ${t.id ? `<button class="btn-danger" style="padding:4px 8px;font-size:11px" onclick="revokeToken('${escJ(t.id)}')">Revoke</button>` : ''}
       </div>
     `).join('') + (tokens.length > 8 ? `<div class="muted text-xs mt-2">+${tokens.length-8} more</div>` : '');
   } catch(e) {
-    document.getElementById('tokens-wrap').innerHTML = `<div class="muted text-sm">${e.message}</div>`;
+    document.getElementById('tokens-wrap').innerHTML = `<div class="muted text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -469,7 +470,7 @@ async function revokeClient(clientId) {
     await loadClients();
     setTimeout(() => document.getElementById('clients-alert').innerHTML = '', 4000);
   } catch(e) {
-    document.getElementById('clients-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('clients-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   }
 }
 
@@ -507,7 +508,7 @@ document.getElementById('btn-do-issue').addEventListener('click', async () => {
     document.getElementById('issued-token-wrap').classList.remove('hide');
     await loadTokens();
   } catch(e) {
-    document.getElementById('issue-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('issue-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Issue Token';
   }
@@ -534,13 +535,13 @@ document.getElementById('btn-verify').addEventListener('click', async () => {
     document.getElementById('verify-result').innerHTML = valid
       ? `<div class="alert alert-ok">
           <div class="font-semibold mb-1">✓ Valid token</div>
-          ${d.client_id ? `<div class="text-xs mono">${d.client_id}</div>` : ''}
-          ${d.scopes ? `<div class="text-xs mt-1">${(d.scopes||[]).join(', ')}</div>` : ''}
+          ${d.client_id ? `<div class="text-xs mono">${escH(d.client_id)}</div>` : ''}
+          ${d.scopes ? `<div class="text-xs mt-1">${escH([].concat(d.scopes||[]).join(', '))}</div>` : ''}
           ${d.expires_at ? `<div class="text-xs mt-1 opacity-70">Expires: ${new Date(d.expires_at).toLocaleString()}</div>` : ''}
         </div>`
       : `<div class="alert alert-err">✗ Invalid or expired token</div>`;
   } catch(e) {
-    document.getElementById('verify-result').innerHTML = `<div class="alert alert-err">✗ ${e.message}</div>`;
+    document.getElementById('verify-result').innerHTML = `<div class="alert alert-err">✗ ${escH(e.message)}</div>`;
   } finally {
     btn.textContent = 'Verify'; btn.disabled = false;
   }
@@ -566,8 +567,8 @@ function addCapRow(key='', val='') {
   const div = document.createElement('div');
   div.className = 'cap-row';
   div.innerHTML = `
-    <input type="text" placeholder="capability key (e.g. tools)" value="${key}" style="flex:1;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
-    <input type="text" placeholder="values (comma-separated)" value="${val}" style="flex:2;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
+    <input type="text" placeholder="capability key (e.g. tools)" value="${escH(key)}" style="flex:1;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
+    <input type="text" placeholder="values (comma-separated)" value="${escH(val)}" style="flex:2;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
     <button onclick="this.parentElement.remove()">Remove</button>
   `;
   document.getElementById('cap-rows').appendChild(div);
@@ -605,7 +606,7 @@ document.getElementById('btn-do-register').addEventListener('click', async () =>
     document.getElementById('modal-secret').classList.add('open');
     await loadClients();
   } catch(e) {
-    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    document.getElementById('reg-alert').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;
   } finally {
     btn.disabled = false; btn.textContent = 'Register Client';
   }

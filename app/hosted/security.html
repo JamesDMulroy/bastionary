@@ -202,10 +202,11 @@
 </main>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
 const API = window.location.origin;
 function token() {
-  return sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+  return sessionStorage.getItem('bastionary_token');
 }
 async function cmd(command, params = {}) {
   const t = token();
@@ -246,15 +247,15 @@ async function loadPasskeys() {
       <div class="cred-card flex items-center justify-between">
         <div>
           <div class="flex items-center gap-2 mb-1">
-            <span class="font-medium text-sm">${c.name || c.aaguid || 'Unnamed credential'}</span>
+            <span class="font-medium text-sm">${escH(c.name || c.aaguid || 'Unnamed credential')}</span>
             <span class="pill pill-passkey">WebAuthn</span>
           </div>
-          <div class="text-xs text-white/50 mono">${c.credential_id || c.id || '—'}</div>
+          <div class="text-xs text-white/50 mono">${escH(c.credential_id || c.id || '—')}</div>
           <div class="text-xs text-white/40 mt-0.5">Created: ${fmtDate(c.created_at)} · Last used: ${fmtDate(c.last_used_at)}</div>
         </div>
-        <button class="btn btn-danger text-xs py-1.5" onclick="revokePasskey('${c.credential_id || c.id}', '${uid}')">Revoke</button>
+        <button class="btn btn-danger text-xs py-1.5" onclick="revokePasskey('${escJ(c.credential_id || c.id)}', '${escJ(uid)}')">Revoke</button>
       </div>`).join('');
-  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${e.message}</div>`; }
+  } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 
 async function revokePasskey(credId, uid) {
@@ -289,7 +290,7 @@ async function mfaSetup() {
     msg.innerHTML = '<span class="text-green-300">✓ MFA setup initiated. Share the QR / secret with the user.</span>';
     out.classList.remove('hidden');
     out.textContent = JSON.stringify(data, null, 2);
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; out.classList.add('hidden'); }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; out.classList.add('hidden'); }
 }
 
 async function mfaDisable() {
@@ -301,7 +302,7 @@ async function mfaDisable() {
   try {
     await cmd('MFA.DISABLE', { user_id: uid });
     msg.innerHTML = '<span class="text-green-300">✓ MFA disabled.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function mfaVerify() {
@@ -315,7 +316,7 @@ async function mfaVerify() {
     msg.innerHTML = data.valid === false
       ? '<span class="text-red-300">✗ Invalid code.</span>'
       : '<span class="text-green-300">✓ Code valid.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 // --- Secrets ---
@@ -344,7 +345,7 @@ async function secretRotate() {
     if (val) params.new_value = val;
     await cmd('SECRET.ROTATE', params);
     msg.innerHTML = '<span class="text-green-300">✓ Rotated.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${e.message}</span>`; }
+  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }
 
 async function secretAudit() {

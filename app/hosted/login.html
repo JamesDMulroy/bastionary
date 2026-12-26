@@ -241,13 +241,14 @@ function setBusy(btnId, textId, busy, label) {
   txt.innerHTML = busy ? '<span class="spinner"></span>' : label;
 }
 
+function escT(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
 function alertHTML(kind, msg, extra) {
   return `<div class="alert alert-${kind}">${msg}${extra || ''}</div>`;
 }
 
 function riskPill(score, band) {
   if (band === undefined || band === null) return '';
-  return `<span class="risk-pill risk-${band}">risk ${score} · ${band}</span>`;
+  return `<span class="risk-pill risk-${String(band).replace(/[^a-z0-9_-]/gi, '')}">risk ${escT(score)} · ${escT(band)}</span>`;
 }
 
 async function handleLogin(e) {
@@ -263,7 +264,7 @@ async function handleLogin(e) {
     const data = await r.json();
     if (!r.ok || data.ok === false) {
       const err = (data.error && data.error.message) || data.detail || 'Login failed';
-      document.getElementById('li-msg').innerHTML = alertHTML('error', err);
+      document.getElementById('li-msg').innerHTML = alertHTML('error', escT(typeof err === 'string' ? err : 'Request failed'));
       return;
     }
     const d = data.data || data;
@@ -280,7 +281,7 @@ async function handleLogin(e) {
       setTimeout(() => { window.location.href = '/account'; }, 800);
     }
   } catch (err) {
-    document.getElementById('li-msg').innerHTML = alertHTML('error', `Network error: ${err.message}`);
+    document.getElementById('li-msg').innerHTML = alertHTML('error', `Network error: ${String(err.message).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}`);
   } finally {
     setBusy('li-submit', 'li-text', false, 'Sign in');
   }
@@ -300,13 +301,13 @@ async function handleRegister(e) {
     const data = await r.json();
     if (!r.ok || data.ok === false) {
       const err = (data.error && data.error.message) || data.detail || 'Registration failed';
-      document.getElementById('re-msg').innerHTML = alertHTML('error', err);
+      document.getElementById('re-msg').innerHTML = alertHTML('error', escT(typeof err === 'string' ? err : 'Request failed'));
       return;
     }
     document.getElementById('re-msg').innerHTML = alertHTML('success', 'Account created! Signing you in…');
     setTimeout(() => { window.location.href = '/login'; }, 1200);
   } catch (err) {
-    document.getElementById('re-msg').innerHTML = alertHTML('error', `Network error: ${err.message}`);
+    document.getElementById('re-msg').innerHTML = alertHTML('error', `Network error: ${String(err.message).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}`);
   } finally {
     setBusy('re-submit', 're-text', false, 'Create account');
   }
@@ -364,7 +365,7 @@ async function webauthnLogin() {
     }
   } catch (e) {
     if (e.name === 'NotAllowedError') return;
-    document.getElementById('li-msg').innerHTML = alertHTML('error', e.message);
+    document.getElementById('li-msg').innerHTML = alertHTML('error', escT(e.message));
   } finally {
     setBusy('li-submit', 'li-text', false, 'Sign in');
   }

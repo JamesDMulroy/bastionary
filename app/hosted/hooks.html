@@ -298,8 +298,9 @@
 </div>
 
 <script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
 <script>
-const TOKEN = sessionStorage.getItem('bastionary_token') || localStorage.getItem('bastionary_token');
+const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function api(command, params = {}) {
   const r = await fetch('/api/v1/execute', {
@@ -345,21 +346,21 @@ async function loadHooks() {
       <div class="card p-4 flex items-start justify-between gap-4">
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2 mb-1">
-            <span class="font-medium text-sm">${h.name}</span>
-            <span class="pill ${h.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${h.trigger}</span>
+            <span class="font-medium text-sm">${escH(h.name)}</span>
+            <span class="pill ${h.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${escH(h.trigger)}</span>
             <span class="pill ${h.enabled ? 'pill-enabled' : 'pill-disabled'}">${h.enabled ? 'enabled' : 'disabled'}</span>
           </div>
-          <div class="mono text-xs text-white/40 truncate">${h.url}</div>
-          <div class="text-xs text-white/30 mt-1">timeout: ${h.timeout_ms}ms · order: ${h.order} · id: ${h.id}</div>
+          <div class="mono text-xs text-white/40 truncate">${escH(h.url)}</div>
+          <div class="text-xs text-white/30 mt-1">timeout: ${escH(h.timeout_ms)}ms · order: ${escH(h.order)} · id: ${escH(h.id)}</div>
         </div>
         <div class="flex gap-2 shrink-0">
-          <button class="btn-ghost text-xs" onclick="openEditModal(${JSON.stringify(h).replace(/"/g,'&quot;')})">Edit</button>
-          <button class="btn-danger" onclick="deleteHook('${h.id}')">Delete</button>
+          <button class="btn-ghost text-xs" onclick="openEditModal(${escH(JSON.stringify(h))})">Edit</button>
+          <button class="btn-danger" onclick="deleteHook('${escJ(h.id)}')">Delete</button>
         </div>
       </div>
     `).join('');
   } catch(e) {
-    container.innerHTML = `<div class="text-red-400 text-sm">${e.message}</div>`;
+    container.innerHTML = `<div class="text-red-400 text-sm">${escH(e.message)}</div>`;
   }
 }
 
@@ -463,16 +464,16 @@ async function loadTemplates() {
     document.getElementById('templates-list').innerHTML = templates.map(t => `
       <div class="card p-5">
         <div class="flex items-start justify-between gap-2 mb-2">
-          <span class="font-semibold text-sm">${t.name}</span>
-          <span class="pill ${t.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${t.trigger}</span>
+          <span class="font-semibold text-sm">${escH(t.name)}</span>
+          <span class="pill ${t.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${escH(t.trigger)}</span>
         </div>
-        <p class="text-xs text-white/50 mb-4">${t.description}</p>
-        <div class="mono text-xs text-white/30 mb-3">Sample URL: ${t.sample_url}</div>
-        <button class="btn-ghost text-xs" onclick="instantiateTemplate(${JSON.stringify(t).replace(/"/g,'&quot;')})">Instantiate</button>
+        <p class="text-xs text-white/50 mb-4">${escH(t.description)}</p>
+        <div class="mono text-xs text-white/30 mb-3">Sample URL: ${escH(t.sample_url)}</div>
+        <button class="btn-ghost text-xs" onclick="instantiateTemplate(${escH(JSON.stringify(t))})">Instantiate</button>
       </div>
     `).join('');
   } catch(e) {
-    document.getElementById('templates-list').innerHTML = `<div class="text-red-400 text-sm">${e.message}</div>`;
+    document.getElementById('templates-list').innerHTML = `<div class="text-red-400 text-sm">${escH(e.message)}</div>`;
   }
 }
 
