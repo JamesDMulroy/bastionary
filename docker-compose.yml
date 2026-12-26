@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ${BASTION_POSTGRES_DB:-bastionary}
       POSTGRES_USER: ${BASTION_POSTGRES_USER:-bastionary}
-      POSTGRES_PASSWORD: ${BASTION_POSTGRES_PASSWORD:-bastionary-dev-password}
+      POSTGRES_PASSWORD: ${BASTION_POSTGRES_PASSWORD:?set BASTION_POSTGRES_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -19,10 +19,10 @@ services:
       db:
         condition: service_healthy
     environment:
-      BASTION_DATABASE_URL: postgresql+asyncpg://${BASTION_POSTGRES_USER:-bastionary}:${BASTION_POSTGRES_PASSWORD:-bastionary-dev-password}@db:5432/${BASTION_POSTGRES_DB:-bastionary}
+      BASTION_DATABASE_URL: postgresql+asyncpg://${BASTION_POSTGRES_USER:-bastionary}:${BASTION_POSTGRES_PASSWORD:?set BASTION_POSTGRES_PASSWORD in .env}@db:5432/${BASTION_POSTGRES_DB:-bastionary}
       BASTION_DEBUG: ${BASTION_DEBUG:-false}
-      BASTION_JWT_SECRET: ${BASTION_JWT_SECRET:-local-compose-secret-change-this-before-production-12345}
-      BASTION_SUPERADMIN_PASSWORD: ${BASTION_SUPERADMIN_PASSWORD:-local-compose-password}
+      BASTION_JWT_SECRET: ${BASTION_JWT_SECRET:?Set BASTION_JWT_SECRET (32+ characters) in .env}
+      BASTION_SUPERADMIN_PASSWORD: ${BASTION_SUPERADMIN_PASSWORD:?Set BASTION_SUPERADMIN_PASSWORD in .env}
       BASTION_ENCRYPTION_KEY: ${BASTION_ENCRYPTION_KEY:-}
       BASTION_CORS_ORIGINS: ${BASTION_CORS_ORIGINS:-["http://localhost:1420","http://localhost:8400"]}
     ports:

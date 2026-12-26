@@ -241,6 +241,12 @@ def _validate_production_settings(s: Settings) -> None:
             "or enable debug mode."
         )
 
+    # An empty administrator password would create an account anyone can enter.
+    if not (s.superadmin_password or "").strip():
+        raise SystemExit(
+            "FATAL: BASTION_SUPERADMIN_PASSWORD is empty. Set a long, unique password."
+        )
+
     # JWT secret must be long enough to resist brute-force (HS256 signing key).
     if len(s.jwt_secret or "") < 32:
         raise SystemExit(
