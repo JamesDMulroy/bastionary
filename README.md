@@ -14,12 +14,12 @@ Bastionary is a FastAPI backend that gives your product:
 
 ## Download
 
-- Source and releases: <https://github.com/JamesDMulroy/bastionary>
+- Source and releases: <https://git.summitflux.com/summitflux-engineering/bastionary>
 - GitHub mirror: <https://github.com/JamesDMulroy/bastionary>
 - Documentation and project site: <https://bastionary.com>
 
 ```bash
-git clone https://github.com/JamesDMulroy/bastionary.git
+git clone https://git.summitflux.com/summitflux-engineering/bastionary.git
 # or
 git clone https://github.com/JamesDMulroy/bastionary.git
 ```
@@ -31,12 +31,19 @@ Security reports: see [SECURITY.md](SECURITY.md).
 ```bash
 python -m venv .venv
 . .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-BASTION_DEBUG=true uvicorn main:app --port 8000
+pip install -r app/requirements.txt
+cd app
+BASTION_DEBUG=true BASTION_SUPERADMIN_PASSWORD='choose-a-password' uvicorn main:app --port 8000
 curl http://localhost:8000/health
 ```
 
-`BASTION_DEBUG=true` enables insecure development defaults (SQLite, a throwaway JWT secret). For anything real, set
+The first start on an empty database sets everything up: tables, default roles and permissions, and the first
+administrator. Sign in at `http://localhost:8000/login` with `admin@bastionary.dev` (change it with
+`BASTION_SUPERADMIN_EMAIL`) and the password you set. Use a long password you use nowhere else: if `BASTION_SUPERADMIN_PASSWORD` is unset or shorter
+than 12 characters, no administrator is created; set it and start again.
+
+`BASTION_DEBUG=true` enables insecure development defaults (SQLite, a throwaway JWT secret) and is for your own machine
+only: never run a server other people can reach with it on. For anything real, set
 `BASTION_JWT_SECRET` (32+ chars), `BASTION_SUPERADMIN_PASSWORD`, `BASTION_ENCRYPTION_KEY` and `BASTION_DATABASE_URL`
 (PostgreSQL recommended). Bastionary's own base URL defaults to `http://localhost:8400` (override with
 `BASTION_APP_URL`). See [docs/QUICKSTART.md](docs/QUICKSTART.md).
@@ -55,7 +62,8 @@ pytest tests -q
 ```
 
 A few tests need PostgreSQL and are skipped or error unless `TEST_DATABASE_URL` is set (see `tests/auto/test_security_alerts.py`).
-Layout: `main.py` + `routers/` `services/` `models/` `schemas/` `commands/` at the root; `app/` is the packaged copy the Dockerfile builds.
+Layout: the application is `app/` (`main.py`, `routers/`, `services/`, `models/`, `schemas/`, `commands/`), which is what the Dockerfile builds; `admin/` is the admin console, `cli/` the command-line client.
+Browser client: [sdk/js/](sdk/js/) (one file, no dependencies, no package to install).
 Docs: [docs/](docs/), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md).
 
 ## License

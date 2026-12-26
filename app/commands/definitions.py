@@ -411,16 +411,8 @@ async def sys_commands(db, user, **params):
     return registry.list_commands()
 
 async def sys_seed(db, user, **params):
-    # The seed script lives at <repo>/scripts/ (sibling of app/), which isn't on
-    # sys.path when the app runs from app/ — add the repo root before importing.
-    import os
-    import sys
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    if root not in sys.path:
-        sys.path.insert(0, root)
-    from scripts.seed import seed_data
-    result = await seed_data(db)
-    return result
+    from seed import seed_data
+    return await seed_data(db)
 
 async def sys_metrics(db, user, **params):
     return await metrics_svc.get_metrics(db)
@@ -761,7 +753,19 @@ async def flag_override(db, user, **params):
 from services.webhook_service import WebhookService
 
 async def webhook_register(db, user, **params):
-    ep = await WebhookService.register(db, url=params["url"], secret=params["secret"], events=params["events"])
+    try:
+        ep = await WebhookService.register(db, url=params["url"], secret=params["secret"], events=params["events"])
+    except ValueError as exc:
+        # A refused URL or unknown event is bad input, not a server fault.
+        from utils.errors import ValidationError
+        reason = str(exc)
+        if reason.startswith("SSRF:"):
+            # Why a target was refused stays in the server log: the detail
+            # would tell a caller what the server can and cannot reach.
+            import logging
+            logging.getLogger("bastion.webhooks").warning("webhook URL refused: %s", reason)
+            reason = "Webhook URL not allowed"
+        raise ValidationError(reason) from exc
     return {"id": ep.id, "url": ep.url, "events": ep.events, "active": ep.active}
 
 async def webhook_list(db, user, **params):

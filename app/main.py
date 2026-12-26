@@ -203,6 +203,11 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("Database initialized")
 
+    # A fresh install sets itself up: default roles, permissions and the first
+    # administrator (password from BASTION_SUPERADMIN_PASSWORD).
+    from seed import first_run_setup
+    await first_run_setup()
+
     # Load persisted runtime config overrides (e.g. default provider selections)
     # into this worker's in-process cache so provider routers resolve the
     # operator-chosen defaults instead of falling back to env-only defaults.

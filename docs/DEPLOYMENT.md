@@ -68,7 +68,7 @@ sudo chown bastionary:bastionary /opt/bastionary/.env
 
 ## 5. Database Initialization
 
-Use the repository's Alembic migrations and seed entry point from the repository root:
+Run the Alembic migrations from the repository root. The server sets up default roles, permissions and the first administrator by itself on its first start; the seed line does the same by hand and is safe to repeat (run it after an upgrade that adds permissions):
 
 ```bash
 sudo -u bastionary bash -c 'cd /opt/bastionary && set -a && . ./.env && set +a && venv/bin/alembic upgrade head'
