@@ -28,6 +28,7 @@ import uvicorn
 
 # Import all routers (97 endpoints across auth, licensing, OIDC, SAML, SCIM, admin)
 import commands.definitions  # noqa: F401 — eager load all 404 command handlers
+import commands.sales  # noqa: F401 — optional licence sales + in-app feedback
 from routers import (
     auth, health, license, apps, permissions, teams,
     sessions, webauthn, mfa, admin, service, users, organizations,
@@ -568,6 +569,11 @@ _ALL_API_ROUTERS = (
 )
 for _r in _ALL_API_ROUTERS:
     app.include_router(_r.router, prefix="/api")
+
+# Optional licence sales (docs/LICENCE-SALES.md): both answer 404 unless enabled.
+from sales.routes import page_router as _sales_pages, webhook_router as _sales_webhook
+app.include_router(_sales_webhook, prefix="/api")
+app.include_router(_sales_pages)
 
 # ─────────────────────────────────────────────────────────────────────────
 # Keep <-> Bastionary integration (v0.5.1)

@@ -35,6 +35,9 @@ from models.magic_link import MagicLinkToken
 from models.email_otp import EmailOTPCode
 from models.runtime_config import RuntimeConfig
 from models.license_machine import LicenseMachine
+from models.launch_offer_claim import LaunchOfferClaim
+from models.download_entitlement import DownloadEntitlement
+from models.feedback import Feedback
 from models.enterprise import EnterpriseConnection, LdapDirectoryConfig, ScimGroup
 from models.experiment import ExperimentModel, ExperimentAssignment, ExperimentEvent
 from models.compliance import (
@@ -96,7 +99,7 @@ __all__ = [
     "MagicLinkToken",
     "EmailOTPCode",
     "RuntimeConfig",
-    "LicenseMachine",
+    "LicenseMachine", "LaunchOfferClaim", "Feedback", "DownloadEntitlement",
     "EnterpriseConnection", "LdapDirectoryConfig", "ScimGroup",
     "ExperimentModel", "ExperimentAssignment", "ExperimentEvent",
     "AuditStreamTarget", "DataProcessingAgreement", "DataProcessingAgreementAcceptance",

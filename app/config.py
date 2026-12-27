@@ -43,6 +43,7 @@ class Settings(BaseSettings):
         "http://localhost:8400",
         "http://127.0.0.1:8400",
         "https://tauri.localhost",
+        "http://tauri.localhost",  # Tauri 2 on Windows
     ]
 
     # SAML post-SSO redirect allowlist — extra origins permitted as a SAML
@@ -216,6 +217,16 @@ class Settings(BaseSettings):
     # A plain http(s) download_url is a public permanent URL. It is refused
     # unless this is true (BASTION_ALLOW_PUBLIC_DOWNLOAD_URL), and then logged.
     allow_public_download_url: bool = False
+
+    # Optional licence sales (docs/LICENCE-SALES.md). Off by default: Bastionary
+    # sells nothing itself. sales_products maps a product slug to its Stripe price
+    # and return settings; see the doc for the keys.
+    sales_enabled: bool = False
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    sales_products: dict = {}
+    # In-app feedback (FEEDBACK.SUBMIT): where a notice of each new report goes. Empty = none.
+    feedback_notify_email: str = ""
 
     model_config = {"env_prefix": "BASTION_", "env_file": ".env"}
 

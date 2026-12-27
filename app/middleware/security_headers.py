@@ -30,8 +30,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         ctype = response.headers.get("content-type", "")
 
-        # Choose CSP: docs UI > HTML pages > strict API default
-        if path in _DOCS_PATHS:
+        # Choose CSP: a route's own policy > docs UI > HTML pages > strict API default
+        if "content-security-policy" in response.headers:
+            pass
+        elif path in _DOCS_PATHS:
             response.headers["Content-Security-Policy"] = _DOCS_CSP
         elif ctype.startswith("text/html"):
             response.headers["Content-Security-Policy"] = _HTML_CSP
