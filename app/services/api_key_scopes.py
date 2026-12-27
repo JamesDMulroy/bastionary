@@ -57,6 +57,8 @@ EXECUTE_PATH = "/api/v1/execute"
 _ROUTES: dict[tuple[str, str], str] = {
     **{("POST", f"/api/authz/v1/{p}"): CAP_DECISION for p in (
         "check", "batch-check", "explain", "expand", "list-objects", "list-subjects")},
+    **{("POST", f"/api/access/v1/{p}"): CAP_DECISION for p in (
+        "evaluation", "evaluations", "search/subject", "search/resource", "search/action")},
     ("POST", "/api/fga/check"): CAP_DECISION,
     ("GET", "/api/fga/expand"): CAP_DECISION,
     ("POST", "/api/fga/read"): CAP_TUPLE_READ,

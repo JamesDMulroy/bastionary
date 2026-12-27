@@ -3,6 +3,7 @@
 Exposes:
   GET /.well-known/oauth-authorization-server   RFC 8414 AS metadata
   GET /.well-known/jwks.json                    JWKS public key set
+  GET /.well-known/authzen-configuration        AuthZEN PDP metadata
 """
 from fastapi import APIRouter, Request
 from config import get_settings
@@ -109,3 +110,18 @@ async def jwks_json():
     which algorithms have been activated via BASTION_JWT_ALGORITHM.
     """
     return jwt_key_svc.get_jwks_document()
+
+
+@router.get("/authzen-configuration")
+async def authzen_configuration(request: Request):
+    """OpenID AuthZEN PDP metadata: where the evaluation and search endpoints live."""
+    base = _base_url(request)
+    api = f"{base}/api/access/v1"
+    return {
+        "policy_decision_point": base,
+        "access_evaluation_endpoint": f"{api}/evaluation",
+        "access_evaluations_endpoint": f"{api}/evaluations",
+        "search_subject_endpoint": f"{api}/search/subject",
+        "search_resource_endpoint": f"{api}/search/resource",
+        "search_action_endpoint": f"{api}/search/action",
+    }

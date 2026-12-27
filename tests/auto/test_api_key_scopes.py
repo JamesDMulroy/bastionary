@@ -32,6 +32,8 @@ def test_scope_map():
     assert sc.capabilities_for(["nope"]) == frozenset()
     assert sc.unknown_scopes(["read", "tuple-writer", "root"]) == ["root"]
     assert sc.route_capability("post", "/api/authz/v1/check/") == sc.CAP_DECISION
+    for p in ("evaluation", "evaluations", "search/subject", "search/resource", "search/action"):
+        assert sc.route_capability("POST", f"/api/access/v1/{p}") == sc.CAP_DECISION
     assert sc.route_capability("GET", "/api/fga/model/versions/3") == sc.CAP_MODEL_READ
     assert sc.route_capability("PUT", "/api/fga/model") == sc.CAP_MODEL_WRITE
     assert sc.route_capability("POST", "/api/fga/model/diff") == sc.CAP_MODEL_READ

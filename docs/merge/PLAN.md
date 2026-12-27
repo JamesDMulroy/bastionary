@@ -58,8 +58,13 @@ in batches. A piece is done when its named test passes in the full suite.
     relation widened, narrowed or changed, and `/impact` replays the stored
     tuples against both models and lists the decisions that flip. Nothing
     is stored; capped at 5,000 tuples and 3,000 checks.
-12. UI folded into `app/hosted/fga.html`.
-13. AuthZEN adapter.
+12. UI folded into `app/hosted/fga.html`: a model editor (validate, analyze,
+    diff against the live model, tuple impact, save, version history and
+    rollback; `static/hosted/fga-model.js`) and the decision log with filters,
+    paging and JSONL/CEF export (`static/hosted/fga-decisions.js`).
+13. AuthZEN adapter at `/api/access/v1` (evaluation, evaluations with the
+    three batch semantics, subject/resource/action search) and its metadata
+    at `/.well-known/authzen-configuration`; see `docs/AUTHZEN.md`.
 14. SDKs and integrations under `sdk/`, renamed and repointed.
 15. Later: access requests, gRPC, mTLS (SCIM only if Bastionary lacks it).
 

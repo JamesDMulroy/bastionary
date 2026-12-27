@@ -30,6 +30,8 @@ API), so a decision-only key cannot read users, make keys or change settings.
 `/analyze` and `/diff`, which store nothing. `POST /api/fga/model/impact`
 lists which users would gain or lose access, so it needs "Read tuples".
 
+The AuthZEN routes under `/api/access/v1` count as "Check access".
+
 Combine scopes to combine what they allow: `tuple-writer` plus `policy-admin`
 can manage both tuples and the model.
 
