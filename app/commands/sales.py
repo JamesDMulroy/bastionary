@@ -1,7 +1,7 @@
 """Commands for the optional licence-sales module and in-app feedback.
 
 The sales commands answer SALES_DISABLED unless BASTION_SALES_ENABLED is on;
-LICENSE.MY_MACHINES, LAUNCH_OFFER.STATUS, DOWNLOAD.* and FEEDBACK.* work either way.
+LICENSE.MY_MACHINES, LICENSE.RECOVER, LAUNCH_OFFER.STATUS, DOWNLOAD.* and FEEDBACK.* work either way.
 See docs/LICENCE-SALES.md.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from commands.registry import registry
 from middleware.command_rate_limiter import register_command_limit
-from sales import checkout, downloads, launch_offer, tokens
+from sales import checkout, downloads, launch_offer, recovery, tokens
 from services import feedback
 
 
@@ -31,6 +31,11 @@ class ActivateAppParams(_Params):
     license_key: str = Field(min_length=1, max_length=128)
     product_slug: str = Field(min_length=1, max_length=128)
     machine_fingerprint: str = Field(min_length=8, max_length=256)
+
+
+class RecoverParams(_Params):
+    email: str = Field(min_length=3, max_length=255)
+    product_slug: str = Field(min_length=1, max_length=128)
 
 
 class MyMachinesParams(_Params):
@@ -117,6 +122,10 @@ async def feedback_submit(db, user, client_ip=None, **params):
     return await feedback.submit_feedback(db, client_ip=client_ip, **params)
 
 
+async def recover(db, user, client_ip=None, **params):
+    return await recovery.recover_licences(db, client_ip=client_ip, **params)
+
+
 async def feedback_list(db, user, **params):
     return await feedback.list_feedback(db, **params)
 
@@ -128,6 +137,8 @@ registry.register("LICENSE.ACTIVATE_APP", activate_app, ActivateAppParams, auth_
                   description=f"Activate a licence and get a signed offline token ({_APPS})", category="LICENSE")
 registry.register("LICENSE.MY_MACHINES", my_machines, MyMachinesParams, auth_required=False,
                   description=f"List the machines a licence key is active on ({_APPS})", category="LICENSE")
+registry.register("LICENSE.RECOVER", recover, RecoverParams, auth_required=False, inject_client_ip=True,
+                  description=f"Email a buyer their lost licence keys for a product ({_APPS})", category="LICENSE")
 registry.register("LAUNCH_OFFER.STATUS", offer_status, OfferStatusParams, auth_required=False,
                   description=f"Is a product's free launch offer open, and how many are left ({_APPS})", category="SALES")
 registry.register("LICENSE.CLAIM_LAUNCH_OFFER", claim_offer, ClaimOfferParams, auth_required=False,
@@ -151,6 +162,7 @@ for _command, _max, _window in (
     ("CHECKOUT.CREATE_GUEST_SESSION", 5, 60),
     ("LICENSE.ACTIVATE_APP", 5, 60),
     ("LICENSE.MY_MACHINES", 20, 60),
+    ("LICENSE.RECOVER", 5, 600),
     ("LAUNCH_OFFER.STATUS", 60, 60),
     ("LICENSE.CLAIM_LAUNCH_OFFER", 5, 600),
     ("FEEDBACK.SUBMIT", 10, 3600),

@@ -21,6 +21,7 @@ from sales import SalesError, product_config, sales_on
 from sales import stripe_api
 from sales.checkout import hosted_return
 from sales.fulfilment import fulfil_checkout, is_settled
+from sales.refunds import revoke_refunded
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,7 @@ webhook_router = APIRouter(tags=["sales"])
 page_router = APIRouter(tags=["sales"])
 
 _FULFIL_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
+_REFUND_EVENTS = ("charge.refunded",)
 _SESSION_RE = re.compile(r"^cs_(test_|live_)?[A-Za-z0-9]{1,200}$")
 _MAX_BODY = 256 * 1024
 _THANKS_PER_MINUTE = 20  # each view costs one Stripe API call
@@ -52,13 +54,15 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
         event = stripe_api.verify_webhook(payload, request.headers.get("stripe-signature", ""))
     except SalesError as exc:
         return JSONResponse({"error": exc.code}, status_code=exc.status)
-    if event.get("type") not in _FULFIL_EVENTS:
+    kind = event.get("type")
+    if kind not in _FULFIL_EVENTS and kind not in _REFUND_EVENTS:
         return {"received": True}
     obj = (event.get("data") or {}).get("object")
     if not isinstance(obj, dict):
         return JSONResponse({"error": "VALIDATION_ERROR"}, status_code=400)
+    handler = revoke_refunded if kind in _REFUND_EVENTS else fulfil_checkout
     try:
-        outcome = await fulfil_checkout(db, obj)
+        outcome = await handler(db, obj)
     except SalesError as exc:
         # Non-2xx makes Stripe retry; get_db rolls the transaction back.
         await db.rollback()

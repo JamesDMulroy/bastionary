@@ -14,6 +14,7 @@ import inspect
 import logging
 import re
 import uuid
+from urllib.parse import quote as _url_quote
 
 from sqlalchemy import select
 
@@ -103,7 +104,7 @@ async def _send_notice(row: Feedback, redact: str | None, send_email=None) -> No
     contact = row.contact_email or "-"
     text = (f"New {head}\nVersion: {row.app_version or '-'}\nContact: {contact}\n"
             f"Id: {row.id}\n\n{msg[:1500]}")
-    contact_html = (f'Contact: <a href="mailto:{_html.escape(contact, quote=True)}">{_html.escape(contact, quote=True)}</a>'
+    contact_html = (f'Contact: <a href="mailto:{_html.escape(_url_quote(contact, safe="@"), quote=True)}">{_html.escape(contact, quote=True)}</a>'
                     if row.contact_email else "Contact: -")
     body_lines = _html.escape(text).splitlines()
     for i, line in enumerate(body_lines):

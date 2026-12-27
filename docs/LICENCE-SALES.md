@@ -19,7 +19,7 @@ Set these in the environment (the `.env` file of your instance):
 |---|---|
 | `BASTION_SALES_ENABLED` | `true` to switch the feature on. |
 | `BASTION_STRIPE_SECRET_KEY` | A Stripe secret or restricted key that can create and read Checkout Sessions. |
-| `BASTION_STRIPE_WEBHOOK_SECRET` | The signing secret of the Stripe webhook endpoint `https://<your host>/api/webhook/stripe`. Subscribe it to `checkout.session.completed`. |
+| `BASTION_STRIPE_WEBHOOK_SECRET` | The signing secret of the Stripe webhook endpoint `https://<your host>/api/webhook/stripe`. Subscribe it to `checkout.session.completed` and `charge.refunded` (a full refund revokes the licences of that payment; a partial refund keeps them). |
 | `BASTION_SALES_PRODUCTS` | JSON, one entry per product slug. See below. |
 | `BASTION_FEEDBACK_NOTIFY_EMAIL` | Optional. Where a short notice of each new feedback report goes. Empty sends none. |
 
@@ -69,6 +69,7 @@ cannot be bought. The product must also exist in Bastionary (`PRODUCT.CREATE`).
 | `CHECKOUT.CREATE_GUEST_SESSION` | `product_slug`, `success_mode` `site` (with `success_path`) or `hosted`, `cancel_path` | `checkout_url` on `checkout.stripe.com` |
 | `LICENSE.ACTIVATE_APP` | `license_key`, `product_slug`, `machine_fingerprint` | `token`; error `DEVICE_LIMIT` when full |
 | `LICENSE.MY_MACHINES` | `license_key` | `machines[]`, `max_activations` |
+| `LICENSE.RECOVER` | `email`, `product_slug` | the same `sent` message whether or not the email has licences; that product's active keys are emailed. At most 3 an hour per email and 10 per IP |
 | `LAUNCH_OFFER.STATUS` | `product_slug` | `open`, `remaining` |
 | `LICENSE.CLAIM_LAUNCH_OFFER` | `product_slug`, `email`, `human: true` | `ok` and a neutral message; the key is emailed. `OFFER_ENDED` when all are taken |
 | `FEEDBACK.SUBMIT` | `product_slug`, `kind` (`survey` or `issue`), `message`, `app_version`, optional `rating` (1–5), `contact_email`, `license_key` | `received`, `id`, `launch_offer` status |

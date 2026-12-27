@@ -50,6 +50,9 @@ async def prepare_delivery(job, user) -> PreparedDelivery:
         # Routing is part of the fingerprint; credentials remain outside it.
         payload["smtp_host"] = settings.smtp_host
         payload["smtp_port"] = settings.smtp_port
+    if job.provider == "cloudflare":
+        # Account identity affects routing; the token stays outside the fingerprint.
+        payload["cloudflare_account_id"] = settings.cloudflare_account_id
     return PreparedDelivery(payload, job.provider == "resend",
                             86400.0 if job.provider == "resend" else None,
                             15.0 if job.provider == "resend" else 30.0)
@@ -64,6 +67,8 @@ async def send_delivery(prepared: PreparedDelivery, key: str) -> DeliveryOutcome
         return await _send_resend(prepared, key)
     if provider == "smtp":
         return await _send_smtp(prepared)
+    if provider == "cloudflare":
+        return await _send_cloudflare(prepared)
     from services.email.router import get_provider
     adapter = get_provider(provider)
     result = await _await_owned(adapter.send(**{name: payload[name] for name in
@@ -72,6 +77,22 @@ async def send_delivery(prepared: PreparedDelivery, key: str) -> DeliveryOutcome
         return DeliveryOutcome(True, "provider_accepted", message_id=result.message_id)
     # Existing generic adapters do not distinguish rejection from ambiguous I/O.
     return DeliveryOutcome(False, "provider_unconfirmed", uncertain=True)
+
+
+async def _send_cloudflare(prepared: PreparedDelivery) -> DeliveryOutcome:
+    """Keep unknown delivery outcomes for review; retry only proven no-send errors."""
+    from services.email.cloudflare_adapter import CloudflareAdapter
+    settings = get_settings()
+    payload = prepared.payload
+    if settings.cloudflare_account_id != payload.get("cloudflare_account_id"):
+        return DeliveryOutcome(False, "provider_routing_changed")
+    result = await _await_owned(CloudflareAdapter().send(**{name: payload[name] for name in
+        ("to", "subject", "html", "text", "from_addr", "reply_to")}))
+    if result.success:
+        return DeliveryOutcome(True, "provider_accepted", message_id=result.message_id)
+    return DeliveryOutcome(False, result.raw["reason_code"],
+        uncertain=result.raw["uncertain"], retryable=result.raw["retryable"],
+        retry_after_seconds=result.raw.get("retry_after_seconds"))
 
 
 async def _send_resend(prepared: PreparedDelivery, key: str) -> DeliveryOutcome:

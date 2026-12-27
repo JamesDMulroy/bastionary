@@ -616,6 +616,7 @@ class DownloadListParams(BaseModel):
 # ── WEBAUTHN HANDLERS ────────────────────────────────────────────────────────
 
 import services.webauthn_service as webauthn_svc
+import services.webauthn_rp as webauthn_rp
 
 async def webauthn_register_options(db, user, **params):
     return await webauthn_svc.generate_registration_options(
@@ -623,7 +624,7 @@ async def webauthn_register_options(db, user, **params):
         user_id=user.id,
         user_name=user.username,
         user_display_name=user.display_name or user.username,
-        rp_id=params.get("rp_id", "localhost"),
+        rp_id=webauthn_rp.server_rp_id(),
         rp_name=params.get("rp_name", "Bastionary"),
     )
 
@@ -635,8 +636,8 @@ async def webauthn_register_verify(db, user, **params):
         db,
         challenge_id=params["challenge_id"],
         response=resp,
-        rp_id=params.get("rp_id", "localhost"),
-        rp_origin=params.get("rp_origin", "http://localhost"),
+        rp_id=webauthn_rp.server_rp_id(),
+        rp_origin=webauthn_rp.server_rp_origin(),
     )
     return {
         "credential_id": cred.credential_id,
@@ -645,13 +646,33 @@ async def webauthn_register_verify(db, user, **params):
     }
 
 async def webauthn_login_options(db, user, **params):
-    creds = await webauthn_svc.list_user_credentials(db, params["user_id"])
-    return await webauthn_svc.generate_authentication_options(
+    user_id = params.get("user_id") or ""
+    email = (params.get("email") or "").strip().lower()
+    if user_id:
+        creds = await webauthn_svc.list_user_credentials(db, user_id)
+    elif email:
+        from sqlalchemy import select
+        from models.user import User
+
+        found = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+        creds = []
+        if found is not None and found.is_active:
+            user_id = found.id
+            creds = await webauthn_svc.list_user_credentials(db, user_id)
+        if not creds:
+            # Same answer for an unknown email as for a known one: the
+            # assertion simply fails later, as for a wrong passkey.
+            user_id, creds = webauthn_svc.decoy_login_subject(email)
+    else:
+        from utils.errors import ValidationError
+        raise ValidationError("user_id or email is required")
+    options = await webauthn_svc.generate_authentication_options(
         db,
-        user_id=params["user_id"],
+        user_id=user_id,
         credentials=creds,
-        rp_id=params.get("rp_id", "localhost"),
+        rp_id=webauthn_rp.server_rp_id(),
     )
+    return {**options, "user_id": user_id}
 
 async def webauthn_login_verify(db, user, **params):
     # Locate the credential from the DB-backed store, scoped to the user_id
@@ -668,10 +689,21 @@ async def webauthn_login_verify(db, user, **params):
         challenge_id=params["challenge_id"],
         response=params["response"],
         credential=cred,
-        rp_id=params.get("rp_id", "localhost"),
-        rp_origin=params.get("rp_origin", "http://localhost"),
+        rp_id=webauthn_rp.server_rp_id(),
+        rp_origin=webauthn_rp.assertion_origin(params["response"]),
     )
-    return {"verified": True, "user_id": cred["user_id"], "credential_id": cred["credential_id"]}
+    result = {"verified": True, "user_id": cred["user_id"], "credential_id": cred["credential_id"]}
+    if params.get("sign_in"):
+        # A verified passkey proves who the user is; lockout, hooks, risk,
+        # flows, MFA and the session-bound token pair follow as for any login.
+        from models.user import User
+
+        account = await db.get(User, cred["user_id"])
+        if account is None:
+            from utils.errors import AuthError
+            raise AuthError("Credential not found")
+        result.update(_serialize_result(await auth_svc.passwordless_login(db, account, "webauthn")))
+    return result
 
 async def webauthn_list_credentials(db, user, **params):
     creds = await webauthn_svc.list_user_credentials(db, user.id)

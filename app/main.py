@@ -285,6 +285,7 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/verify-email",        "verify-email.html"),
     ("/account",             "account.html"),
     ("/onboarding",          "onboarding.html"),
+    ("/device",              "device.html"),
     # Core admin
     ("/",                    "landing.html"),
     ("/admin",               "admin.html"),
@@ -342,7 +343,7 @@ _UI_PAGES: list[tuple[str, str]] = [
 ]
 
 # Pages that consume a one-time token (from the URL fragment) must never be cached.
-_NO_STORE_PAGES = {"/reset-password", "/verify-email"}
+_NO_STORE_PAGES = {"/reset-password", "/verify-email", "/device"}
 
 def _make_html_handler(filepath: _Path, no_store: bool = False):
     """Return a FastAPI route handler that serves a single HTML file."""
@@ -396,16 +397,6 @@ async def _count_requests(request: Request, call_next):
 # SOC 2 CC6: Admin MFA enforcement (enabled when BASTION_ADMIN_REQUIRE_MFA=true)
 app.add_middleware(_AdminMfaMiddleware)
 
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["X-Total-Count", "X-Page-Count", "X-Security-Request-ID"]
-)
-
 # Rate limiting (per-IP sliding window, brute-force protection on auth endpoints).
 # Added BEFORE security headers so that SecurityHeadersMiddleware ends up OUTERMOST
 # (Starlette wraps last-added first): rate-limit 429 short-circuits still pass back
@@ -421,6 +412,17 @@ if _BodySizeLimitMiddleware is not None:
 
 # Capture denials inside the outer security-header layer.
 app.add_middleware(_SecurityAuditMiddleware)  # covers: BAS-033
+
+# CORS wraps every denial-producing middleware so browsers can read 429/413/503.
+# Security headers stay outermost; the origin allowlist is unchanged.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["X-Total-Count", "X-Page-Count", "X-Security-Request-ID", "Retry-After"]
+)
 
 # Security headers (HSTS, CSP, X-Frame-Options, X-Content-Type-Options, etc.) — outermost.
 if _SecurityHeadersMiddleware is not None:

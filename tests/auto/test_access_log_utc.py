@@ -125,6 +125,21 @@ class AccessLogUTCTests(unittest.TestCase):
         for handler, formatter in self.error_formatter.items():
             self.assertIs(handler.formatter, formatter)
 
+    def test_handler_shared_with_root_keeps_root_formatter(self):
+        # A root handler that also sits on the access logger must not be reformatted.
+        shared = logging.StreamHandler(io.StringIO())
+        root_fmt = logging.Formatter("%(message)s")
+        shared.setFormatter(root_fmt)
+        logging.root.addHandler(shared)
+        self.access.addHandler(shared)
+        try:
+            configure_access_logging()
+            self.assertIs(shared.formatter, root_fmt)
+            self.assertNotIn(shared, self.access.handlers)
+            self.assertEqual(len(self.access.handlers), 1)
+        finally:
+            logging.root.removeHandler(shared)
+
 
 if __name__ == "__main__":
     unittest.main()

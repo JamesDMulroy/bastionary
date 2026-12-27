@@ -28,6 +28,53 @@ _EC_KEY_PATH = _APP_DIR / "jwt_ec.pem"
 _ED25519_KEY_PATH = _APP_DIR / "jwt_ed25519.pem"
 
 
+def _create_key_file(path: Path, private_pem: bytes) -> bytes:
+    """Create a new private-key file owner-only (0600), race-safe.
+
+    Several workers can start at once with no key on disk.  O_EXCL lets only
+    one create the file; a loser reads and uses the winner's key so every
+    worker signs with the same key.
+    """
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        return _read_key_file(path)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(private_pem)
+    return private_pem
+
+
+def _read_key_file(path: Path) -> bytes:
+    """Read a key written by another worker, waiting briefly for its write."""
+    import time
+
+    for _ in range(50):
+        data = path.read_bytes()
+        if b"END" in data:
+            return data
+        time.sleep(0.02)
+    raise RuntimeError(f"key file {path} is incomplete")
+
+
+def _replace_key_file(path: Path, private_pem: bytes) -> None:
+    """Atomically replace a key file with a new owner-only (0600) one."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        fh.write(private_pem)
+    os.replace(tmp, path)
+
+
+def _public_from_private(private_pem: bytes) -> tuple[bytes, bytes]:
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
+    from cryptography.hazmat.primitives import serialization
+    public_pem = load_pem_private_key(private_pem, password=None).public_key().public_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    return private_pem, public_pem
+
+
 # ── RSA ─────────────────────────────────────────────────────────────────────
 
 def _generate_rsa_keypair() -> tuple[bytes, bytes]:
@@ -69,7 +116,9 @@ def get_rsa_keys() -> tuple[bytes, bytes]:
 
     logger.info("generating new RSA keypair at %s", _PRIVATE_KEY_PATH)
     private_pem, public_pem = _generate_rsa_keypair()
-    _PRIVATE_KEY_PATH.write_bytes(private_pem)
+    stored = _create_key_file(_PRIVATE_KEY_PATH, private_pem)
+    if stored != private_pem:  # another worker won the race
+        return _public_from_private(stored)
     return private_pem, public_pem
 
 
@@ -110,7 +159,9 @@ def get_ec_keys() -> tuple[bytes, bytes]:
 
     logger.info("generating new EC keypair at %s", _EC_KEY_PATH)
     private_pem, public_pem = _generate_ec_keypair()
-    _EC_KEY_PATH.write_bytes(private_pem)
+    stored = _create_key_file(_EC_KEY_PATH, private_pem)
+    if stored != private_pem:  # another worker won the race
+        return _public_from_private(stored)
     return private_pem, public_pem
 
 
@@ -151,7 +202,9 @@ def get_ed25519_keys() -> tuple[bytes, bytes]:
 
     logger.info("generating new Ed25519 keypair at %s", _ED25519_KEY_PATH)
     private_pem, public_pem = _generate_ed25519_keypair()
-    _ED25519_KEY_PATH.write_bytes(private_pem)
+    stored = _create_key_file(_ED25519_KEY_PATH, private_pem)
+    if stored != private_pem:  # another worker won the race
+        return _public_from_private(stored)
     return private_pem, public_pem
 
 
@@ -190,15 +243,13 @@ def get_verification_key() -> str | bytes:
 def rotate_signing_key(reason: str | None = None) -> dict:
     """Rotate the JWT signing keypair.
 
-    Archives the current private key (if any), generates a fresh one, and
-    clears the module cache so future signing operations pick it up.
+    Atomically replaces the private key with a fresh one (0600, no copy of
+    the old key is kept) and clears the module cache so future signing picks
+    it up. Tokens signed with the old key stop verifying: users sign in again.
 
-    Returns a dict with the new kid and archive path. Existing tokens remain
-    valid until their natural expiry unless the JWKS consumer respects the
-    new kid.
+    Returns a dict with the new kid.
     """
     import hashlib
-    import time
 
     s = get_settings()
     alg = s.jwt_algorithm
@@ -216,18 +267,9 @@ def rotate_signing_key(reason: str | None = None) -> dict:
         gen_fn = _generate_rsa_keypair
         cache_fn = get_rsa_keys
 
-    archive_path: str | None = None
-    if key_path.exists():
-        ts = int(time.time())
-        archived = key_path.with_suffix(f".pem.rotated.{ts}")
-        try:
-            archived.write_bytes(key_path.read_bytes())
-            archive_path = str(archived)
-        except OSError as exc:
-            logger.warning("rotate_signing_key archive failed: %s", exc)
-
+    # No archived copy of the old key: a retired signing key is destroyed.
     private_pem, public_pem = gen_fn()
-    key_path.write_bytes(private_pem)
+    _replace_key_file(key_path, private_pem)
     cache_fn.cache_clear()
 
     kid = hashlib.sha256(public_pem).hexdigest()[:8]
@@ -237,7 +279,6 @@ def rotate_signing_key(reason: str | None = None) -> dict:
         "kid": kid,
         "algorithm": alg,
         "rotated_at": _now_iso(),
-        "archive_path": archive_path,
         "reason": reason,
     }
 

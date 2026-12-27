@@ -1,6 +1,6 @@
 """The few Stripe calls licence sales needs, over Stripe's REST API.
 
-No Stripe SDK: two endpoints and the webhook signature check are all we use,
+No Stripe SDK: three endpoints and the webhook signature check are all we use,
 and fewer dependencies keep the supply chain small.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import time
 from urllib.parse import urlencode
 
@@ -73,6 +74,14 @@ async def retrieve_checkout_session(session_id: str) -> dict:
     if not session_id.startswith("cs_") or not session_id.replace("_", "").isalnum() or len(session_id) > 255:
         raise SalesError("VALIDATION_ERROR", "Invalid checkout session id", 400)
     return await _call("GET", f"/checkout/sessions/{session_id}")
+
+
+async def checkout_session_ids_for_payment(payment_intent: str) -> list[str]:
+    """Ids of the checkout sessions that created one payment intent."""
+    if not re.fullmatch(r"pi_[A-Za-z0-9]{1,200}", payment_intent or ""):
+        raise SalesError("VALIDATION_ERROR", "Invalid payment intent id", 400)
+    page = await _call("GET", f"/checkout/sessions?{urlencode({'payment_intent': payment_intent, 'limit': 100})}")
+    return [s["id"] for s in page.get("data") or [] if isinstance(s, dict) and isinstance(s.get("id"), str)]
 
 
 def verify_webhook(payload: bytes, signature_header: str, now: float | None = None) -> dict:

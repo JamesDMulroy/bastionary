@@ -210,7 +210,7 @@ async def execute_hooks(db: AsyncSession, trigger: str, payload: dict) -> dict:
     results = []
 
     for hook in hooks:
-        hook_result = await _call_hook(hook, payload)
+        hook_result = await _call_hook(hook, payload, db)
         results.append(hook_result)
 
         # For pre-hooks, check if the hook wants to block
@@ -222,6 +222,14 @@ async def execute_hooks(db: AsyncSession, trigger: str, payload: dict) -> dict:
             }
 
     return {"allow": True, "reason": None, "results": results}
+
+
+def _unreachable_allows() -> bool:
+    """Whether a pre-hook that cannot give a decision (network error, non-2xx)
+    lets the request through. Fails closed by default; an operator whose hook
+    is down can set BASTION_AUTH_HOOKS_FAIL_OPEN=true to restore sign-in."""
+    from config import get_settings
+    return get_settings().auth_hooks_fail_open
 
 
 async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = None) -> dict:
@@ -282,13 +290,19 @@ async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = No
             except Exception:
                 data = {"status_code": resp.status_code, "body": resp.text[:500]}
 
+            if not isinstance(data, dict):
+                data = {}
+            success = 200 <= resp.status_code < 300
+            # A hook that answered 2xx allows unless it says {"allow": false}.
+            # Any other status is a failed decision point: see _unreachable_allows.
+            allow = data.get("allow", True) is not False if success else _unreachable_allows()
             return {
                 "hook_id": hook.id,
                 "hook_name": hook.name,
                 "status_code": resp.status_code,
-                "allow": data.get("allow", True),
-                "reason": data.get("reason"),
-                "success": 200 <= resp.status_code < 300,
+                "allow": allow,
+                "reason": data.get("reason") if success or not allow else None,
+                "success": success,
             }
     except Exception as exc:
         logger.warning("auth_hook_failed hook=%s trigger=%s error=%s", hook.name, hook.trigger, exc)
@@ -296,7 +310,7 @@ async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = No
             "hook_id": hook.id,
             "hook_name": hook.name,
             "status_code": None,
-            "allow": True,  # fail-open for pre-hooks
+            "allow": _unreachable_allows(),
             "reason": str(exc),
             "success": False,
         }

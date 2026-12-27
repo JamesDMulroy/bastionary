@@ -9,10 +9,10 @@ You need Docker with the compose plugin. Everything runs on your own machine.
    BASTION_JWT_SECRET=<32 or more random characters, e.g. the output of: openssl rand -hex 32>
    BASTION_SUPERADMIN_PASSWORD=<the administrator password you choose: 12 or more characters, used nowhere else>
    BASTION_POSTGRES_PASSWORD=<a random password for the bundled database>
+   BASTION_ENCRYPTION_KEY=<a Fernet key: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())">
    ```
 
-   Compose refuses to start without them. Optional: `BASTION_ENCRYPTION_KEY` (field-level encryption of sensitive
-   columns), `BASTION_PORT` (default 8000). The database is not published outside the compose network.
+   Compose refuses to start without them. Optional: `BASTION_PORT` (default 8000). The database is not published outside the compose network.
 3. Start it: `docker compose up --build -d`. This builds the API image and starts it with PostgreSQL 16.
 4. Check it: `curl http://localhost:8000/health` answers `{"status":"ok"}`.
 5. Sign in at `http://localhost:8000/login` as `admin@bastionary.dev` with the password from step 2. The first start

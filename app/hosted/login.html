@@ -194,6 +194,11 @@
 
 <script>
 const API = window.location.origin;
+// Where to go after sign-in: a same-origin path from ?next=, else /account.
+function nextPath() {
+  const n = new URLSearchParams(window.location.search).get('next') || '';
+  return /^\/(?![\/\\])[^\x00-\x1f]*$/.test(n) ? n : '/account';
+}
 
 // Accessible ARIA tablist: roving tabindex + arrow/Home/End keys (WAI-ARIA Tabs pattern)
 const tabs = Array.from(document.querySelectorAll('.tab'));
@@ -278,7 +283,7 @@ async function handleLogin(e) {
       sessionStorage.setItem('bastionary_token', d.access_token);
       document.getElementById('li-msg').innerHTML = alertHTML('success',
         `Welcome back. Redirecting…`, riskPill(d.risk_score, d.risk_band));
-      setTimeout(() => { window.location.href = '/account'; }, 800);
+      setTimeout(() => { window.location.href = nextPath(); }, 800);
     }
   } catch (err) {
     document.getElementById('li-msg').innerHTML = alertHTML('error', `Network error: ${String(err.message).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}`);
@@ -346,20 +351,27 @@ async function webauthnLogin() {
     document.getElementById('li-msg').innerHTML = alertHTML('error', 'Your browser does not support passkeys.');
     return;
   }
+  const email = document.getElementById('li-email').value.trim();
+  if (!email) {
+    document.getElementById('li-msg').innerHTML = alertHTML('error', 'Enter your email, then choose Sign in with a passkey.');
+    return;
+  }
   try {
     setBusy('li-submit', 'li-text', true, 'Sign in');
-    const d = await execNoAuth('WEBAUTHN.LOGIN_OPTIONS', { rp_id: location.hostname });
+    const d = await execNoAuth('WEBAUTHN.LOGIN_OPTIONS', { email: email });
     const opts = d.publicKey;
     opts.challenge = fromB64url(opts.challenge);
     if (opts.allowCredentials) opts.allowCredentials = opts.allowCredentials.map(function(c) { return Object.assign({}, c, { id: fromB64url(c.id) }); });
     const cred = await navigator.credentials.get({ publicKey: opts });
     const resp = cred.response;
-    const verify = await execNoAuth('WEBAUTHN.LOGIN_VERIFY', { challenge_id: d.challenge_id, rp_id: location.hostname, rp_origin: location.origin, response: { id: cred.id, rawId: b64url(cred.rawId), type: cred.type, response: { clientDataJSON: b64url(resp.clientDataJSON), authenticatorData: b64url(resp.authenticatorData), signature: b64url(resp.signature), userHandle: resp.userHandle ? b64url(resp.userHandle) : null } } });
-    const token = verify.access_token || (verify.data && verify.data.access_token);
-    if (token) {
+    const verify = await execNoAuth('WEBAUTHN.LOGIN_VERIFY', { challenge_id: d.challenge_id, credential_id: cred.id, user_id: d.user_id, sign_in: true, response: { id: cred.id, rawId: b64url(cred.rawId), type: cred.type, response: { clientDataJSON: b64url(resp.clientDataJSON), authenticatorData: b64url(resp.authenticatorData), signature: b64url(resp.signature), userHandle: resp.userHandle ? b64url(resp.userHandle) : null } } });
+    const token = verify.access_token;
+    if (verify.mfa_required) {
+      document.getElementById('li-msg').innerHTML = alertHTML('info', 'MFA required.');
+    } else if (token) {
       sessionStorage.setItem('bastionary_token', token);
       document.getElementById('li-msg').innerHTML = alertHTML('success', 'Welcome back. Redirecting...');
-      setTimeout(function() { window.location.href = '/account'; }, 800);
+      setTimeout(function() { window.location.href = nextPath(); }, 800);
     } else {
       document.getElementById('li-msg').innerHTML = alertHTML('error', 'Passkey verification did not return a session.');
     }

@@ -39,6 +39,10 @@ class RedactQuerySecretsFilter(logging.Filter):
 def configure_access_logging():
     # covers: BAS-034
     logger = logging.getLogger("uvicorn.access")
+    # A handler shared with the root logger must keep root's formatter; the
+    # access logger does not propagate, so it gets a handler of its own.
+    for shared in [h for h in logger.handlers if h in logging.root.handlers]:
+        logger.removeHandler(shared)
     if not logger.handlers:
         logger.addHandler(logging.StreamHandler(sys.stdout))
     formatter = UTCFormatter("%(asctime)s %(levelname)s %(name)s %(message)s")

@@ -27,7 +27,7 @@ import commands.sales  # noqa: F401 - registers the commands
 from commands.registry import registry
 from middleware.command_rate_limiter import get_command_limit
 from models.download_entitlement import DownloadEntitlement
-from sales import SalesError, checkout, downloads, fulfilment, launch_offer, stripe_api, tokens
+from sales import SalesError, checkout, downloads, fulfilment, launch_offer, recovery, stripe_api, tokens
 from sales.routes import page_router, webhook_router
 from services import feedback as feedback_svc
 
@@ -362,7 +362,7 @@ def test_commands_registered_with_limits():
         "LICENSE.MY_MACHINES": False, "LAUNCH_OFFER.STATUS": False,
         "LICENSE.CLAIM_LAUNCH_OFFER": False, "FEEDBACK.SUBMIT": False, "FEEDBACK.LIST": True,
         "CHECKOUT.CLAIM_ENTITLEMENT": False, "DOWNLOAD.CLAIM_WITH_LICENSE": False,
-        "DOWNLOAD.GET_URL": False,
+        "DOWNLOAD.GET_URL": False, "LICENSE.RECOVER": False,
     }
     for code, needs_auth in expected.items():
         cmd = registry.get(code)
@@ -660,3 +660,120 @@ async def test_stripe_call_sends_form_body(monkeypatch):
     assert seen["form"]["line_items[0][price]"] == ["price_1"]
     assert seen["form"]["allow_promotion_codes"] == ["true"]
     assert seen["form"]["metadata[product_slug]"] == ["zoneity"]
+
+
+# --- refunds ----------------------------------------------------------------
+
+from sales import refunds  # noqa: E402
+
+
+def _refund(monkeypatch, sessions, refunded=True):
+    async def ids(pi):
+        assert pi == "pi_1"
+        return sessions
+    monkeypatch.setattr(stripe_api, "checkout_session_ids_for_payment", ids)
+    return {"id": "ch_1", "payment_intent": "pi_1", "refunded": refunded}
+
+
+async def test_full_refund_revokes_every_licence_of_the_payment(db, sales, mail, monkeypatch):
+    await make_product(db)
+    for sid in ("cs_a", "cs_b"):
+        assert await fulfilment.fulfil_checkout(db, paid_session(sid=sid)) == "issued"
+    charge = _refund(monkeypatch, ["cs_a", "cs_b"])
+    assert await refunds.revoke_refunded(db, charge) == "revoked:2"
+    licences = (await db.execute(select(License))).scalars().all()
+    assert {(l.status, l.metadata_json["revoke_reason"]) for l in licences} == {("revoked", "refunded")}
+    assert await refunds.revoke_refunded(db, charge) == "revoked:0"  # repeat event does nothing
+    assert await fulfilment.fulfil_checkout(db, paid_session(sid="cs_a")) == "duplicate"
+    assert all(l.status == "revoked" for l in (await db.execute(select(License))).scalars())
+
+
+async def test_partial_or_foreign_refund_keeps_licence(db, sales, mail, monkeypatch):
+    await make_product(db)
+    assert await fulfilment.fulfil_checkout(db, paid_session(sid="cs_a")) == "issued"
+    assert await refunds.revoke_refunded(db, _refund(monkeypatch, ["cs_a"], refunded=False)) == "partial"
+    assert await refunds.revoke_refunded(db, _refund(monkeypatch, [])) == "ignored"
+    assert await refunds.revoke_refunded(db, _refund(monkeypatch, ["cs_other"])) == "ignored"
+    assert (await db.execute(select(License))).scalar_one().status == "active"
+
+
+async def test_webhook_route_revokes_on_refund(db, sales, mail, monkeypatch):
+    await make_product(db)
+    assert await fulfilment.fulfil_checkout(db, paid_session(sid="cs_a")) == "issued"
+    event = json.dumps({"type": "charge.refunded",
+                        "data": {"object": _refund(monkeypatch, ["cs_a"])}}).encode()
+    async with await _client(db) as c:
+        ok = await c.post("/api/webhook/stripe", content=event, headers={"stripe-signature": signed(event)})
+        assert ok.status_code == 200
+    assert (await db.execute(select(License))).scalar_one().status == "revoked"
+
+
+async def test_session_lookup_rejects_bad_payment_intent():
+    with pytest.raises(SalesError):
+        await stripe_api.checkout_session_ids_for_payment("pi_1&limit=1")
+
+
+# --- licence recovery ---
+
+@pytest.fixture
+def recovery_mail_box(monkeypatch):
+    sent = []
+
+    async def fake_send(**kw):
+        sent.append(kw)
+        return SimpleNamespace(success=True, provider="test")
+
+    monkeypatch.setattr(recovery, "send_email", fake_send)
+    return sent
+
+
+async def test_recover_mails_only_active_keys_with_same_answer(db, sales, mail, recovery_mail_box):
+    product = await make_product(db)
+    await fulfilment.deliver_licence(db, product, sales["widget"], "buyer@example.com", tier="standard",
+                                     metadata={})
+    old = await fulfilment.deliver_licence(db, product, sales["widget"], "buyer@example.com", tier="standard",
+                                           metadata={})
+    lic = await db.get(License, old)
+    lic.status, lic.revoked_at = "revoked", recovery._now()
+    await db.commit()
+    known = await recovery.recover_licences(db, email=" Buyer@Example.com ", product_slug="widget",
+                                            client_ip="1.2.3.4")
+    unknown = await recovery.recover_licences(db, email="nobody@example.com", product_slug="widget",
+                                              client_ip="1.2.3.4")
+    assert known == unknown == recovery.RESPONSE
+    assert len(recovery_mail_box) == 1
+    sent = recovery_mail_box[0]
+    assert sent["to"] == "buyer@example.com" and lic.key not in sent["text"]
+    assert sent["text"].count("    ") == 1 and "help@widget.example" in sent["text"]
+
+
+async def test_recover_rate_limit_per_email_and_ip(db, sales, mail, recovery_mail_box):
+    product = await make_product(db)
+    await fulfilment.deliver_licence(db, product, sales["widget"], "buyer@example.com", tier="standard",
+                                     metadata={})
+    for i in range(5):
+        assert await recovery.recover_licences(db, email="buyer@example.com", product_slug="widget",
+                                               client_ip=f"10.0.0.{i}") == recovery.RESPONSE
+    assert len(recovery_mail_box) == recovery.PER_EMAIL_PER_HOUR
+    for i in range(12):
+        await recovery.recover_licences(db, email=f"x{i}@example.com", product_slug="widget", client_ip="9.9.9.9")
+    assert await recovery._over_limit(db, recovery._email_hash("new@example.com"), "9.9.9.9")
+    from models.audit import AuditLog
+    rows = (await db.execute(select(AuditLog.params).where(AuditLog.command == "LICENSE.RECOVER"))).scalars().all()
+    assert rows and all("@" not in json.dumps(p) for p in rows)
+
+
+async def test_recover_rejects_bad_email_and_unsold_product(db, sales):
+    await make_product(db)
+    with pytest.raises(SalesError) as bad:
+        await recovery.recover_licences(db, email="not-an-email", product_slug="widget")
+    assert bad.value.code == "VALIDATION_ERROR"
+    with pytest.raises(SalesError) as unsold:
+        await recovery.recover_licences(db, email="a@example.com", product_slug="nothing")
+    assert unsold.value.code == "SALES_UNAVAILABLE"
+
+
+def test_recovery_mail_escapes_html():
+    subject, body, text = recovery.recovery_mail("<b>X</b>", ["K<1>"], "a@b.example")
+    assert "<b>" not in body and "&lt;b&gt;" in body and "K&lt;1&gt;" in body
+    assert get_command_limit("LICENSE.RECOVER") == (5, 600)

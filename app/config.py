@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     admin_session_ttl_hours: int = 4
 
     # Email — multi-provider
-    email_provider: str = "smtp"  # smtp | sendgrid | postmark | mailgun | aws_ses | resend
+    email_provider: str = "smtp"  # smtp | sendgrid | postmark | mailgun | aws_ses | resend | cloudflare
     smtp_host: str = "localhost"
     smtp_port: int = 587
     smtp_user: str = ""
@@ -99,6 +99,10 @@ class Settings(BaseSettings):
     aws_ses_from: str = ""
 
     resend_api_key: str = ""
+    # Cloudflare outbound Email Sending (not inbound Email Routing).
+    cloudflare_account_id: str = ""
+    cloudflare_email_token: str = ""
+    cloudflare_from: str = ""
     resend_from: str = ""
 
     # SMS — multi-provider
@@ -188,6 +192,10 @@ class Settings(BaseSettings):
     # session-binding patch). Default False so existing sessions don't break
     # the moment the patch lands; flip to True once all live tokens carry sid.
     require_session_bound_tokens: bool = False
+    # Pre-auth hooks that cannot answer (network error, non-2xx) deny by
+    # default. True lets requests through instead; use only to recover from
+    # an outage of the hook's own service.
+    auth_hooks_fail_open: bool = False
 
     # The relay socket /api/ws/messenger has no first-party client; it stays
     # closed unless switched on here.
@@ -265,15 +273,14 @@ def _validate_production_settings(s: Settings) -> None:
             "Generate a strong secret, e.g. `openssl rand -hex 32`."
         )
 
-    # Field-level encryption silently falls back to PLAINTEXT when no key is set.
-    # Warn loudly so a prod deploy doesn't store LDAP bind passwords / TOTP seeds
-    # / PII in cleartext without anyone noticing.
+    # Without a key, field-level encryption stores PLAINTEXT and hook secrets
+    # fall back to a key derived from the JWT secret. Refuse to start instead.
     if not getattr(s, "encryption_key", ""):
-        import logging
-        logging.getLogger("bastion.config").warning(
-            "BASTION_ENCRYPTION_KEY is not set: field-level encryption "
-            "(LDAP bind passwords, TOTP seeds, encrypted PII) will store values "
-            "in PLAINTEXT at rest. Set BASTION_ENCRYPTION_KEY in production."
+        raise SystemExit(
+            "FATAL: BASTION_ENCRYPTION_KEY is not set. Without it LDAP bind "
+            "passwords, TOTP seeds and encrypted PII are stored in plaintext. "
+            "Generate one with `python -c \"from cryptography.fernet import "
+            "Fernet; print(Fernet.generate_key().decode())\"`."
         )
 
 

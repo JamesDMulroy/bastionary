@@ -31,7 +31,7 @@ Before going live, set:
 
 - `BASTION_JWT_SECRET` — at least 32 characters (e.g. `openssl rand -hex 32`)
 - `BASTION_SUPERADMIN_PASSWORD`
-- `BASTION_ENCRYPTION_KEY` — without it, sensitive fields are stored without field-level encryption
+- `BASTION_ENCRYPTION_KEY` — a Fernet key; the server refuses to start without it outside debug mode
 
 All settings use the `BASTION_` prefix and can come from environment variables or a `.env` file read from the process working directory. See [DEPLOYMENT.md](DEPLOYMENT.md).
 

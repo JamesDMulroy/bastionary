@@ -2,9 +2,11 @@
 
 import base64
 import hashlib
+import hmac
 import json
 import secrets
 import struct
+import uuid
 from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
@@ -372,6 +374,16 @@ async def verify_registration(
 # ---------------------------------------------------------------------------
 # Authentication
 # ---------------------------------------------------------------------------
+def decoy_login_subject(email: str) -> tuple[str, list[dict]]:
+    """A stable stand-in user id and credential for an email that has no
+    passkey, so sign-in options look the same whether the account exists."""
+    from config import get_settings
+
+    key = get_settings().jwt_secret.encode("utf-8")
+    digest = hmac.new(key, b"webauthn-decoy:" + email.encode("utf-8"), hashlib.sha256).digest()
+    return str(uuid.UUID(bytes=digest[:16], version=4)), [{"credential_id": _b64url_encode(digest)}]
+
+
 async def generate_authentication_options(
     db,
     user_id: str,

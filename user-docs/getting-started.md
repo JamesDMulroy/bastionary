@@ -35,5 +35,6 @@ Visit http://localhost:8426/docs for the full OpenAPI documentation.
 |----------|----------|-------------|
 | BASTION_JWT_SECRET | Yes (prod) | JWT signing key |
 | BASTION_SUPERADMIN_PASSWORD | Yes (prod) | Initial superadmin password |
+| BASTION_ENCRYPTION_KEY | Yes (prod) | Fernet key for encrypted fields and hook secrets |
 | BASTION_DEBUG | No | Enable debug mode (insecure defaults) |
 | DATABASE_URL | No | Database connection string (default: SQLite) |

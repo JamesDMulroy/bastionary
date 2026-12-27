@@ -1,30 +1,31 @@
 from pydantic import BaseModel
 
+# rp_id and rp_origin are never accepted from the client: services/webauthn_rp.py.
+
 
 class WebAuthnRegisterOptionsParams(BaseModel):
-    rp_id: str = "localhost"
     rp_name: str = "Bastionary"
 
 
 class WebAuthnRegisterVerifyParams(BaseModel):
     challenge_id: str
     response: dict
-    rp_id: str = "localhost"
-    rp_origin: str = "http://localhost"
     device_name: str = ""
 
 
 class WebAuthnLoginOptionsParams(BaseModel):
-    user_id: str
-    rp_id: str = "localhost"
+    # One of the two: a user id, or the email typed on a sign-in page.
+    user_id: str = ""
+    email: str = ""
 
 
 class WebAuthnLoginVerifyParams(BaseModel):
     challenge_id: str
     credential_id: str
     response: dict
-    rp_id: str = "localhost"
-    rp_origin: str = "http://localhost"
+    user_id: str = ""
+    # True on a sign-in page: a verified passkey then starts a session.
+    sign_in: bool = False
 
 
 class WebAuthnRevokeParams(BaseModel):
