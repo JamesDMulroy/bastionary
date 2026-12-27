@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import json
 import time
+from urllib.parse import urlencode
 
 import httpx
 
@@ -50,9 +51,12 @@ def _flatten(data: dict, prefix: str = "") -> list[tuple[str, str]]:
 async def _call(method: str, path: str, data: dict | None = None) -> dict:
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
+            # Encode the form ourselves: httpx treats a list passed as data= as a
+            # sync byte stream, which an AsyncClient refuses.
+            body = urlencode(_flatten(data)).encode() if data else None
+            headers = {"Content-Type": "application/x-www-form-urlencoded"} if body else None
             resp = await client.request(
-                method, f"{_API}{path}", auth=(_key(), ""),
-                data=_flatten(data) if data else None,
+                method, f"{_API}{path}", auth=(_key(), ""), content=body, headers=headers,
             )
     except httpx.HTTPError:
         raise SalesError("PAYMENT_PROVIDER_UNAVAILABLE", "The payment provider could not be reached", 502)

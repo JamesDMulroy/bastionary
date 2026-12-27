@@ -629,3 +629,34 @@ async def test_feedback_scrubs_key_variants(db, sales, text):
                                        message=f"key {text} and I have some more good news")
     msg = (await db.execute(select(Feedback))).scalar_one().message
     assert "12" not in msg and msg.endswith("I have some more good news")
+
+
+# --- the real HTTP request to Stripe (not mocked at _call) ---------------------
+
+async def test_stripe_call_sends_form_body(monkeypatch):
+    import httpx
+    from urllib.parse import parse_qs
+    from sales import stripe_api
+
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["method"] = request.method
+        seen["ctype"] = request.headers.get("content-type")
+        seen["form"] = parse_qs(request.content.decode())
+        return httpx.Response(200, json={"url": "https://checkout.stripe.com/c/pay/x"})
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(stripe_api.httpx, "AsyncClient",
+                        lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    monkeypatch.setattr(stripe_api, "_key", lambda: "rk_test_x")
+    out = await stripe_api.create_checkout_session({
+        "mode": "payment", "line_items": [{"price": "price_1", "quantity": 1}],
+        "allow_promotion_codes": True, "metadata": {"product_slug": "zoneity"},
+    })
+    assert out["url"].startswith("https://checkout.stripe.com/")
+    assert seen["method"] == "POST"
+    assert seen["ctype"] == "application/x-www-form-urlencoded"
+    assert seen["form"]["line_items[0][price]"] == ["price_1"]
+    assert seen["form"]["allow_promotion_codes"] == ["true"]
+    assert seen["form"]["metadata[product_slug]"] == ["zoneity"]
