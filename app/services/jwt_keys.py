@@ -411,7 +411,7 @@ def get_jwks_document() -> dict:
         pass
 
     try:
-        if alg != "EdDSA" and _ED25519_KEY_PATH.exists():
+        if alg != "EdDSA":  # licence files are verified with this key: always publish it
             _, ed_pub = get_ed25519_keys()
             ed_key = _ed25519_jwk(ed_pub)
             if not any(k.get("kid") == ed_key["kid"] for k in keys):

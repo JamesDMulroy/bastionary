@@ -64,3 +64,10 @@ def test_file_naming_another_key_is_rejected():
     private_pem = jwt_keys.get_ed25519_keys()[0]
     sig = base64.urlsafe_b64encode(load_pem_private_key(private_pem, password=None).sign(body.encode())).decode().rstrip("=")
     assert license_file.verify_license_file(f"{body}.{sig}") == (False, None)
+
+
+def test_jwks_publishes_licence_key_before_any_licence_is_issued():
+    # A fresh server must already publish the key apps use to check .lic files offline.
+    assert not jwt_keys._ED25519_KEY_PATH.exists()
+    keys = jwt_keys.get_jwks_document()["keys"]
+    assert any(k.get("crv") == "Ed25519" for k in keys)

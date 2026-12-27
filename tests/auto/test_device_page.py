@@ -47,7 +47,7 @@ def test_login_next_accepts_only_same_origin_paths():
         assert not rx.match(bad), bad
     text = (HOSTED / "login.html").read_text(encoding="utf-8")
     assert "window.location.href = '/account'" not in text
-    assert text.count("window.location.href = nextPath();") == 2
+    assert text.count("window.location.href = nextPath();") == 3  # password, MFA code, passkey
 
 
 async def test_verification_uri_points_at_this_app(monkeypatch):

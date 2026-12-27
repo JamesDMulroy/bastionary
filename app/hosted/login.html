@@ -163,6 +163,16 @@
         <div id="li-msg" role="alert" aria-live="assertive"></div>
       </form>
 
+      <!-- Second step: shown after the password is accepted for an account with MFA -->
+      <form id="mfa-pane" onsubmit="handleMfa(event)" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-medium text-white/60 mb-2" for="li-mfa-code">Six-digit code from your authenticator app</label>
+          <input id="li-mfa-code" class="input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required />
+        </div>
+        <button id="mfa-submit" type="submit" class="btn-primary"><span id="mfa-text">Verify</span></button>
+        <div id="mfa-msg" role="alert" aria-live="assertive"></div>
+      </form>
+
       <!-- Register pane -->
       <form id="register-pane" onsubmit="handleRegister(event)" class="space-y-4 hidden">
         <div>
@@ -239,6 +249,41 @@ tabs.forEach(function(tab, i) {
   });
 });
 
+let mfaToken = null;
+function showMfaStep(token) {
+  mfaToken = token;
+  document.getElementById('login-pane').classList.add('hidden');
+  document.getElementById('mfa-pane').classList.remove('hidden');
+  document.getElementById('mfa-msg').innerHTML = alertHTML('info', 'Enter the code from your authenticator app.');
+  document.getElementById('li-mfa-code').focus();
+}
+
+async function handleMfa(e) {
+  e.preventDefault();
+  const code = document.getElementById('li-mfa-code').value.trim();
+  setBusy('mfa-submit', 'mfa-text', true);
+  try {
+    const r = await fetch(`${API}/api/auth/mfa/validate`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mfa_token: mfaToken, code: code }),
+    });
+    const data = await r.json();
+    const d = data.data || data;
+    if (!r.ok || data.ok === false || !d.access_token) {
+      const err = (data.error && data.error.message) || 'That code did not work. Try again.';
+      document.getElementById('mfa-msg').innerHTML = alertHTML('error', escT(err));
+      return;
+    }
+    sessionStorage.setItem('bastionary_token', d.access_token);
+    document.getElementById('mfa-msg').innerHTML = alertHTML('success', 'Welcome back. Redirecting...');
+    setTimeout(function() { window.location.href = nextPath(); }, 800);
+  } catch (err) {
+    document.getElementById('mfa-msg').innerHTML = alertHTML('error', 'Network error: ' + escT(err.message));
+  } finally {
+    setBusy('mfa-submit', 'mfa-text', false, 'Verify');
+  }
+}
+
 function setBusy(btnId, textId, busy, label) {
   const btn = document.getElementById(btnId);
   const txt = document.getElementById(textId);
@@ -273,10 +318,14 @@ async function handleLogin(e) {
       return;
     }
     const d = data.data || data;
-    if (d.mfa_required) {
+    // step_up_reason 'high_risk' means the account has no MFA to step up to.
+    if (d.adaptive_mfa_required || (d.mfa_required && d.step_up_reason === 'high_risk')) {
       document.getElementById('li-msg').innerHTML = alertHTML('info',
-        `MFA required. ${d.step_up_reason === 'high_risk' ? 'Triggered by adaptive risk policy.' : ''}`,
-        riskPill(d.risk_score, d.risk_band));
+        escT(d.message || 'This sign-in looks unusual. Turn on two-factor sign-in, then try again.'));
+      return;
+    }
+    if (d.mfa_required && d.mfa_token) {
+      showMfaStep(d.mfa_token);
       return;
     }
     if (d.access_token) {
