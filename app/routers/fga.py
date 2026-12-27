@@ -7,18 +7,26 @@ POST /fga/read           one page of tuples, with a cursor         (admin)
 GET  /fga/expand         direct subjects of object#relation        (admin)
 POST /fga/sweep-expired  delete tuples whose expiry has passed     (admin)
 GET  /fga/changes        the change feed after a consistency token (admin)
+GET  /fga/decisions      the decision log, newest first             (admin)
+GET  /fga/decisions/export  the decision log as JSONL or CEF text   (admin)
 
 Changes return a consistency_token for the state they produced.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import time
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
 from middleware.auth import require_permission, require_user
-from schemas.fga import ChangesQuery, TupleCheck, TupleDelete, TupleRead, TupleWrite
+from schemas.fga import (ChangesQuery, DecisionsExport, DecisionsQuery, TupleCheck,
+                         TupleDelete, TupleRead, TupleWrite)
 from utils.errors import success_response
 import services.fga_changes as fga_changes
+import services.fga_decisions as fga_decisions
 import services.fga_service as fga_svc
 
 router = APIRouter(prefix="/fga", tags=["fga"])
@@ -31,12 +39,18 @@ require_fga_admin = require_permission("sys.admin")
 @router.post("/check")
 async def fga_check(
     body: TupleCheck,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     user=Depends(require_user),
 ):
     if not await fga_svc.may_check_subject(db, user, body.subject_type, body.subject_id):
         raise HTTPException(403, "Permission required: sys.admin")
+    started = time.perf_counter()
     allowed = await fga_svc.check(db, **body.model_dump())
+    await fga_decisions.record_tuple_check(
+        db, body.model_dump(), allowed, actor=str(user.id),
+        api_key_id=getattr(request.state, "api_key_id", None),
+        latency_ms=(time.perf_counter() - started) * 1000)
     return success_response("FGA.CHECK", {
         "allowed": allowed,
         "object": f"{body.object_type}:{body.object_id}",
@@ -108,9 +122,11 @@ async def fga_sweep_expired(
 ):
     removed = await fga_svc.sweep_expired(db, actor=str(user.id))
     pruned = await fga_changes.prune(db)
+    decisions_pruned = await fga_decisions.prune(db)
     token = await fga_changes.current_token(db)
     await db.commit()
     return success_response("FGA.SWEEP_EXPIRED", {"removed": removed, "changes_pruned": pruned,
+                                                  "decisions_pruned": decisions_pruned,
                                                   "consistency_token": token})
 
 
@@ -130,3 +146,42 @@ async def fga_changes_feed(
         raise HTTPException(422, str(exc)) from None
     return success_response("FGA.CHANGES", data)
 
+
+@router.get("/decisions")
+async def fga_decisions_log(
+    namespace: str | None = Query(None, min_length=1, max_length=128),
+    subject: str | None = Query(None, min_length=1, max_length=512),
+    resource: str | None = Query(None, min_length=1, max_length=512),
+    allowed: bool | None = Query(None),
+    since: datetime | None = Query(None),
+    until: datetime | None = Query(None),
+    before: int | None = Query(None, ge=1),
+    limit: int = Query(100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+    user=Depends(require_fga_admin),
+):
+    q = DecisionsQuery(namespace=namespace, subject=subject, resource=resource, allowed=allowed,
+                       since=since, until=until, before=before, limit=limit)
+    return success_response("FGA.DECISIONS", await fga_decisions.query(db, **q.model_dump()))
+
+
+@router.get("/decisions/export")
+async def fga_decisions_export(
+    format: str = Query("jsonl", pattern="^(jsonl|cef)$"),
+    namespace: str | None = Query(None, min_length=1, max_length=128),
+    subject: str | None = Query(None, min_length=1, max_length=512),
+    resource: str | None = Query(None, min_length=1, max_length=512),
+    allowed: bool | None = Query(None),
+    since: datetime | None = Query(None),
+    until: datetime | None = Query(None),
+    limit: int = Query(10000, ge=1, le=10000),
+    db: AsyncSession = Depends(get_db),
+    user=Depends(require_fga_admin),
+):
+    q = DecisionsExport(format=format, namespace=namespace, subject=subject, resource=resource,
+                        allowed=allowed, since=since, until=until, limit=limit).model_dump()
+    fmt = q.pop("format")
+    rows = await fga_decisions.export_rows(db, **q)
+    if fmt == "cef":
+        return PlainTextResponse(fga_decisions.to_cef(rows), media_type="text/plain; charset=utf-8")
+    return PlainTextResponse(fga_decisions.to_jsonl(rows), media_type="application/x-ndjson")

@@ -371,6 +371,7 @@ const BASTION_COMMANDS = Object.freeze({
   fga: Object.freeze({
     changes: 'FGA.CHANGES',
     check: 'FGA.CHECK',
+    decisions: 'FGA.DECISIONS',
     delete_: 'FGA.DELETE',
     expand: 'FGA.EXPAND',
     explain: 'FGA.EXPLAIN',
@@ -843,6 +844,7 @@ export async function experimentResults(params, client) { return (client || _bas
 export async function experimentTrack(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.TRACK', params || {}); }
 export async function fgaChanges(params, client) { return (client || _bastionDefaultClient()).execute('FGA.CHANGES', params || {}); }
 export async function fgaCheck(params, client) { return (client || _bastionDefaultClient()).execute('FGA.CHECK', params || {}); }
+export async function fgaDecisions(params, client) { return (client || _bastionDefaultClient()).execute('FGA.DECISIONS', params || {}); }
 export async function fgaDelete_(params, client) { return (client || _bastionDefaultClient()).execute('FGA.DELETE', params || {}); }
 export async function fgaExpand(params, client) { return (client || _bastionDefaultClient()).execute('FGA.EXPAND', params || {}); }
 export async function fgaExplain(params, client) { return (client || _bastionDefaultClient()).execute('FGA.EXPLAIN', params || {}); }

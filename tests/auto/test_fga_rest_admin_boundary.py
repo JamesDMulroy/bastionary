@@ -19,6 +19,7 @@ from database import Base, get_db
 from middleware.auth import get_current_user
 from models.user import User
 from routers.fga import router
+from routers.fga_review import router as review_router
 
 TUPLE = dict(object_type="doc", object_id="readme", relation="viewer",
              subject_type="user", subject_id="al")
@@ -29,6 +30,11 @@ ADMIN_ONLY = [
     ("get", "/fga/expand", None),
     ("post", "/fga/sweep-expired", None),
     ("get", "/fga/changes", None),
+    ("get", "/fga/decisions", None),
+    ("get", "/fga/decisions/export", None),
+    ("post", "/fga/model/analyze", {}),
+    ("post", "/fga/model/diff", {"dsl": "model\n  schema 1.1\ntype user\n"}),
+    ("post", "/fga/model/impact", {"dsl": "model\n  schema 1.1\ntype user\n"}),
 ]
 
 
@@ -54,6 +60,7 @@ async def client_for():
     def make(name):
         app = FastAPI()
         app.include_router(router)
+        app.include_router(review_router)
 
         async def _db():
             async with factory() as session:

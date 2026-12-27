@@ -13,9 +13,10 @@ sending context tuples (ephemeral grants that could forge an "allowed") needs a
 global sys.admin grant or superadmin.
 """
 
+import time
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from middleware.auth import require_user
 from utils.errors import success_response
 import services.fga_service as fga_svc
 import services.fga_changes as fga_changes
+import services.fga_decisions as fga_decisions
 from authz_engine.engine import AuthorizationEngine
 
 router = APIRouter(prefix="/authz/v1", tags=["authz"])
@@ -139,21 +141,33 @@ async def _decide(db: AsyncSession, body: CheckRequest, *, trace: bool = False):
         raise HTTPException(422, "invalid subject or resource reference")
 
 
+async def _decide_logged(db: AsyncSession, body: CheckRequest, request: Request, user):
+    started = time.perf_counter()
+    d = await _decide(db, body)
+    await fga_decisions.record(
+        db, namespace=d.namespace or body.namespace, subject=body.subject,
+        action=body.action, resource=body.resource, allowed=d.allowed,
+        matched_by=d.matched_by, reason=d.reason, actor=str(user.id),
+        api_key_id=getattr(request.state, "api_key_id", None),
+        latency_ms=(time.perf_counter() - started) * 1000)
+    return d
+
+
 @router.post("/check")
-async def authz_check(body: CheckRequest, db: AsyncSession = Depends(get_db),
+async def authz_check(body: CheckRequest, request: Request, db: AsyncSession = Depends(get_db),
                       user=Depends(require_user)):
     await _require_subject(db, user, body.subject, body.context_tuples)
-    data = _decision_dict(await _decide(db, body))
+    data = _decision_dict(await _decide_logged(db, body, request, user))
     data["consistency_token"] = await fga_changes.current_token(db)
     return success_response("AUTHZ.CHECK", data)
 
 
 @router.post("/batch-check")
-async def authz_batch_check(body: BatchCheckRequest, db: AsyncSession = Depends(get_db),
-                            user=Depends(require_user)):
+async def authz_batch_check(body: BatchCheckRequest, request: Request,
+                            db: AsyncSession = Depends(get_db), user=Depends(require_user)):
     for c in body.checks:  # authorise every item before answering any
         await _require_subject(db, user, c.subject, c.context_tuples)
-    results = [_decision_dict(await _decide(db, c)) for c in body.checks]
+    results = [_decision_dict(await _decide_logged(db, c, request, user)) for c in body.checks]
     return success_response("AUTHZ.BATCH_CHECK", {
         "results": results, "consistency_token": await fga_changes.current_token(db)})
 

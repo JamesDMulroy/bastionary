@@ -236,6 +236,10 @@ class Settings(BaseSettings):
     # In-app feedback (FEEDBACK.SUBMIT): where a notice of each new report goes. Empty = none.
     feedback_notify_email: str = ""
 
+    # FGA decision log (W10): one row per check, kept this many days.
+    fga_log_decisions: bool = True
+    fga_decision_log_days: int = 30
+
     model_config = {"env_prefix": "BASTION_", "env_file": ".env"}
 
 

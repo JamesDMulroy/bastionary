@@ -1,7 +1,7 @@
 const API = '/api/v1/execute';
 const TOKEN = sessionStorage.getItem('bastionary_token');
 const STATE = { keys: [], selectedScopes: new Set(['read']) };
-const KNOWN_SCOPES = ['read','write','admin','webhooks','licenses','teams'];
+const KNOWN_SCOPES = ['decision-only','read-only','tuple-writer','policy-admin','auditor'];
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtDate(s) { if (!s) return '-'; const d = new Date(s); return d.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'}); }

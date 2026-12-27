@@ -137,6 +137,15 @@ async def execute_command(
     if cmd.auth_required and user is None:
         return error_response(body.command, "AUTH_ERROR", "Authentication required")
 
+    # A restricted API key (W9) may run only the commands its scopes grant.
+    key_caps = getattr(request.state, "api_key_capabilities", None)
+    if key_caps is not None:
+        from services.api_key_scopes import command_capability
+        need = command_capability(body.command)
+        if need is None or need not in key_caps:
+            _bump(body.command, "err")
+            return error_response(body.command, "FORBIDDEN", "API key scope does not allow this command")
+
     # Block caller-self security mutations when acting through an impersonation
     # token. Mirrors require_not_impersonating on the equivalent REST endpoints.
     if body.command in IMPERSONATION_BLOCKED_COMMANDS and _request_is_impersonation(request):

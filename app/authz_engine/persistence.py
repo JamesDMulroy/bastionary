@@ -18,8 +18,10 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    Boolean,
     Column,
     DateTime,
+    Float,
     Index,
     Integer,
     String,
@@ -147,6 +149,27 @@ class ChangeEvent(Base):
     op = Column(String(32), nullable=False)      # write | delete | sweep | put | rollback
     target = Column(String(512), nullable=True)
     actor = Column(String(36), nullable=True)
+
+
+class DecisionLog(Base):
+    """One row per authorization decision (check, batch-check item). Holds who
+    asked, what was decided and why; never the request's context or
+    attributes. Pruned after the retention window."""
+
+    __tablename__ = "fga_decision_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ts = Column(DateTime, default=_now, nullable=False, index=True)
+    namespace = Column(String(128), nullable=False, index=True)
+    subject = Column(String(512), nullable=False)
+    action = Column(String(128), nullable=False)
+    resource = Column(String(512), nullable=False)
+    allowed = Column(Boolean, nullable=False)
+    matched_by = Column(String(256), nullable=True)
+    reason = Column(String(512), nullable=True)
+    actor = Column(String(36), nullable=True)
+    api_key_id = Column(String(36), nullable=True)
+    latency_ms = Column(Float, nullable=True)
 
 
 def _active_clause(now: datetime):

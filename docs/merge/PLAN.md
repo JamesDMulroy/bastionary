@@ -43,9 +43,21 @@ in batches. A piece is done when its named test passes in the full suite.
    list-objects, list-subjects, context tuples.
 7. Tuple expiry and cursor paging.
 8. Change events, watch and consistency tokens.
-9. API-key scopes.
-10. Decision log with JSONL/CEF export through the audit log.
-11. Analyzer and access-impact.
+9. API-key scopes (`services/api_key_scopes.py`): `decision-only`,
+   `read-only`, `tuple-writer`, `policy-admin` and `auditor` narrow an X-API-Key
+   to the authorization routes and commands they name. A key with none of them
+   keeps its owner's full access; the old names (`read`, `write`, ...) never
+   restrict.
+10. Decision log (`fga_decision_logs`, migration `a910fa0a2026`): one row per
+    check with outcome, matched rule, user, API key and latency, never the
+    request context. `GET /fga/decisions` pages it; `GET /fga/decisions/export`
+    gives JSONL or CEF. Kept `BASTION_FGA_DECISION_LOG_DAYS` (30) days;
+    `BASTION_FGA_LOG_DECISIONS=false` turns it off.
+11. Model review (`routers/fga_review.py`, `services/fga_impact.py`):
+    `POST /fga/model/analyze` lints a model, `/diff` labels each changed
+    relation widened, narrowed or changed, and `/impact` replays the stored
+    tuples against both models and lists the decisions that flip. Nothing
+    is stored; capped at 5,000 tuples and 3,000 checks.
 12. UI folded into `app/hosted/fga.html`.
 13. AuthZEN adapter.
 14. SDKs and integrations under `sdk/`, renamed and repointed.

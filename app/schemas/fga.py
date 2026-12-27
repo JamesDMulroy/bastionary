@@ -66,3 +66,27 @@ class ChangesQuery(BaseModel):
     namespace: Name | None = None
     entity: Literal["tuple", "model"] | None = None
     limit: int = Field(100, ge=1, le=1000)
+
+
+class DecisionsQuery(BaseModel):
+    """Filters for the decision log (newest first; ``before`` pages back)."""
+    namespace: Name | None = None
+    subject: str | None = Field(None, min_length=1, max_length=512)
+    resource: str | None = Field(None, min_length=1, max_length=512)
+    allowed: bool | None = None
+    since: datetime | None = None
+    until: datetime | None = None
+    before: int | None = Field(None, ge=1)
+    limit: int = Field(100, ge=1, le=500)
+
+
+class DecisionsExport(BaseModel):
+    """The decision log as JSONL or CEF text, oldest first."""
+    format: Literal["jsonl", "cef"] = "jsonl"
+    namespace: Name | None = None
+    subject: str | None = Field(None, min_length=1, max_length=512)
+    resource: str | None = Field(None, min_length=1, max_length=512)
+    allowed: bool | None = None
+    since: datetime | None = None
+    until: datetime | None = None
+    limit: int = Field(10000, ge=1, le=10000)

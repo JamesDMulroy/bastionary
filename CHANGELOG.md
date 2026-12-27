@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Fine-grained authorization: relationship tuples, an authorization model, and the `/api/authz/v1` decision API (check, batch-check, explain, expand, list objects and subjects).
+- Tuples can expire; listings page with a cursor; a sweep removes expired tuples; a change feed and consistency tokens let callers read their own writes.
+- API keys can be narrowed with scopes: `decision-only`, `read-only`, `tuple-writer`, `policy-admin`, `auditor` (`docs/SCOPES-PERMISSIONS.md`). Keys without them keep full access.
+- Authorization decisions are logged (who asked, what, the answer, how long it took), kept 30 days by default (`BASTION_FGA_DECISION_LOG_DAYS`, off with `BASTION_FGA_LOG_DECISIONS=false`), and exported as JSONL or CEF for a SIEM (`GET /api/fga/decisions/export`).
+- Before publishing a model change, admins can lint it (`POST /api/fga/model/analyze`), see which relations it widens or narrows (`/diff`), and see which existing users would gain or lose access (`/impact`). A `policy-admin` key may lint and diff; `/impact` shows tuple data, so it needs `read-only` or `tuple-writer`.
 - Optional licence sales through your own Stripe account (off by default; `docs/LICENCE-SALES.md`): guest checkout, a signed webhook that issues one licence per paid order, app activation tokens, a launch offer, in-app feedback, and download links after purchase (`CHECKOUT.CLAIM_ENTITLEMENT`, `DOWNLOAD.CLAIM_WITH_LICENSE`, `DOWNLOAD.GET_URL`).
 - The default CORS origins include `http://tauri.localhost`, so Tauri desktop apps on Windows can call the API.
 - First open-source release: self-hosted identity, SSO/SCIM, authorization, licensing, feature flags and audit.

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from database import get_db
 from utils.security import decode_token
 from services.audit import validate_api_key
+from services import api_key_scopes
 from models.user import User, Session
 from config import get_settings
 from utils.client_ip import get_client_ip
@@ -191,6 +192,25 @@ async def _enforce_session_binding(payload: dict, db: AsyncSession, request: Req
         )
 
 
+def _enforce_api_key_scopes(request: Request, scopes) -> None:
+    """Refuse a restricted API key on any route its scopes do not grant (W9).
+
+    Unscoped and legacy-scoped keys pass untouched. On /api/v1/execute the
+    command is not known yet, so the key's capabilities are left on
+    request.state for execute_command to check against the command.
+    """
+    if not api_key_scopes.is_restricted(scopes):
+        return
+    caps = api_key_scopes.capabilities_for(scopes)
+    path = request.url.path.rstrip('/')
+    if request.method.upper() == 'POST' and path == api_key_scopes.EXECUTE_PATH:
+        request.state.api_key_capabilities = caps
+        return
+    need = api_key_scopes.route_capability(request.method, path)
+    if need is None or need not in caps:
+        raise HTTPException(403, 'API key scope does not allow this endpoint')
+
+
 async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme), db: AsyncSession = Depends(get_db)) -> User | None:
     if credentials and credentials.scheme == "Bearer":
         payload = decode_token(credentials.credentials)
@@ -222,6 +242,8 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
     if key:
         result = await validate_api_key(db, key)
         if result:
+            _enforce_api_key_scopes(request, result.get('scopes'))
+            request.state.api_key_id = result.get('key_id')
             user = await db.execute(select(User).where(User.id == result['user_id']))
             authenticated_user = user.scalar_one_or_none()
             if authenticated_user is not None:

@@ -337,6 +337,7 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> dict | None:
                     or (now_naive - last_used).total_seconds() >= _API_KEY_LAST_USED_THROTTLE_SECONDS):
                 key.last_used_at = now_naive
                 await db.flush()
-            return {"user_id": key.user_id, "team_id": key.team_id, "scopes": key.scopes}
+            return {"user_id": key.user_id, "team_id": key.team_id, "scopes": key.scopes,
+                    "key_id": str(key.id)}
 
     return None

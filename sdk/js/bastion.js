@@ -371,6 +371,7 @@ const BASTION_COMMANDS = Object.freeze({
   fga: Object.freeze({
     changes: 'FGA.CHANGES',
     check: 'FGA.CHECK',
+    decisions: 'FGA.DECISIONS',
     delete_: 'FGA.DELETE',
     expand: 'FGA.EXPAND',
     explain: 'FGA.EXPLAIN',

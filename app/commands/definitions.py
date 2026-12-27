@@ -2424,17 +2424,23 @@ registry.register("MCP.TOKEN.LIST", mcp_token_list, MCPTokenListParams, auth_req
 # ── FGA — Fine-Grained Authorization (Zanzibar-style) ───────────────────────
 
 import services.fga_changes as _fga_changes
+import services.fga_decisions as _fga_decisions
+import time as _time
 import services.fga_service as _fga_svc
 from schemas.fga import (
-    ChangesQuery as FGAChangesParams, TupleCheck as FGACheckParams, TupleDelete as FGADeleteParams, TupleExpand as FGAExpandParams,
+    ChangesQuery as FGAChangesParams, DecisionsQuery as FGADecisionsParams, TupleCheck as FGACheckParams, TupleDelete as FGADeleteParams, TupleExpand as FGAExpandParams,
     TupleRead as FGAReadParams, TupleWrite as FGAWriteParams,
 )
 
 async def fga_check(db, user, **params):
     if not await _fga_svc.may_check_subject(db, user, params["subject_type"], params["subject_id"]):
         raise ForbiddenError("Permission required: sys.admin")
+    started = _time.perf_counter()
     allowed = await _fga_svc.check(db, **{k: v for k, v in params.items() if k in
         ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace")})
+    await _fga_decisions.record_tuple_check(
+        db, params, allowed, actor=str(user.id) if user else None,
+        latency_ms=(_time.perf_counter() - started) * 1000)
     return {"allowed": allowed, "object": f"{params['object_type']}:{params['object_id']}",
             "relation": params["relation"], "subject": f"{params['subject_type']}:{params['subject_id']}"}
 
@@ -2474,8 +2480,12 @@ class FGASweepParams(BaseModel):
 async def fga_sweep_expired(db, user, **params):
     removed = await _fga_svc.sweep_expired(db, actor=str(user.id) if user else None)
     pruned = await _fga_changes.prune(db)
-    return {"removed": removed, "changes_pruned": pruned,
+    decisions_pruned = await _fga_decisions.prune(db)
+    return {"removed": removed, "changes_pruned": pruned, "decisions_pruned": decisions_pruned,
             "consistency_token": await _fga_changes.current_token(db)}
+
+async def fga_decisions(db, user, **params):
+    return await _fga_decisions.query(db, **params)
 
 async def fga_changes(db, user, **params):
     try:
@@ -2485,6 +2495,7 @@ async def fga_changes(db, user, **params):
 
 registry.register("FGA.SWEEP_EXPIRED", fga_sweep_expired, FGASweepParams, auth_required=True, permissions=["sys.admin"], description="Delete relation tuples whose expiry has passed", category="FGA")
 registry.register("FGA.CHANGES", fga_changes, FGAChangesParams, auth_required=True, permissions=["sys.admin"], description="Read the authorization change feed after a consistency token", category="FGA")
+registry.register("FGA.DECISIONS", fga_decisions, FGADecisionsParams, auth_required=True, permissions=["sys.admin"], description="Read the authorization decision log, newest first", category="FGA")
 
 
 # ── POLICY — OPA-style policy engine ─────────────────────────────────────────

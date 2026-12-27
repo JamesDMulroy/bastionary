@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from datetime import datetime
 
 
@@ -94,6 +94,17 @@ class ApiKeyCreateParams(BaseModel):
     scopes: list[str] = []
     team_id: str | None = None
     expires_in_days: int | None = None
+
+    @field_validator("scopes")
+    @classmethod
+    def _known_scopes(cls, v: list[str]) -> list[str]:
+        from services.api_key_scopes import MAX_SCOPES, unknown_scopes
+        if len(v) > MAX_SCOPES:
+            raise ValueError(f"at most {MAX_SCOPES} scopes")
+        bad = unknown_scopes(v)
+        if bad:
+            raise ValueError("unknown scope: " + ", ".join(sorted(set(bad))[:5]))
+        return list(dict.fromkeys(v))
 
 
 class ApiKeyRevokeParams(BaseModel):
