@@ -406,6 +406,10 @@ async def check_permission(db: AsyncSession, user_id: str, permission_code: str,
     )
     if team_id:
         stmt = stmt.where(or_(UserRole.team_id == team_id, UserRole.team_id.is_(None)))
+    elif permission_code.startswith("sys."):
+        # A system permission asked for without a team needs a global grant:
+        # a sys.* role held inside one team must not act across the platform.
+        stmt = stmt.where(UserRole.team_id.is_(None))
 
     result = await db.execute(stmt)
     return result.scalar_one_or_none() is not None

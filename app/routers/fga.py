@@ -7,16 +7,20 @@ GET      /fga/read
 GET      /fga/expand
 """
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
-from middleware.auth import require_user
+from middleware.auth import require_permission, require_user
 from utils.errors import success_response
 import services.fga_service as fga_svc
 
 router = APIRouter(prefix="/fga", tags=["fga"])
+
+# Same rule as the FGA.* commands: any signed-in user may check their own
+# access; only an admin may check others, change the graph or read it whole.
+require_fga_admin = require_permission("sys.admin")
 
 
 class CheckRequest(BaseModel):
@@ -55,8 +59,8 @@ class ReadRequest(BaseModel):
     subject_type: str | None = None
     subject_id: str | None = None
     namespace: str = "default"
-    limit: int = 100
-    offset: int = 0
+    limit: int = Field(100, ge=1, le=1000)
+    offset: int = Field(0, ge=0)
 
 
 @router.post("/check")
@@ -65,6 +69,8 @@ async def fga_check(
     db: AsyncSession = Depends(get_db),
     user=Depends(require_user),
 ):
+    if not await fga_svc.may_check_subject(db, user, body.subject_type, body.subject_id):
+        raise HTTPException(403, "Permission required: sys.admin")
     allowed = await fga_svc.check(
         db,
         object_type=body.object_type,
@@ -86,7 +92,7 @@ async def fga_check(
 async def fga_write(
     body: WriteRequest,
     db: AsyncSession = Depends(get_db),
-    user=Depends(require_user),
+    user=Depends(require_fga_admin),
 ):
     result = await fga_svc.write_tuple(
         db,
@@ -107,7 +113,7 @@ async def fga_write(
 async def fga_delete(
     body: DeleteRequest,
     db: AsyncSession = Depends(get_db),
-    user=Depends(require_user),
+    user=Depends(require_fga_admin),
 ):
     deleted = await fga_svc.delete_tuple(
         db,
@@ -127,7 +133,7 @@ async def fga_delete(
 async def fga_read(
     body: ReadRequest,
     db: AsyncSession = Depends(get_db),
-    user=Depends(require_user),
+    user=Depends(require_fga_admin),
 ):
     tuples = await fga_svc.read_tuples(
         db,
@@ -149,8 +155,9 @@ async def fga_expand(
     object_id: str,
     relation: str,
     namespace: str = "default",
+    limit: int = Query(1000, ge=1, le=1000),
     db: AsyncSession = Depends(get_db),
-    user=Depends(require_user),
+    user=Depends(require_fga_admin),
 ):
     tuples = await fga_svc.expand(
         db,
@@ -158,5 +165,6 @@ async def fga_expand(
         object_id=object_id,
         relation=relation,
         namespace=namespace,
+        limit=limit,
     )
     return success_response("FGA.EXPAND", {"subjects": tuples, "total": len(tuples)})

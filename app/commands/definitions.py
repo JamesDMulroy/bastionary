@@ -2423,7 +2423,7 @@ registry.register("MCP.TOKEN.LIST", mcp_token_list, MCPTokenListParams, auth_req
 
 # ── FGA — Fine-Grained Authorization (Zanzibar-style) ───────────────────────
 
-from pydantic import BaseModel as _FGA_BM
+from pydantic import BaseModel as _FGA_BM, Field as _FGA_Field
 import services.fga_service as _fga_svc
 
 class FGACheckParams(_FGA_BM):
@@ -2459,15 +2459,19 @@ class FGAReadParams(_FGA_BM):
     subject_type: str | None = None
     subject_id: str | None = None
     namespace: str = "default"
-    limit: int = 100
+    limit: int = _FGA_Field(100, ge=1, le=1000)
+    offset: int = _FGA_Field(0, ge=0)
 
 class FGAExpandParams(_FGA_BM):
     object_type: str
     object_id: str
     relation: str
     namespace: str = "default"
+    limit: int = _FGA_Field(1000, ge=1, le=1000)
 
 async def fga_check(db, user, **params):
+    if not await _fga_svc.may_check_subject(db, user, params["subject_type"], params["subject_id"]):
+        raise ForbiddenError("Permission required: sys.admin")
     allowed = await _fga_svc.check(db, **{k: v for k, v in params.items() if k in
         ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace")})
     return {"allowed": allowed, "object": f"{params['object_type']}:{params['object_id']}",
@@ -2483,19 +2487,19 @@ async def fga_delete(db, user, **params):
 
 async def fga_read(db, user, **params):
     tuples = await _fga_svc.read_tuples(db, **{k: v for k, v in params.items()
-        if k in ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace", "limit")})
+        if k in ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace", "limit", "offset")})
     return {"tuples": tuples, "total": len(tuples)}
 
 async def fga_expand(db, user, **params):
     subjects = await _fga_svc.expand(db, **{k: v for k, v in params.items()
-        if k in ("object_type", "object_id", "relation", "namespace")})
+        if k in ("object_type", "object_id", "relation", "namespace", "limit")})
     return {"subjects": subjects, "total": len(subjects)}
 
 registry.register("FGA.CHECK", fga_check, FGACheckParams, auth_required=True, description="Check if subject has relation on object (ReBAC tuple check)", category="FGA")
 registry.register("FGA.WRITE", fga_write, FGAWriteParams, auth_required=True, permissions=["sys.admin"], description="Write a relation tuple (object, relation, subject)", category="FGA")
 registry.register("FGA.DELETE", fga_delete, FGADeleteParams, auth_required=True, permissions=["sys.admin"], description="Delete a relation tuple", category="FGA")
-registry.register("FGA.READ", fga_read, FGAReadParams, auth_required=True, description="Read tuples matching filter criteria", category="FGA")
-registry.register("FGA.EXPAND", fga_expand, FGAExpandParams, auth_required=True, description="Expand all subjects that have a relation on an object", category="FGA")
+registry.register("FGA.READ", fga_read, FGAReadParams, auth_required=True, permissions=["sys.admin"], description="Read tuples matching filter criteria", category="FGA")
+registry.register("FGA.EXPAND", fga_expand, FGAExpandParams, auth_required=True, permissions=["sys.admin"], description="Expand all subjects that have a relation on an object", category="FGA")
 
 
 # ── POLICY — OPA-style policy engine ─────────────────────────────────────────
@@ -4039,7 +4043,7 @@ class FGAExplainParams(_FGA_BM):
     subject_type: str
     subject_id: str
     namespace: str = "default"
-    max_depth: int = 5
+    max_depth: int = _FGA_Field(5, ge=0, le=25)
 
 
 class EntitlementExplainParams(_FGA_BM):

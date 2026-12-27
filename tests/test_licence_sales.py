@@ -418,7 +418,7 @@ def test_single_alembic_head():
             revs.add(rev.group(1))
         for d in re.findall(r'^down_revision[^=]*=\s*(.+)$', text, re.M):
             downs.update(re.findall(r'["\']([^"\']+)["\']', d))
-    assert revs - downs == {"f806a06a2026"}
+    assert revs - downs == {"a908fa0a2026"}
 
 
 # --- downloads after purchase (FaultHawk site flow) --------------------------

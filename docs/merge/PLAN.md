@@ -1,0 +1,105 @@
+# Merge plan: Keep, Keyary, Wardary and Bastionary Mail into Bastionary
+
+Status: planned 2026-12-27. Tracking item: BS-MERGE.
+
+## Decisions
+
+- **Licence.** Bastionary is free and open source under MIT. The same owner holds
+  the copyright to all four source products (Keep: ELv2, Keyary: proprietary,
+  Wardary: Apache-2.0, Mail: proprietary). Every file merged in is relicensed to
+  MIT with the Bastionary header. Third-party notices (for example
+  class-variance-authority, Apache-2.0) are kept in ATTRIBUTION.md.
+- **One app, in-process.** Merged code calls Bastionary services directly. Every
+  HTTP client a source product used to reach Bastionary (Keep's
+  `bastionary_client`, Wardary's OIDC login, Keyary's OIDC adapter) is dropped.
+- **No duplicate infrastructure.** Each product's own key store, audit table,
+  rate limiter, metrics, Docker, Helm, CI, marketing site and governance files
+  are dropped; Bastionary's equivalents serve.
+- **Migrations** use Bastionary's own scheme (`migrations/*.sql` plus Alembic
+  where already used). No source product's migration history is carried over.
+- **Order:** Wardary engine first (it replaces the FGA core Keep's ACLs depend
+  on), then Keyary gaps, then Keep, then Mail.
+- **F6 (VaultSync).** VaultSync stays a separate product with its own login
+  (owner rule 2026-11-27: products own their login). It is not merged here.
+
+## How each piece is done
+
+One file or module per piece, test first, through the worker gate
+(`piece.ps1`). The lead integrates, runs the suite, commits, exports and ships
+in batches. A piece is done when its named test passes in the full suite.
+
+## Wardary (fine-grained authorization)
+
+1. Vendor the engine into `app/authz_engine/` with its 67 tests; add PyYAML.
+2. Migration `a907fa0a2026`: tuple time-bound columns, engine indexes and
+   unique key on `fga_tuples`, plus `fga_models` and `fga_policies`.
+   `fga_model_versions` comes with piece 5, `fga_change_events` with piece 8.
+3. The engine's SQL store maps `fga_tuples` directly
+   (`authz_engine/persistence.py`); `FGATuple` is the same model.
+4. `fga_service.check` and `fga_explain.explain_check` answer through the
+   engine, same signatures. `expand` stays a plain tuple read.
+5. `app/routers/fga_model.py`: get, put, validate, versions, rollback.
+6. `app/routers/authz_v1.py`: check, batch-check, explain, expand,
+   list-objects, list-subjects, context tuples.
+7. Tuple expiry and cursor paging.
+8. Change events, watch and consistency tokens.
+9. API-key scopes.
+10. Decision log with JSONL/CEF export through the audit log.
+11. Analyzer and access-impact.
+12. UI folded into `app/hosted/fga.html`.
+13. AuthZEN adapter.
+14. SDKs and integrations under `sdk/`, renamed and repointed.
+15. Later: access requests, gRPC, mTLS (SCIM only if Bastionary lacks it).
+
+## Keyary (licensing and payments)
+
+1. Migration: licence columns (tenant, purchase type, provider ids,
+   concurrent limit, last payment failure).
+2. Tenancy model and guard.
+3. Trials: `TRIAL.CREATE`, `TRIAL.EXTEND`, `TRIAL.STATUS`.
+4. Offline activate, deactivate and verify.
+5. `app/payments/base.py` provider registry; Stripe wrapped as an adapter.
+6. Paddle, LemonSqueezy, PayPal and Coinbase adapters, one per piece.
+7. Webhook processor at `/webhook/{provider}` with the existing idempotency
+   tables.
+8. `PAYMENT.*` commands.
+9. `ROLE.*` commands and a capability-first dispatch gate.
+10. Static admin pages: trials, offline, roles, entitlements, versions, billing.
+11. CLI groups: trial, payment, offline.
+12. Customer documents folded into the user docs.
+
+## Keep (storage, sync, realtime, search)
+
+1. Storage objects table and model.
+2. Sync deltas and cursors.
+3. `keep_tenant`: tenant from the signed-in user and organisation.
+4. Storage backend (MinIO) and ACLs through `fga_service`.
+5. Storage router under `/api/keep/storage`.
+6. Sync engine and router, last-writer-wins, with an idempotency key.
+7. Audit events into Bastionary's audit log.
+8. Realtime fan-out, closed on session revocation.
+9. Search (Meilisearch with a full-text fallback).
+10. Licence quota middleware reading Bastionary licences.
+11. Postgres proxy, last; fix pool reuse and identifier quoting first.
+12. TypeScript and Python SDKs under `sdk/`.
+13. Docs folded into the user docs.
+
+New dependencies: minio, meilisearch, websockets (pip-audit clean before
+landing). Data to carry: 5 audit events and 1 search document. After the
+merge, retire `keep-staging.service`, `sf-pg-keep` and the Keep Caddy hosts
+(redirect keep.bastionary.com to the app).
+
+## Bastionary Mail (webmail and mobile clients)
+
+1. Licence scan of the pnpm lockfile; confirm no LGPL/GPL (check for openpgp).
+2. Clean copy into `clients/mail/` as its own pnpm workspace, without
+   `_archive` and generated docs.
+3. MIT in every package.json; notices merged into ATTRIBUTION.md.
+4. Register the web and mobile OIDC clients (already PKCE against Bastionary).
+5. `app/hosted/mail.html` and a nav link; old marketing pages redirect.
+6. CI job for the mail workspace (install, lint, test, build).
+7. Drop empty stubs (`packages/ui`, `infra/push-relay`).
+8. Web smoke test from the merged tree.
+
+The Stalwart mail server stays a separate process (AGPL-3.0); none of its code
+or templates is copied into this repo.

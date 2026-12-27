@@ -4,48 +4,29 @@ Stores and evaluates (object, relation, subject) tuples to answer:
   "Does subject have relation on object?"
 
 Design:
-- Tuples stored in DB as JSON in a dedicated FGATuple table.
-- CHECK supports direct tuples and one level of subject-set expansion
-  (e.g. subject = "group:admins#member" expands to all members of that group).
+- Tuples live in the fga_tuples table, mapped by the engine's SQL store.
+- CHECK and EXPLAIN run through the authorization engine (authz_engine):
+  direct tuples, subject-sets, the namespace's model and policies.
 - All operations are async.
 
 Commands: FGA.CHECK, FGA.WRITE, FGA.DELETE, FGA.READ, FGA.EXPAND
 """
 
 import logging
-import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, String, DateTime, Index, select, delete, and_
+from sqlalchemy import select, delete, and_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import Base
+from authz_engine.engine import AuthorizationEngine
+from authz_engine.persistence import RelationTuple, SqlAlchemyStore, _active_clause
 
 logger = logging.getLogger("bastion.fga")
 
 
-class FGATuple(Base):
-    """Relation tuple: (object_type:object_id, relation, subject_type:subject_id[#sub_relation])."""
-
-    __tablename__ = "fga_tuples"
-
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    object_type = Column(String(128), nullable=False, index=True)
-    object_id = Column(String(256), nullable=False, index=True)
-    relation = Column(String(128), nullable=False, index=True)
-    # subject may be "user:abc123" or "group:admins#member" (userset)
-    subject_type = Column(String(128), nullable=False)
-    subject_id = Column(String(256), nullable=False)
-    subject_relation = Column(String(128), nullable=True)  # for usersets
-    namespace = Column(String(128), nullable=False, default="default")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    created_by = Column(String(36), nullable=True)
-
-    __table_args__ = (
-        Index("ix_fga_lookup",
-              "namespace", "object_type", "object_id", "relation",
-              "subject_type", "subject_id"),
-    )
+# One table, one model: the engine's SQL store owns the fga_tuples mapping.
+FGATuple = RelationTuple
 
 
 def _now() -> datetime:
@@ -92,8 +73,16 @@ async def write_tuple(
         namespace=namespace,
         created_by=created_by,
     )
-    db.add(t)
-    await db.flush()
+    try:
+        async with db.begin_nested():
+            db.add(t)
+            await db.flush()
+    except IntegrityError:
+        # A concurrent writer stored the same tuple first: writes are idempotent.
+        existing = (await db.execute(stmt)).scalar_one_or_none()
+        if existing is None:
+            raise
+        return _tuple_dict(existing)
     logger.info("fga.write %s:%s#%s@%s:%s", object_type, object_id, relation, subject_type, subject_id)
     return _tuple_dict(t)
 
@@ -158,6 +147,40 @@ async def read_tuples(
     return [_tuple_dict(t) for t in result.scalars().all()]
 
 
+class _CallerSession:
+    """Lends the caller's session to the engine's store, for reads only.
+
+    The store opens a session per call through its factory; giving it the
+    request's session keeps an evaluation inside the caller's transaction and
+    never commits or closes it.
+    """
+
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    def __call__(self) -> "_CallerSession":
+        return self
+
+    async def __aenter__(self) -> AsyncSession:
+        return self._db
+
+    async def __aexit__(self, *exc) -> bool:
+        return False
+
+
+def store_for(db: AsyncSession) -> SqlAlchemyStore:
+    """The engine's store, reading through ``db``. Writes must pass ``session=db``."""
+    return SqlAlchemyStore(_CallerSession(db))
+
+
+MAX_DEPTH = 25  # a hard ceiling on graph walks, whatever a caller asks for
+
+
+def engine_for(db: AsyncSession, *, max_depth: int = 5) -> AuthorizationEngine:
+    """An authorization engine that reads through ``db``."""
+    return AuthorizationEngine(store_for(db), max_depth=max(0, min(int(max_depth), MAX_DEPTH)))
+
+
 async def check(
     db: AsyncSession,
     *,
@@ -169,82 +192,19 @@ async def check(
     namespace: str = "default",
     max_depth: int = 5,
 ) -> bool:
-    """Check if subject has relation on object.
+    """Check if subject has relation on object, through the authorization engine.
 
-    Expands subject-sets one level deep (e.g. group#member expansions).
+    Follows subject-sets (e.g. group#member) up to ``max_depth`` hops, applies
+    the namespace's model and policies when it has them, and ignores tuples
+    outside their time bounds.
     """
-    return await _check_recursive(
-        db,
-        object_type=object_type,
-        object_id=object_id,
-        relation=relation,
-        subject_type=subject_type,
-        subject_id=subject_id,
+    decision = await engine_for(db, max_depth=max_depth).check(
+        subject=f"{subject_type}:{subject_id}",
+        action=relation,
+        resource=f"{object_type}:{object_id}",
         namespace=namespace,
-        depth=0,
-        max_depth=max_depth,
-        visited=set(),
     )
-
-
-async def _check_recursive(
-    db: AsyncSession, *, object_type, object_id, relation, subject_type,
-    subject_id, namespace, depth, max_depth, visited,
-) -> bool:
-    if depth > max_depth:
-        return False
-
-    key = (object_type, object_id, relation, subject_type, subject_id)
-    if key in visited:
-        return False
-    visited.add(key)
-
-    # Direct check
-    stmt = select(FGATuple).where(
-        and_(
-            FGATuple.namespace == namespace,
-            FGATuple.object_type == object_type,
-            FGATuple.object_id == object_id,
-            FGATuple.relation == relation,
-            FGATuple.subject_type == subject_type,
-            FGATuple.subject_id == subject_id,
-            FGATuple.subject_relation.is_(None),
-        )
-    )
-    result = await db.execute(stmt)
-    if result.scalar_one_or_none():
-        return True
-
-    # Subject-set expansion: find tuples where subject is a userset
-    # e.g. (doc:readme, viewer, group:admins#member)
-    stmt2 = select(FGATuple).where(
-        and_(
-            FGATuple.namespace == namespace,
-            FGATuple.object_type == object_type,
-            FGATuple.object_id == object_id,
-            FGATuple.relation == relation,
-            FGATuple.subject_relation.isnot(None),
-        )
-    )
-    result2 = await db.execute(stmt2)
-    for userset_tuple in result2.scalars().all():
-        # Check if our subject is a member of the userset group via sub_relation
-        is_member = await _check_recursive(
-            db,
-            object_type=userset_tuple.subject_type,
-            object_id=userset_tuple.subject_id,
-            relation=userset_tuple.subject_relation,
-            subject_type=subject_type,
-            subject_id=subject_id,
-            namespace=namespace,
-            depth=depth + 1,
-            max_depth=max_depth,
-            visited=visited,
-        )
-        if is_member:
-            return True
-
-    return False
+    return decision.allowed
 
 
 async def expand(
@@ -254,18 +214,31 @@ async def expand(
     object_id: str,
     relation: str,
     namespace: str = "default",
+    limit: int = 1000,
 ) -> list[dict]:
-    """Return all subjects that have the given relation on the object."""
+    """Return the subjects that currently hold the relation on the object (direct tuples)."""
     stmt = select(FGATuple).where(
         and_(
             FGATuple.namespace == namespace,
             FGATuple.object_type == object_type,
             FGATuple.object_id == object_id,
             FGATuple.relation == relation,
+            _active_clause(_now()),
         )
-    )
+    ).limit(limit)
     result = await db.execute(stmt)
     return [_tuple_dict(t) for t in result.scalars().all()]
+
+
+async def may_check_subject(db: AsyncSession, user, subject_type: str, subject_id: str) -> bool:
+    """Any signed-in user may check their own access; checking someone else's
+    needs a global sys.admin grant (it would otherwise map the whole graph)."""
+    if subject_type == "user" and subject_id == str(user.id):
+        return True
+    if user.is_superadmin:
+        return True
+    from services.permission import check_permission
+    return await check_permission(db, user.id, "sys.admin")
 
 
 def _tuple_dict(t: FGATuple) -> dict:
