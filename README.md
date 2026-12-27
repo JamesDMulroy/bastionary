@@ -53,6 +53,7 @@ only: never run a server other people can reach with it on. For anything real, s
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): PostgreSQL, systemd, nginx, TLS.
 - `Dockerfile` and `docker-compose.yml`; Kubernetes manifests in `k8s/` and `helm/`.
 - [docs/ENV-SETUP.md](docs/ENV-SETUP.md), [docs/BACKUP-STRATEGY.md](docs/BACKUP-STRATEGY.md), [docs/OPS-RUNBOOK.md](docs/OPS-RUNBOOK.md).
+- Client libraries for Python and JavaScript/TypeScript: [docs/SDKS.md](docs/SDKS.md); any AuthZEN client works too ([docs/AUTHZEN.md](docs/AUTHZEN.md)).
 
 ## Developing
 

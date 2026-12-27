@@ -1,0 +1,12 @@
+{
+  "name": "@bastionary/authz",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": "./index.js",
+  "types": "./index.d.ts",
+  "files": ["index.js", "index.d.ts"],
+  "scripts": { "test": "node --test test/client.test.mjs" },
+  "engines": { "node": ">=18" }
+}

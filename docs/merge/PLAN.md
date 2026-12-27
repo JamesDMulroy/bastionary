@@ -65,7 +65,16 @@ in batches. A piece is done when its named test passes in the full suite.
 13. AuthZEN adapter at `/api/access/v1` (evaluation, evaluations with the
     three batch semantics, subject/resource/action search) and its metadata
     at `/.well-known/authzen-configuration`; see `docs/AUTHZEN.md`.
-14. SDKs and integrations under `sdk/`, renamed and repointed.
+14. First-party SDKs for the access surface, with no third-party dependencies:
+    `sdk/python` (package `bastionary_authz`, standard library only) and
+    `sdk/ts` (ES module on `fetch`). They cover `/authz/v1` (check,
+    batch-check, list-objects), `/fga` tuples (write, delete, read) and
+    `/fga/model` (get, put, validate), unwrap the `{ok, data}` envelope and
+    raise one error type carrying status, code and message. Wardary's Go,
+    Java, .NET and Rust SDKs called routes Bastionary does not have
+    (policies, namespaces, management audit), so they are not carried;
+    those languages use the standard AuthZEN interface (item 13) until a
+    port is asked for. Framework integrations come later, one per piece.
 15. Later: access requests, gRPC, mTLS (SCIM only if Bastionary lacks it).
 
 ## Keyary (licensing and payments)

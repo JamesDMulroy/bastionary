@@ -8,6 +8,7 @@
 - Before publishing a model change, admins can lint it (`POST /api/fga/model/analyze`), see which relations it widens or narrows (`/diff`), and see which existing users would gain or lose access (`/impact`). A `policy-admin` key may lint and diff; `/impact` shows tuple data, so it needs `read-only` or `tuple-writer`.
 - The authorization admin page now edits the model (validate, lint, diff, tuple impact, save, version history, rollback) and shows the decision log with filters, paging and JSONL/CEF export.
 - An OpenID AuthZEN 1.0 interface (`/api/access/v1/evaluation`, `/evaluations`, `/search/subject`, `/search/resource`, `/search/action`, metadata at `/.well-known/authzen-configuration`) so standard policy enforcement points can ask Bastionary for decisions (`docs/AUTHZEN.md`).
+- Client libraries for the access API with no third-party dependencies: Python (`sdk/python`, package `bastionary_authz`) and JavaScript/TypeScript (`sdk/ts`), covering checks, tuples and the model (`docs/SDKS.md`).
 - Optional licence sales through your own Stripe account (off by default; `docs/LICENCE-SALES.md`): guest checkout, a signed webhook that issues one licence per paid order, app activation tokens, a launch offer, in-app feedback, and download links after purchase (`CHECKOUT.CLAIM_ENTITLEMENT`, `DOWNLOAD.CLAIM_WITH_LICENSE`, `DOWNLOAD.GET_URL`).
 - The default CORS origins include `http://tauri.localhost`, so Tauri desktop apps on Windows can call the API.
 - First open-source release: self-hosted identity, SSO/SCIM, authorization, licensing, feature flags and audit.
