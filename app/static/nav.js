@@ -59,6 +59,8 @@
     { href: '/policy', label: 'Policies' },
     { section: 'Licensing' },
     { href: '/licenses', label: 'Licenses' },
+    { href: '/trials', label: 'Trials' },
+    { href: '/offline', label: 'Offline Activation' },
     { section: 'Compliance & Infra' },
     { href: '/domains', label: 'Domain Verification' },
     { href: '/gdpr', label: 'GDPR' },

@@ -44,6 +44,10 @@ def create_database_engine(database_url: str, *, echo: bool = False):
 engine = create_database_engine(settings.database_url, echo=settings.debug)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
+from tenancy import install_tenancy_guard  # noqa: E402
+
+install_tenancy_guard()
+
 
 async def get_db() -> AsyncSession:
     async with async_session() as session:

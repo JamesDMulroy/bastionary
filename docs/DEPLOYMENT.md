@@ -70,9 +70,12 @@ sudo chown bastionary:bastionary /opt/bastionary/.env
 
 Run the Alembic migrations from the repository root. The server sets up default roles, permissions and the first administrator by itself on its first start; the seed line does the same by hand and is safe to repeat (run it after an upgrade that adds permissions):
 
+Run them through `systemd-run` so `.env` is read exactly as the service reads it. Sourcing the file in a shell (`set -a; . ./.env`) breaks values such as the JSON list in `BASTION_CORS_ORIGINS`.
+
 ```bash
-sudo -u bastionary bash -c 'cd /opt/bastionary && set -a && . ./.env && set +a && venv/bin/alembic upgrade head'
-sudo -u bastionary bash -c 'cd /opt/bastionary && set -a && . ./.env && set +a && venv/bin/python scripts/seed.py'
+RUN="sudo systemd-run --quiet --wait --pipe -p User=bastionary -p EnvironmentFile=/opt/bastionary/.env -p WorkingDirectory=/opt/bastionary"
+$RUN /opt/bastionary/venv/bin/alembic upgrade head
+$RUN /opt/bastionary/venv/bin/python scripts/seed.py
 ```
 
 ## 6. Systemd Service

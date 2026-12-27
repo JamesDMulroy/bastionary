@@ -1,12 +1,17 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Integer, Boolean, DateTime, JSON, ForeignKey, func
+from sqlalchemy import String, Integer, Boolean, DateTime, JSON, ForeignKey, Index, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database import Base
 
 
 class License(Base):
     __tablename__ = "licenses"
+    # One trial per user and app, enforced by the database (a913fa0a2026).
+    __table_args__ = (
+        Index("uq_licenses_one_trial", "app_id", "user_id", unique=True,
+              postgresql_where=text("is_trial"), sqlite_where=text("is_trial")),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
@@ -38,6 +43,16 @@ class License(Base):
     seats_used: Mapped[int] = mapped_column(Integer, default=0)
 
     grace_ends_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # Commerce: tenant, how it was bought, and the payment provider's ids
+    tenant_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    purchase_type: Mapped[str | None] = mapped_column(String(32), nullable=True, default="one_time", server_default="one_time")
+    payment_provider: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    provider_customer_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    provider_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    provider_payment_id: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
+    concurrent_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_payment_failed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

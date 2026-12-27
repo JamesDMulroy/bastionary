@@ -5,12 +5,16 @@ first part). An app verifies offline with the public key alone: the EdDSA key
 in /.well-known/jwks.json, whose kid the payload names. Nothing secret ships
 in the app, so a copy of the app cannot mint licences. (Version 1 files were
 HMAC-signed with a server secret; they are no longer accepted.)
+
+An offline file may also name one machine ("machine") and a grace period
+("grace_days"): it keeps working that many days past expires_at, so an
+air-gapped install survives renewal lag. Both are inside the signature.
 """
 
 import base64
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import load_pem_private_key, load_pem_public_key
@@ -18,6 +22,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key, l
 from services.jwt_keys import get_ed25519_keys
 
 VERSION = 2
+MAX_GRACE_DAYS = 90
 
 
 def _b64(data: bytes) -> str:
@@ -40,6 +45,8 @@ def generate_license_file(
     max_activations: int = 3,
     expires_at: str | None = None,
     metadata: dict | None = None,
+    machine: str | None = None,
+    grace_days: int = 0,
 ) -> str:
     """The signed .lic content for one licence."""
     private_pem, public_pem = get_ed25519_keys()
@@ -58,13 +65,22 @@ def generate_license_file(
         payload["expires_at"] = expires_at
     if metadata:
         payload["meta"] = metadata
+    if machine:
+        payload["machine"] = machine
+    if grace_days:
+        payload["grace_days"] = max(0, min(MAX_GRACE_DAYS, int(grace_days)))
     payload_b64 = _b64(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode())
     signature = load_pem_private_key(private_pem, password=None).sign(payload_b64.encode())
     return f"{payload_b64}.{_b64(signature)}"
 
 
-def verify_license_file(lic_content: str) -> tuple[bool, dict | None]:
-    """Check a .lic file's signature and expiry. Returns (valid, payload)."""
+def verify_license_file(lic_content: str, machine: str | None = None) -> tuple[bool, dict | None]:
+    """Check a .lic file's signature, machine and expiry. Returns (valid, payload).
+
+    A file bound to a machine is refused for any other machine named here.
+    Past expires_at but inside its grace period, it is valid with
+    payload["in_grace"] True and payload["grace_until"] set.
+    """
     try:
         payload_b64, signature = lic_content.strip().split(".")
         _, public_pem = get_ed25519_keys()
@@ -75,13 +91,20 @@ def verify_license_file(lic_content: str) -> tuple[bool, dict | None]:
     if (not isinstance(payload, dict) or payload.get("v") != VERSION
             or payload.get("kid") != _kid(public_pem)):
         return False, None
+    if machine is not None and payload.get("machine") not in (None, machine):
+        return False, {"error": "wrong_machine", **payload}
     if payload.get("expires_at"):
         try:
             exp = datetime.fromisoformat(payload["expires_at"])
+            grace = max(0, min(MAX_GRACE_DAYS, int(payload.get("grace_days") or 0)))
         except (TypeError, ValueError):
             return False, None
         if exp.tzinfo is None:
             exp = exp.replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) > exp:
+        now = datetime.now(timezone.utc)
+        until = exp + timedelta(days=grace)
+        if now > until:
             return False, {"error": "license_expired", **payload}
+        if now > exp:
+            return True, {**payload, "in_grace": True, "grace_until": until.isoformat()}
     return True, payload

@@ -49,3 +49,8 @@
 - IP-based access control
 - Audit trail
 - GDPR data export/deletion
+
+## Guides
+- [Licensing](licensing.md): register an app, issue licences, trials, entitlements and offline licences.
+- [Selling and updates](selling-and-updates.md): roles, publishing updates, and selling through your own payment provider.
+- [Payment providers](../docs/PAYMENTS.md): provider settings, webhooks and payment commands.

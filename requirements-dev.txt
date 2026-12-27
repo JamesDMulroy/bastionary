@@ -22,3 +22,8 @@ pytest-cov>=4.1              # coverage reports for the pytest harness
 cbor2>=5.6                   # replace the substring-scan at
                              # services/webauthn_service.py:336 with a proper
                              # CBOR decode of attestationObject
+
+# --- CLI tests (cli/ dependencies, so tests/auto/test_cli_*.py can import it) ---
+typer>=0.12
+rich>=13.7
+platformdirs>=4.2

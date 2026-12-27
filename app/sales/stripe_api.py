@@ -49,7 +49,7 @@ def _flatten(data: dict, prefix: str = "") -> list[tuple[str, str]]:
     return out
 
 
-async def _call(method: str, path: str, data: dict | None = None) -> dict:
+async def _call(method: str, path: str, data: dict | None = None, key: str | None = None) -> dict:
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             # Encode the form ourselves: httpx treats a list passed as data= as a
@@ -57,7 +57,7 @@ async def _call(method: str, path: str, data: dict | None = None) -> dict:
             body = urlencode(_flatten(data)).encode() if data else None
             headers = {"Content-Type": "application/x-www-form-urlencoded"} if body else None
             resp = await client.request(
-                method, f"{_API}{path}", auth=(_key(), ""), content=body, headers=headers,
+                method, f"{_API}{path}", auth=(key or _key(), ""), content=body, headers=headers,
             )
     except httpx.HTTPError:
         raise SalesError("PAYMENT_PROVIDER_UNAVAILABLE", "The payment provider could not be reached", 502)
@@ -84,9 +84,10 @@ async def checkout_session_ids_for_payment(payment_intent: str) -> list[str]:
     return [s["id"] for s in page.get("data") or [] if isinstance(s, dict) and isinstance(s.get("id"), str)]
 
 
-def verify_webhook(payload: bytes, signature_header: str, now: float | None = None) -> dict:
+def verify_webhook(payload: bytes, signature_header: str, now: float | None = None,
+                   secret: str | None = None) -> dict:
     """Check a Stripe-Signature header and return the parsed event, or raise."""
-    secret = get_settings().stripe_webhook_secret
+    secret = secret or get_settings().stripe_webhook_secret
     if not secret:
         raise SalesError("SALES_UNAVAILABLE", "Stripe webhook is not configured", 503)
     timestamp, signatures = None, []

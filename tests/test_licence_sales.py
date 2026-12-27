@@ -418,7 +418,8 @@ def test_single_alembic_head():
             revs.add(rev.group(1))
         for d in re.findall(r'^down_revision[^=]*=\s*(.+)$', text, re.M):
             downs.update(re.findall(r'["\']([^"\']+)["\']', d))
-    assert revs - downs == {"a910fa0a2026"}
+    heads = revs - downs
+    assert len(heads) == 1, f"expected one Alembic head, got {sorted(heads)}"
 
 
 # --- downloads after purchase (FaultHawk site flow) --------------------------

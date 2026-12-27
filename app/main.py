@@ -29,6 +29,9 @@ import uvicorn
 # Import all routers (97 endpoints across auth, licensing, OIDC, SAML, SCIM, admin)
 import commands.definitions  # noqa: F401 — eager load all 404 command handlers
 import commands.sales  # noqa: F401 — optional licence sales + in-app feedback
+import commands.trials  # noqa: F401 — trial licences (TRIAL.CREATE/STATUS/EXTEND)
+import commands.offline  # noqa: F401 — offline licence files (LICENSE.*_OFFLINE)
+import commands.payments  # noqa: F401 — seller payment providers (PAYMENT.*)
 from routers import (
     auth, health, license, apps, permissions, teams,
     sessions, webauthn, mfa, admin, service, users, organizations,
@@ -329,6 +332,8 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/docs-site",           "developers.html"),
     # Enterprise
     ("/licenses",            "licenses.html"),
+    ("/trials",              "trials.html"),
+    ("/offline",             "offline.html"),
     ("/saml",                "saml.html"),
     ("/sso-enforcement",     "sso-enforcement.html"),
     ("/enterprise-connections", "enterprise-connections.html"),
@@ -587,6 +592,10 @@ for _r in _ALL_API_ROUTERS:
 from sales.routes import page_router as _sales_pages, webhook_router as _sales_webhook
 app.include_router(_sales_webhook, prefix="/api")
 app.include_router(_sales_pages)
+
+# Seller payment providers (docs/PAYMENTS.md): 404 for any provider not configured.
+from payments.routes import router as _payments_webhook
+app.include_router(_payments_webhook, prefix="/api")
 
 # ─────────────────────────────────────────────────────────────────────────
 # Keep <-> Bastionary integration (v0.5.1)

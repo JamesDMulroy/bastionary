@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Optional seller payments through your own Stripe, Paddle, PayPal, Lemon Squeezy or Coinbase Commerce account (`docs/PAYMENTS.md`): a verified webhook per provider issues a licence on purchase and revokes it on refund or cancel; `PAYMENT.PROVIDERS`, `PAYMENT.CHECKOUT`, `PAYMENT.PORTAL`, `PAYMENT.REFUND` and `PAYMENT.CANCEL` commands. Off until a provider is configured.
+- Admin pages for trials (`/trials`) and offline activation (`/offline`: issue, release and check signed licence files).
+- The command-line client gains `trial`, `payment` and `offline` command groups.
+- New user guides: `user-docs/licensing.md` and `user-docs/selling-and-updates.md`.
 - Fine-grained authorization: relationship tuples, an authorization model, and the `/api/authz/v1` decision API (check, batch-check, explain, expand, list objects and subjects).
 - Tuples can expire; listings page with a cursor; a sweep removes expired tuples; a change feed and consistency tokens let callers read their own writes.
 - API keys can be narrowed with scopes: `decision-only`, `read-only`, `tuple-writer`, `policy-admin`, `auditor` (`docs/SCOPES-PERMISSIONS.md`). Keys without them keep full access.

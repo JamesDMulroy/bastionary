@@ -56,6 +56,13 @@ async def create_license(
     max_activations: int = 3,
     expires_at: datetime | None = None,
     metadata: dict | None = None,
+    *,
+    tenant_id: str | None = None,
+    purchase_type: str = "one_time",
+    payment_provider: str | None = None,
+    provider_customer_id: str | None = None,
+    provider_subscription_id: str | None = None,
+    provider_payment_id: str | None = None,
 ) -> License:
     # Per-product license-key prefix (NXT-28): brand keys with the product's
     # prefix when set, else generate_license_key falls back to the global default.
@@ -85,6 +92,12 @@ async def create_license(
         activation_count=0,
         metadata_json=metadata,
         expires_at=_to_naive_utc(expires_at),
+        tenant_id=tenant_id,
+        purchase_type=purchase_type,
+        payment_provider=payment_provider,
+        provider_customer_id=provider_customer_id,
+        provider_subscription_id=provider_subscription_id,
+        provider_payment_id=provider_payment_id,
     )
     db.add(lic)
     await db.flush()

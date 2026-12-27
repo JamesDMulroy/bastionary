@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from middleware.command_rate_limiter import _hit_shared
 from utils.client_ip import get_client_ip
+from utils.http_body import read_capped_body
 from sales import SalesError, product_config, sales_on
 from sales import stripe_api
 from sales.checkout import hosted_return
@@ -39,17 +40,9 @@ _THANKS_PER_MINUTE = 20  # each view costs one Stripe API call
 async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)):
     if not sales_on():
         return JSONResponse({"error": "not found"}, status_code=404)
-    declared = request.headers.get("content-length", "")
-    if declared and (not (declared.isascii() and declared.isdigit()) or int(declared) > _MAX_BODY):
+    payload = await read_capped_body(request, _MAX_BODY)
+    if payload is None:
         return JSONResponse({"error": "too large"}, status_code=413)
-    # A chunked body declares no length, so count while reading.
-    chunks, size = [], 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size > _MAX_BODY:
-            return JSONResponse({"error": "too large"}, status_code=413)
-        chunks.append(chunk)
-    payload = b"".join(chunks)
     try:
         event = stripe_api.verify_webhook(payload, request.headers.get("stripe-signature", ""))
     except SalesError as exc:

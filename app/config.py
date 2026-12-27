@@ -14,6 +14,7 @@ class Settings(BaseSettings):
 
     # License-key prefix — set per deployment to brand issued keys (e.g. ACME -> ACME-XXXX-...).
     license_key_prefix: str = "SF"
+    offline_grace_days: int = 7  # days an offline licence file keeps working past expiry
 
     # Database
     database_url: str = _DEFAULT_DB
@@ -233,6 +234,10 @@ class Settings(BaseSettings):
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
     sales_products: dict = {}
+    # Payment providers for seller checkouts (app/payments): {"stripe": {"secret_key",
+    # "webhook_secret", "products": {slug: {...price}}}, "paddle": {...}, ...}.
+    # Secrets live in the environment, never in git.
+    payment_providers: dict = {}
     # In-app feedback (FEEDBACK.SUBMIT): where a notice of each new report goes. Empty = none.
     feedback_notify_email: str = ""
 

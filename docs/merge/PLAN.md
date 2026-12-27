@@ -89,10 +89,23 @@ in batches. A piece is done when its named test passes in the full suite.
 7. Webhook processor at `/webhook/{provider}` with the existing idempotency
    tables.
 8. `PAYMENT.*` commands.
-9. `ROLE.*` commands and a capability-first dispatch gate.
+9. `ROLE.*` commands and a capability-first dispatch gate. Already covered:
+   Bastionary checks a command's permissions before it validates or runs it,
+   and its role commands carry the same no-escalation guard. Keyary's
+   `ROLE.GRANT`, `ROLE.REVOKE`, `ROLE.LIST_GRANTS` and `ROLE.MY_CAPABILITIES`
+   are `PERM.ASSIGN_ROLE`, `PERM.REMOVE_ROLE`, `PERM.USER_PERMS` (for a
+   user) and `PERM.USER_PERMS` (for yourself); no second set of names.
 10. Static admin pages: trials, offline, roles, entitlements, versions, billing.
-11. CLI groups: trial, payment, offline.
-12. Customer documents folded into the user docs.
+    Done (K10): `/trials` and `/offline` are new; roles, entitlements and
+    versions pages already existed. No billing page: the hosted pages sell
+    nothing (a test bans payment wording in them), so seller payments stay in
+    the API and the CLI.
+11. CLI groups: trial, payment, offline. Done (K11): `bastionary trial`,
+    `bastionary payment`, `bastionary offline`.
+12. Customer documents folded into the user docs. Done (K12):
+    `user-docs/licensing.md`, `user-docs/selling-and-updates.md` and
+    `docs/PAYMENTS.md`; Keyary's branding, identity-adapter and release-note
+    pages are dropped (no longer true here).
 
 ## Keep (storage, sync, realtime, search)
 
