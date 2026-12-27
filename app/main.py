@@ -598,16 +598,15 @@ from payments.routes import router as _payments_webhook
 app.include_router(_payments_webhook, prefix="/api")
 
 # ─────────────────────────────────────────────────────────────────────────
-# Keep <-> Bastionary integration (v0.5.1)
-# Concrete-bodied endpoints + WS that the Keep app subscribes to.
-# Mounted directly at /api/<rebac|license|audit|sessions> so the
-# external contract URLs match the documented Keep dependency spec.
+# Keep: storage, sync, search and realtime for apps (docs/merge/KEEP.md)
 # ─────────────────────────────────────────────────────────────────────────
-from routers import keep_integration as _keep
-app.include_router(_keep.rebac_router, prefix="/api")
-app.include_router(_keep.license_router, prefix="/api")
-app.include_router(_keep.audit_router, prefix="/api")
-app.include_router(_keep.sessions_ws_router, prefix="/api")
+from routers import keep_storage as _keep_storage
+from routers import keep_sync as _keep_sync
+from routers import keep_search as _keep_search
+from routers import keep_realtime as _keep_realtime
+from routers import keep_shares as _keep_shares
+for _keep_router in (_keep_storage.router, _keep_sync.router, _keep_search.router, _keep_realtime.router, _keep_shares.router):
+    app.include_router(_keep_router, prefix="/api/keep/v1")
 
 # GraphQL + gRPC control-plane routers (added 2026-05-06)
 try:

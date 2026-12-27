@@ -87,7 +87,7 @@ async def revoke_session(
 
     # Best-effort fan-out to the revocation WebSocket stream (Keep listens here).
     try:
-        from routers.keep_integration import publish_session_revoked
+        from services.revocation_hub import publish_session_revoked
         await publish_session_revoked(session.id, session.user_id)
     except Exception:
         # Hub failures must never block a revoke -- swallow.
@@ -127,7 +127,7 @@ async def revoke_all_sessions(
 
     # Best-effort fan-out (per-session) to the revocation WebSocket stream.
     try:
-        from routers.keep_integration import publish_session_revoked
+        from services.revocation_hub import publish_session_revoked
         for sid in pre_ids:
             await publish_session_revoked(sid, user_id)
     except Exception:

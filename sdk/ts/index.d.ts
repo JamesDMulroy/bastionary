@@ -38,3 +38,5 @@ export class BastionaryClient {
   putModel(dsl: string, options?: ModelOptions): Promise<unknown>;
   validateModel(dsl: string): Promise<unknown>;
 }
+
+export { KeepClient } from "./keep.js";

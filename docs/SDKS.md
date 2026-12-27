@@ -1,7 +1,8 @@
 # Access SDKs
 
-Two small clients for the access API: fine-grained checks, relationship
-tuples and the authorization model. Neither has any third-party
+Two small clients for the access API (fine-grained checks, relationship
+tuples and the authorization model) and for Keep, the app-data API
+(storage, sync, search and presence). Neither has any third-party
 dependency. The sign-in SDK for web pages is separate, in `sdk/js`.
 
 | Folder | Language | Package |
@@ -62,6 +63,65 @@ Install from the repository: `npm install ./sdk/ts`.
 
 Every call takes an optional namespace, `default` if left out. Each returns
 the `data` part of the server's answer.
+
+## Keep
+
+`KeepClient` calls Keep at `/api/keep/v1`. It signs in the same way as
+the access client. Calls use your own space unless you pass
+`tenant`, the id of a user who has shared a bucket or app with you.
+How tenants, sharing, limits and the realtime protocol work is
+explained in [KEEP.md](KEEP.md). The share calls always act on your own
+space, whatever `tenant` is set to.
+
+```python
+from bastionary_authz import KeepClient
+
+keep = KeepClient("https://app.bastionary.com", token=access_token)
+keep.put_object("photos", "2026/cat.png", png_bytes, content_type="image/png")
+data = keep.get_object("photos", "2026/cat.png")
+page = keep.list_keys("photos", prefix="2026/")
+keep.push("notes", "laptop-1", [{"id": "d1", "entity_id": "n1", "op": "upsert",
+                                 "payload": {"text": "hi"}}])
+changes = keep.pull("notes", cursor=0)
+keep.index("notes", "n1", {"title": "Shopping", "body": "apples"})
+hits = keep.search("notes", "apples")["hits"]
+keep.share("bucket", "photos", friend_id, "read")  # friend reads with tenant=your id
+```
+
+```js
+import { KeepClient } from "@bastionary/authz";
+
+const keep = new KeepClient("https://app.bastionary.com", { token: accessToken });
+await keep.putObject("photos", "2026/cat.png", pngBytes, { contentType: "image/png" });
+const data = await keep.getObject("photos", "2026/cat.png"); // Uint8Array
+const { items, next_cursor } = await keep.listKeys("photos", { prefix: "2026/" });
+```
+
+| Python | JavaScript | Endpoint |
+| --- | --- | --- |
+| `put_object` | `putObject` | `PUT /storage/{bucket}/{key}` (raw bytes) |
+| `get_object` | `getObject` | `GET /storage/{bucket}/{key}` (raw bytes) |
+| `delete_object` | `deleteObject` | `DELETE /storage/{bucket}/{key}` |
+| `list_keys` | `listKeys` | `GET /storage/{bucket}` |
+| `usage` | `usage` | `GET /storage` |
+| `push` | `push` | `POST /sync/{app}/delta` |
+| `pull` | `pull` | `GET /sync/{app}/since` |
+| `state` | `state` | `GET /sync/{app}/state` |
+| `index` | `index` | `PUT /search/{app}/{doc_id}` |
+| `unindex` | `unindex` | `DELETE /search/{app}/{doc_id}` |
+| `search` | `search` | `GET /search/{app}` |
+| `presence` | `presence` | `GET /realtime/presence` |
+| `share` | `share` | `POST /shares` |
+| `unshare` | `unshare` | `DELETE /shares` |
+| `shares` | `shares` | `GET /shares` |
+
+A key may contain `/` to make folders; no part may be empty, `.` or `..`,
+and the client refuses such a name before sending anything. Neither client
+follows redirects, so a token is never sent to another address. For live
+updates, open a WebSocket to `/api/keep/v1/realtime` and send
+`{"action": "auth", "token": ...}` as the first frame.
+Keep errors carry the server's code: `BAD_NAME`, `BAD_REQUEST`,
+`FORBIDDEN`, `NOT_FOUND`, `TOO_LARGE` or `QUOTA_EXCEEDED`.
 
 ## Errors
 

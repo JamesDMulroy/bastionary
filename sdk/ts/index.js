@@ -85,3 +85,5 @@ export class BastionaryClient {
     return defined([["object_type", objectType], ["object_id", objectId], ["relation", relation], ["subject_type", subjectType], ["subject_id", subjectId], ["subject_relation", subjectRelation], ["namespace", namespace], ["starts_at", withDates ? iso(startsAt) : undefined], ["expires_at", withDates ? iso(expiresAt) : undefined]]);
   }
 }
+
+export { KeepClient } from "./keep.js";

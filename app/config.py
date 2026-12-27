@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     license_key_prefix: str = "SF"
     offline_grace_days: int = 7  # days an offline licence file keeps working past expiry
 
+    # Keep (app storage, sync, search, realtime). Files live under keep_storage_dir.
+    keep_storage_dir: str = "data/keep"
+    keep_max_object_bytes: int = 25 * 1024 * 1024  # one stored object
+    keep_storage_quota_bytes: int = 1024 ** 3  # per tenant; 0 means no limit
+
     # Database
     database_url: str = _DEFAULT_DB
 

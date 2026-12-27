@@ -24,6 +24,12 @@ HDRS = {"paypal-transmission-id": "t1", "paypal-transmission-time": datetime.now
 P = paypal.PayPalProvider()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_transmission_time():
+    # PayPal refuses stale webhook times, so stamp each test, not the import.
+    HDRS["paypal-transmission-time"] = datetime.now(timezone.utc).isoformat()
+
+
 def _settings(providers=CFG):
     return SimpleNamespace(payment_providers=providers, stripe_secret_key="", stripe_webhook_secret="")
 

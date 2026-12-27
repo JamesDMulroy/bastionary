@@ -23,6 +23,19 @@ def _too_large_response():
     return body
 
 
+KEEP_STORAGE_PREFIX = "/api/keep/v1/storage/"
+
+
+def _is_keep_upload(scope) -> bool:
+    return scope.get("method") == "PUT" and scope.get("path", "").startswith(KEEP_STORAGE_PREFIX)
+
+
+def _keep_max_object_bytes() -> int:
+    from config import get_settings
+
+    return get_settings().keep_max_object_bytes
+
+
 class BodySizeLimitMiddleware:
     def __init__(self, app, max_bytes=None):
         self.app = app
@@ -44,6 +57,17 @@ class BodySizeLimitMiddleware:
 
         headers = dict(scope.get("headers") or [])
         cl = headers.get(b"content-length")
+
+        if _is_keep_upload(scope):
+            # Keep storage streams the body itself and stops at its own per-object
+            # cap, so it is not buffered here; only a declared length is checked.
+            if cl is not None:
+                try:
+                    if int(cl) > _keep_max_object_bytes():
+                        return await self._reject(send)
+                except (ValueError, TypeError):
+                    return await self._reject(send)
+            return await self.app(scope, receive, send)
         if cl is not None:
             try:
                 if int(cl) > self.max_bytes:

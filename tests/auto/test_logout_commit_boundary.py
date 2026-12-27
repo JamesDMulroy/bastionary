@@ -13,7 +13,7 @@ from database import Base
 from models.user import User,Session
 from utils.security import hash_token
 import services.auth as auth_service
-import routers.keep_integration as keep_integration
+import services.revocation_hub as revocation_hub
 
 
 @pytest.mark.asyncio
@@ -30,7 +30,7 @@ async def test_logout_success_is_already_committed_for_next_request(tmp_path,mon
 
     monkeypatch.setattr(auth_service,'_run_hooks',no_hook)
     monkeypatch.setattr(router,'log_command',no_hook)
-    monkeypatch.setattr(keep_integration,'publish_session_revoked',no_hook)
+    monkeypatch.setattr(revocation_hub,'publish_session_revoked',no_hook)
     try:
         async with engine.begin() as connection:
             await connection.run_sync(lambda c:Base.metadata.create_all(c,tables=[User.__table__,Session.__table__]))

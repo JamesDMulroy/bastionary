@@ -35,6 +35,7 @@ from models.magic_link import MagicLinkToken
 from models.email_otp import EmailOTPCode
 from models.runtime_config import RuntimeConfig
 from models.license_machine import LicenseMachine
+from models.keep import KeepObject, KeepSyncDelta, KeepSyncCursor, KeepSearchDoc
 from models.launch_offer_claim import LaunchOfferClaim
 from models.download_entitlement import DownloadEntitlement
 from models.feedback import Feedback
@@ -100,6 +101,7 @@ __all__ = [
     "EmailOTPCode",
     "RuntimeConfig",
     "LicenseMachine", "LaunchOfferClaim", "Feedback", "DownloadEntitlement",
+    "KeepObject", "KeepSyncDelta", "KeepSyncCursor", "KeepSearchDoc",
     "EnterpriseConnection", "LdapDirectoryConfig", "ScimGroup",
     "ExperimentModel", "ExperimentAssignment", "ExperimentEvent",
     "AuditStreamTarget", "DataProcessingAgreement", "DataProcessingAgreementAcceptance",

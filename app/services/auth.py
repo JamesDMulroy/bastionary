@@ -442,7 +442,7 @@ async def logout(db: AsyncSession, user_id: str, refresh_token: str) -> None:
         # Best-effort fan-out: notify Keep / other subscribers that a session
         # was revoked. Failures in the hub must not block logout.
         try:
-            from routers.keep_integration import publish_session_revoked
+            from services.revocation_hub import publish_session_revoked
             await publish_session_revoked(session.id, session.user_id)
         except Exception:
             pass
