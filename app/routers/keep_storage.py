@@ -65,7 +65,7 @@ async def put_storage(
         content_type = _content_type(request)
         maximum = get_settings().keep_max_object_bytes
         content_length = request.headers.get("content-length")
-        if content_length is not None and int(content_length) > maximum:
+        if content_length is not None and content_length.isdigit() and int(content_length) > maximum:
             raise KeepTooLarge("object exceeds maximum size")
         chunks = []
         size = 0

@@ -48,7 +48,7 @@ def upgrade() -> None:
             sa.Column("client_delta_id", sa.String(128), nullable=False),
             sa.Column("client_ts", sa.DateTime(timezone=True), nullable=False),
             sa.Column("server_ts", sa.DateTime(), server_default=sa.func.now(), nullable=False),
-            sa.Column("superseded", sa.Boolean(), nullable=False, server_default=sa.text("0")),
+            sa.Column("superseded", sa.Boolean(), nullable=False, server_default=sa.false()),
             sa.Index("ix_keep_sync_deltas_tenant_app_id", "tenant_id", "app_name", "id"),
             sa.Index("ix_keep_sync_deltas_entity", "tenant_id", "app_name", "entity_id"),
             sa.UniqueConstraint("tenant_id", "app_name", "client_id", "client_delta_id", name="uq_keep_sync_deltas_idem"),
