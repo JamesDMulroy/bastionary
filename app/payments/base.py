@@ -11,11 +11,35 @@ is written in code.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import string
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from enum import Enum
 
 from config import Settings
+
+
+def seal(secret: str, domain: str, values) -> str:
+    """HMAC-SHA256 (hex) over ``values`` under ``secret``, bound to ``domain``.
+
+    Checkout details travel through the provider and come back in webhooks,
+    where a buyer may also have set them. Sealing what Bastionary set lets a
+    webhook grant only what Bastionary offered.
+    """
+    canonical = json.dumps(["" if v is None else str(v) for v in values], separators=(",", ":"))
+    return hmac.new(secret.encode(), domain.encode() + b"|" + canonical.encode(),
+                    hashlib.sha256).hexdigest()
+
+
+def seal_ok(secret: str | None, domain: str, values, tag, length: int = 64) -> bool:
+    """True when ``tag`` is the first ``length`` hex digits of ``seal(...)``."""
+    if (not secret or not isinstance(tag, str) or len(tag) != length
+            or any(c not in string.hexdigits for c in tag)):
+        return False
+    return hmac.compare_digest(seal(secret, domain, values)[:length], tag.lower())
 
 
 class EventType(str, Enum):

@@ -10,7 +10,7 @@ from config import Settings
 from payments import http
 from payments.base import (CheckoutResult, EventType, LicenseUpdate,
                            NormalizedEvent, PaymentProvider, PortalResult,
-                           unverified)
+                           seal, seal_ok, unverified)
 from payments.registry import register
 from utils.errors import ValidationError
 
@@ -23,17 +23,15 @@ def _s(value) -> str | None:
 # through a shareable checkout link. Bastionary signs the fields it set so a
 # webhook can only grant what Bastionary itself offered at checkout.
 _SIGNED = ("owner_id", "product_id", "tenant_id", "tier", "purchase_type", "variant_id")
-_SIG_DOMAIN = b"bastionary/lemonsqueezy/checkout/v1|"
+_DOMAIN = "bastionary/lemonsqueezy/checkout/v1"
 
 
 def _sign(secret: str, custom: dict) -> str:
-    canonical = json.dumps([str(custom.get(k) or "") for k in _SIGNED], separators=(",", ":"))
-    return hmac.new(secret.encode(), _SIG_DOMAIN + canonical.encode(), hashlib.sha256).hexdigest()
+    return seal(secret, _DOMAIN, [custom.get(k) or "" for k in _SIGNED])
 
 
 def _signed_ok(secret: str, custom: dict) -> bool:
-    sig = custom.get("sig")
-    return isinstance(sig, str) and hmac.compare_digest(_sign(secret, custom), sig)
+    return seal_ok(secret, _DOMAIN, [custom.get(k) or "" for k in _SIGNED], custom.get("sig"))
 
 
 def _paid_variant(name: str, attrs: dict) -> str | None:

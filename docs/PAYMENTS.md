@@ -103,6 +103,15 @@ app, tenant, tier, purchase type and variant) with the webhook secret. An event 
 custom data is unsigned or changed, or that paid for a different variant than the one
 signed, is ignored.
 
+Paddle works the same way: the custom data carries a signature over the fields Bastionary
+set and the price, and a transaction or subscription for any other price grants nothing.
+
+PayPal's custom field is too short for a signature, and anyone holding the public client
+id can create an order on the merchant account. So each PayPal order Bastionary creates
+carries, in its invoice id, a tag sealed with the client secret over the order's custom
+id and amount. Bastionary captures and licenses only orders whose tag verifies. Rotating
+the PayPal client secret voids orders still awaiting payment; buyers simply check out again.
+
 ## Commands
 
 All need a signed-in user. Return links must be `https` and on one of the app's own

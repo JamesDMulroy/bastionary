@@ -78,8 +78,20 @@ def _body(eid, kind, resource):
     return json.dumps({"id": eid, "event_type": kind, "resource": resource}).encode()
 
 
+MONEY = ("USD", "19.50")
+
+
+def _unit(custom="u1|app1||standard", money=MONEY):
+    return {"custom_id": custom, "amount": {"currency_code": money[0], "value": money[1]},
+            "invoice_id": paypal.seal_invoice("csecret", custom, money)}
+
+
 def _capture(cid="CAP1", status="COMPLETED", custom="u1|app1||standard"):
-    return {"id": cid, "status": status, "custom_id": custom}
+    return {"id": cid, "status": status, **_unit(custom)}
+
+
+def _order(oid="ORDER1", units=None):
+    return {"id": oid, "purchase_units": [_unit()] if units is None else units}
 
 
 def _refund(capture="CAP1"):
@@ -103,6 +115,7 @@ async def test_checkout_creates_an_order_with_compact_custom_id(api):
     unit = order.json["purchase_units"][0]
     assert unit["amount"] == {"currency_code": "USD", "value": "19.50"}
     assert unit["custom_id"] == "u1|app1|t1|pro"
+    assert paypal.sealed_unit("csecret", unit) and not paypal.sealed_unit("other", unit)
     assert order.headers["Authorization"] == "Bearer tok"
 
 
@@ -162,7 +175,7 @@ async def test_unreachable_paypal_is_unverified(monkeypatch):
 
 
 async def test_order_approved_captures_idempotently_and_makes_no_licence(api, db):
-    ev = await P.parse_webhook(_settings(), _body("WH-2", "CHECKOUT.ORDER.APPROVED", {"id": "ORDER1"}), HDRS)
+    ev = await P.parse_webhook(_settings(), _body("WH-2", "CHECKOUT.ORDER.APPROVED", _order()), HDRS)
     assert ev.handled and ev.event_type == EventType.IGNORED
     cap = next(c for c in api.calls if c.url.endswith("/v2/checkout/orders/ORDER1/capture"))
     assert cap.headers["PayPal-Request-Id"] == "capture-ORDER1"
@@ -171,7 +184,7 @@ async def test_order_approved_captures_idempotently_and_makes_no_licence(api, db
 
 
 async def test_bad_order_id_is_not_put_in_a_url(api):
-    ev = await P.parse_webhook(_settings(), _body("WH-2", "CHECKOUT.ORDER.APPROVED", {"id": "../x"}), HDRS)
+    ev = await P.parse_webhook(_settings(), _body("WH-2", "CHECKOUT.ORDER.APPROVED", _order("../x")), HDRS)
     assert ev.event_type == EventType.IGNORED
     assert not any("/capture" in u for u in api.urls())
 
@@ -202,6 +215,42 @@ async def test_refund_link_to_another_host_is_read_from_our_own_base(api):
     res["links"][0]["href"] = "https://evil.example/v2/payments/captures/CAP1"
     await P.parse_webhook(_settings(), _body("WH-6", "PAYMENT.CAPTURE.REFUNDED", res), HDRS)
     assert not any("evil.example" in u for u in api.urls())
+
+
+def _forged(unit, **change):
+    out = dict(unit, **{k: v for k, v in change.items() if k != "value"})
+    if "value" in change:
+        out["amount"] = dict(unit["amount"], value=change["value"])
+    return out
+
+
+FORGERIES = [{"custom_id": "u2|app1||standard"}, {"custom_id": "u1|app1||enterprise"},
+             {"value": "0.01"}, {"amount": {"currency_code": "JPY", "value": "19.50"}},
+             {"invoice_id": None}, {"invoice_id": "bst-" + "0" * 16 + "-" + "0" * 32},
+             {"invoice_id": "INV-1"}]
+
+
+@pytest.mark.parametrize("change", FORGERIES)
+async def test_an_order_bastionary_did_not_seal_is_never_captured(api, change):
+    order = _order(units=[_forged(_unit(), **change)])
+    ev = await P.parse_webhook(_settings(), _body("WH-8", "CHECKOUT.ORDER.APPROVED", order), HDRS)
+    assert ev.event_type == EventType.IGNORED
+    assert not any("/capture" in u for u in api.urls())
+
+
+@pytest.mark.parametrize("units", [[], [_unit(), _unit()], None])
+async def test_an_order_without_exactly_one_sealed_unit_is_never_captured(api, units):
+    order = {"id": "ORDER1"} if units is None else _order(units=units)
+    ev = await P.parse_webhook(_settings(), _body("WH-8", "CHECKOUT.ORDER.APPROVED", order), HDRS)
+    assert ev.event_type == EventType.IGNORED
+    assert not any("/capture" in u for u in api.urls())
+
+
+@pytest.mark.parametrize("change", FORGERIES)
+async def test_a_capture_bastionary_did_not_seal_grants_nothing(api, change):
+    cap = _forged(_capture(), **change)
+    ev = await P.parse_webhook(_settings(), _body("WH-9", "PAYMENT.CAPTURE.COMPLETED", cap), HDRS)
+    assert ev.event_type == EventType.IGNORED
 
 
 async def test_capture_without_owner_or_not_completed_is_ignored(api):

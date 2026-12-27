@@ -33,7 +33,15 @@ def _evt(kind, data, eid="ntf_1"):
     return {"event_id": eid, "event_type": kind, "data": data}
 
 
-CUSTOM = {"owner_id": "u1", "product_id": "app1", "tenant_id": "", "tier": "pro"}
+def _seal(custom):
+    c = dict(custom)
+    c["sig"] = paddle.seal(SECRET, paddle._DOMAIN, paddle._sealed_values(c))
+    return c
+
+
+CUSTOM = _seal({"owner_id": "u1", "product_id": "app1", "tenant_id": "", "tier": "pro",
+                "purchase_type": "one_time", "price_id": "pri_1"})
+ITEMS = [{"price": {"id": "pri_1"}}]
 P = paddle.PaddleProvider()
 
 
@@ -80,7 +88,8 @@ def test_rotated_secret_second_h1_accepted():
 
 def test_one_time_purchase():
     ev = _parse(_evt("transaction.completed",
-                     {"id": "txn_1", "customer_id": "ctm_1", "custom_data": CUSTOM}))
+                     {"id": "txn_1", "customer_id": "ctm_1", "custom_data": CUSTOM,
+                      "items": ITEMS}))
     assert ev.handled and ev.event_id == "ntf_1" and ev.event_type == EventType.PURCHASE
     u = ev.update
     assert (u.owner_id, u.product_id, u.tenant_id, u.tier) == ("u1", "app1", None, "pro")
@@ -99,9 +108,33 @@ def test_transaction_without_owner_ignored():
     assert ev.handled and ev.event_type == EventType.IGNORED
 
 
+@pytest.mark.parametrize("field,value", [("owner_id", "attacker"), ("product_id", "app2"),
+                                         ("tier", "enterprise"), ("price_id", "pri_2"),
+                                         ("sig", "0" * 64), ("sig", "é" * 64), ("sig", None)])
+def test_custom_data_edited_by_the_buyer_grants_nothing(field, value):
+    custom = dict(CUSTOM, **{field: value})
+    items = [{"price": {"id": custom.get("price_id")}}]
+    ev = _parse(_evt("transaction.completed",
+                     {"id": "txn_1", "custom_data": custom, "items": items}))
+    assert ev.handled and ev.event_type == EventType.IGNORED
+
+
+@pytest.mark.parametrize("items", [[{"price": {"id": "pri_2"}}], [], None,
+                                   [{"price": {"id": "pri_1"}}, {"price": {"id": "pri_2"}}]])
+def test_paying_for_a_different_price_grants_nothing(items):
+    data = {"id": "txn_1", "custom_data": CUSTOM}
+    if items is not None:
+        data["items"] = items
+    ev = _parse(_evt("transaction.completed", data))
+    assert ev.handled and ev.event_type == EventType.IGNORED
+    ev = _parse(_evt("subscription.created", dict(data, id="sub_1")))
+    assert ev.handled and ev.event_type == EventType.IGNORED
+
+
 def test_subscription_lifecycle():
     ev = _parse(_evt("subscription.created",
-                     {"id": "sub_1", "customer_id": "ctm_1", "custom_data": CUSTOM}))
+                     {"id": "sub_1", "customer_id": "ctm_1", "custom_data": CUSTOM,
+                      "items": ITEMS}))
     assert ev.event_type == EventType.SUBSCRIPTION_CREATED
     assert ev.update.provider_subscription_id == "sub_1"
     assert ev.update.purchase_type == "subscription"
@@ -163,6 +196,9 @@ async def test_checkout_carries_owner_and_product(calls):
     assert kw["json"]["items"] == [{"price_id": "pri_1", "quantity": 1}]
     assert kw["json"]["custom_data"]["owner_id"] == "u1"
     assert kw["json"]["custom_data"]["product_id"] == "app1"
+    sent = kw["json"]["custom_data"]
+    assert sent["price_id"] == "pri_1" and sent["purchase_type"] == "one_time"
+    assert sent["sig"] == paddle.seal(SECRET, paddle._DOMAIN, paddle._sealed_values(sent))
 
 
 async def test_sandbox_uses_sandbox_api(calls):

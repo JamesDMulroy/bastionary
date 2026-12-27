@@ -5,17 +5,23 @@ server never downloads a certificate from a URL named in a request header.
 Only PAYMENT.CAPTURE.COMPLETED creates a licence: CHECKOUT.ORDER.APPROVED just
 captures the order (idempotently), so one sale can never make two licences.
 A refund revokes the licence only once the whole capture is refunded.
+
+PayPal's public client id lets anyone create an order on the merchant account
+with any custom_id and amount. So each order Bastionary creates carries, in its
+invoice_id, a tag sealed over its custom_id and amount. Only an order whose tag
+verifies is captured or licensed. The random part also keeps invoice ids unique.
 """
 from __future__ import annotations
 
 import json
 import re
+import secrets
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
 from payments import http
 from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent,
-                           PaymentProvider, unverified)
+                           PaymentProvider, seal, seal_ok, unverified)
 from payments.registry import register
 from utils.errors import ValidationError
 
@@ -35,6 +41,8 @@ def _fresh(stamp) -> bool:
     return abs((datetime.now(timezone.utc) - sent).total_seconds()) <= _MAX_SKEW
 _CAPTURE_LINK = re.compile(r"/v2/payments/captures/([A-Za-z0-9-]{1,64})$")
 _MAX_CUSTOM_ID = 127
+_DOMAIN = "bastionary/paypal/checkout/v1"
+_INVOICE = re.compile(r"^bst-([0-9a-f]{16})-([0-9a-f]{32})$")
 
 
 def _s(value) -> str | None:
@@ -49,6 +57,39 @@ def pack_custom_id(owner_id: str, product_id: str, tenant_id: str | None, tier: 
     if len(packed) > _MAX_CUSTOM_ID:
         raise ValidationError("PayPal checkout details are too long")
     return packed
+
+
+def _money(amount) -> tuple[str, str] | None:
+    """(currency, value) as Bastionary seals them, or None."""
+    if not isinstance(amount, dict):
+        return None
+    currency, value = amount.get("currency_code"), amount.get("value")
+    if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency):
+        return None
+    try:
+        num = Decimal(str(value)) if isinstance(value, (str, int)) else None
+    except (InvalidOperation, ValueError):
+        return None
+    if num is None or not num.is_finite() or num <= 0:
+        return None
+    return currency.upper(), f"{num:.2f}"
+
+
+def seal_invoice(secret: str, custom_id: str, money: tuple[str, str]) -> str:
+    nonce = secrets.token_hex(8)
+    return f"bst-{nonce}-{seal(secret, _DOMAIN, [nonce, custom_id, *money])[:32]}"
+
+
+def sealed_unit(secret: str | None, unit) -> bool:
+    """True when a purchase unit or capture is one Bastionary created, unchanged."""
+    if not isinstance(unit, dict):
+        return False
+    invoice = unit.get("invoice_id")
+    m = _INVOICE.fullmatch(invoice) if isinstance(invoice, str) else None
+    money, custom_id = _money(unit.get("amount")), unit.get("custom_id")
+    if not m or not money or not isinstance(custom_id, str):
+        return False
+    return seal_ok(secret, _DOMAIN, [m.group(1), custom_id, *money], m.group(2), length=32)
 
 
 def unpack_custom_id(value) -> dict:
@@ -105,8 +146,10 @@ class PayPalProvider(PaymentProvider):
         if (not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency)
                 or not amount.is_finite() or amount <= 0):
             raise ValidationError("This product has no PayPal price configured")
-        unit = {"amount": {"currency_code": currency.upper(), "value": f"{amount:.2f}"},
-                "custom_id": pack_custom_id(owner_id, product.app_id, tenant_id, tier)}
+        money = (currency.upper(), f"{amount:.2f}")
+        custom_id = pack_custom_id(owner_id, product.app_id, tenant_id, tier)
+        unit = {"amount": {"currency_code": money[0], "value": money[1]}, "custom_id": custom_id,
+                "invoice_id": seal_invoice(self.creds(settings)["client_secret"], custom_id, money)}
         if _s(price.get("name")):
             unit["description"] = price["name"][:127]
         order = await self._call(settings, "POST", "/v2/checkout/orders", {
@@ -154,11 +197,14 @@ class PayPalProvider(PaymentProvider):
             if not isinstance(kind, str) or not eid or not isinstance(res, dict):
                 return unverified(self.name, kind if isinstance(kind, str) else "")
             ignored = NormalizedEvent(self.name, eid, EventType.IGNORED, raw_type=kind)
+            secret = self.creds(settings).get("client_secret")
 
             if kind == "CHECKOUT.ORDER.APPROVED":
                 oid = _s(res.get("id"))
-                if not oid or not _ID.fullmatch(oid):
-                    return ignored
+                units = res.get("purchase_units")
+                if (not oid or not _ID.fullmatch(oid) or not isinstance(units, list)
+                        or len(units) != 1 or not sealed_unit(secret, units[0])):
+                    return ignored  # not an order Bastionary created: never capture it
                 # Same request id on every retry: PayPal captures the order once.
                 await self._call(settings, "POST", f"/v2/checkout/orders/{oid}/capture", {},
                                  headers={"PayPal-Request-Id": f"capture-{oid}"})
@@ -166,7 +212,8 @@ class PayPalProvider(PaymentProvider):
 
             if kind == "PAYMENT.CAPTURE.COMPLETED":
                 custom = unpack_custom_id(res.get("custom_id"))
-                if not custom.get("owner_id") or res.get("status") != "COMPLETED":
+                if (not custom.get("owner_id") or res.get("status") != "COMPLETED"
+                        or not sealed_unit(secret, res)):
                     return ignored
                 return NormalizedEvent(self.name, eid, EventType.PURCHASE, raw_type=kind,
                                        update=LicenseUpdate(provider_payment_id=_s(res.get("id")),

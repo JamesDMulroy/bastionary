@@ -8,10 +8,32 @@ import time
 from urllib.parse import quote
 
 from payments import http
-from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent,
+from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent, seal, seal_ok,
                            PaymentProvider, PortalResult, unverified)
 from payments.registry import register
 from utils.errors import ValidationError
+
+
+# Paddle.js can open a checkout with any custom data and price, so Bastionary
+# seals the fields it set, and the price, at checkout. Only a sealed checkout
+# paid at the sealed price creates a licence.
+_DOMAIN = "bastionary/paddle/checkout/v1"
+_SEALED = ("owner_id", "product_id", "tenant_id", "tier", "purchase_type", "price_id")
+
+
+def _sealed_values(custom: dict) -> list:
+    return [custom.get(k) or "" for k in _SEALED]
+
+
+def _paid_price(data: dict) -> str | None:
+    """The one price a transaction or subscription is for, or None."""
+    items = data.get("items")
+    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
+        return None
+    item = items[0]
+    price = item.get("price")
+    pid = price.get("id") if isinstance(price, dict) else item.get("price_id")
+    return pid if isinstance(pid, str) and pid else None
 
 
 def _s(value) -> str | None:
@@ -48,11 +70,15 @@ class PaddleProvider(PaymentProvider):
         if not isinstance(price_id, str) or not price_id.startswith("pri_"):
             raise ValidationError("This product has no Paddle price configured")
         recurring = bool(price.get("recurring"))
+        custom = {"owner_id": owner_id, "product_id": product.app_id,
+                  "tenant_id": tenant_id or "", "tier": tier,
+                  "purchase_type": "subscription" if recurring else "one_time",
+                  "price_id": price_id}
+        custom["sig"] = seal(str(self.creds(settings).get("webhook_secret") or ""),
+                             _DOMAIN, _sealed_values(custom))
         data = await self._call(settings, "POST", "/transactions", {
             "items": [{"price_id": price_id, "quantity": 1}],
-            "custom_data": {"owner_id": owner_id, "product_id": product.app_id,
-                            "tenant_id": tenant_id or "", "tier": tier,
-                            "purchase_type": "subscription" if recurring else "one_time"},
+            "custom_data": custom,
         })
         obj = data.get("data") if isinstance(data.get("data"), dict) else {}
         url = obj.get("checkout", {}).get("url") if isinstance(obj.get("checkout"), dict) else None
@@ -106,7 +132,9 @@ class PaddleProvider(PaymentProvider):
             if not isinstance(kind, str) or not eid or not isinstance(data, dict):
                 return unverified(self.name, kind if isinstance(kind, str) else "")
             custom = data.get("custom_data") if isinstance(data.get("custom_data"), dict) else {}
-            owner = _s(custom.get("owner_id"))
+            granted = (seal_ok(secret, _DOMAIN, _sealed_values(custom), custom.get("sig"))
+                       and _paid_price(data) == _s(custom.get("price_id")))
+            owner = _s(custom.get("owner_id")) if granted else None
             product = _s(custom.get("product_id"))
             tenant = _s(custom.get("tenant_id"))
             tier = _s(custom.get("tier")) or "standard"
