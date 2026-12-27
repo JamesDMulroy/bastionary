@@ -12,7 +12,7 @@ POST   /agent-auth/agents/{id}/token       — Issue short-lived JWT for agent
 POST   /agent-auth/validate         — Validate an agent API key
 """
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 
@@ -42,7 +42,7 @@ class AgentUpdateRequest(BaseModel):
     metadata: Optional[dict] = None
 
 class AgentTokenRequest(BaseModel):
-    ttl_minutes: int = 60
+    ttl_minutes: int = Field(60, ge=1, le=1440)
 
 class ValidateKeyRequest(BaseModel):
     api_key: str

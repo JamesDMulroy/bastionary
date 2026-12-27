@@ -5,7 +5,10 @@ also an `aud` (the client id) and no `sid`. Before this boundary, such a token
 was accepted by get_current_user as a full first-party bearer token, so any
 registered OIDC client could replay a signed-in user's token against the API.
 """
+from datetime import datetime, timedelta, timezone
+
 import pytest
+from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.requests import Request
@@ -13,7 +16,7 @@ from starlette.requests import Request
 from database import Base
 import models.permission  # noqa: F401
 from middleware.auth import get_current_user
-from models.user import User
+from models.user import Session as UserSession, User
 from utils.security import create_access_token
 
 
@@ -43,12 +46,33 @@ def _bearer(token):
     return HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
 
 
+async def _session(session, user):
+    row = UserSession(user_id=user.id, refresh_token_hash="h",
+                      expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=1))
+    session.add(row)
+    await session.flush()
+    return row
+
+
 @pytest.mark.asyncio
 async def test_first_party_access_token_is_accepted(db_session):
     user = await _user(db_session)
-    token = create_access_token(str(user.id))
+    sess = await _session(db_session, user)
+    token = create_access_token(str(user.id), extra={"sid": str(sess.id)})
     got = await get_current_user(_request(), _bearer(token), db_session)
     assert got is not None and got.id == user.id
+
+
+@pytest.mark.asyncio
+async def test_unbound_access_token_is_refused_by_default(db_session):
+    # Every sign-in path binds a sid; a token without one cannot be revoked,
+    # so it is refused unless the operator opts back in.
+    user = await _user(db_session)
+    token = create_access_token(str(user.id))
+    with pytest.raises(HTTPException) as exc:
+        await get_current_user(_request(), _bearer(token), db_session)
+    assert exc.value.status_code == 401
+    assert exc.value.detail["code"] == "SESSION_REVOKED"
 
 
 @pytest.mark.asyncio

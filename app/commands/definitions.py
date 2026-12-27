@@ -1076,24 +1076,11 @@ async def mfa_disable(db, user, **params):
 
 async def mfa_validate(db, user, **params):
     u = await mfa_svc.validate_mfa(db, params["mfa_token"], params["code"])
-    from utils.security import create_access_token, create_refresh_token, hash_token
-    from models.user import Session as UserSession
-    from datetime import datetime, timedelta, timezone
-    from services.session_guard import lock_active_user
-    await lock_active_user(db, str(u.id))  # covers: BAS-032
-    access = create_access_token(str(u.id))
-    refresh = create_refresh_token(str(u.id))
-    sess = UserSession(
-        user_id=u.id,
-        refresh_token_hash=hash_token(refresh),
-        expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=30),
-    )
-    db.add(sess)
-    await db.flush()
-    # covers: BAS-037
-    from services.security_alerts import enqueue_privileged_signin
-    await enqueue_privileged_signin(db, str(u.id), str(sess.id))
-    return {"access_token": access, "refresh_token": refresh, "token_type": "bearer", "user": _user_dict(u)}
+    # The same session path as every other sign-in: a session-bound access
+    # token, the session cap, custom claims and the sign-in alert (BAS-032, BAS-037).
+    tokens = await auth_svc.create_login_session(db, u)
+    return {"access_token": tokens["access_token"], "refresh_token": tokens["refresh_token"],
+            "token_type": "bearer", "user": _user_dict(u)}
 
 
 # ── SOCIAL AUTH HANDLERS ─────────────────────────────────────────────────────
@@ -2229,7 +2216,7 @@ class AgentDeleteParams(_BM):
 
 class AgentTokenParams(_BM):
     agent_id: str
-    ttl_minutes: int = 60
+    ttl_minutes: int = Field(60, ge=1, le=1440)
 
 class AgentListParams(_BM):
     owner_team_id: str | None = None

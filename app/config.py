@@ -187,11 +187,11 @@ class Settings(BaseSettings):
     superadmin_email: str = "admin@bastionary.dev"
     superadmin_password: str = "CHANGE-ME"
 
-    # Session-bound access tokens — when True, access JWTs WITHOUT a `sid`
-    # claim are rejected (no grace period for legacy tokens issued before the
-    # session-binding patch). Default False so existing sessions don't break
-    # the moment the patch lands; flip to True once all live tokens carry sid.
-    require_session_bound_tokens: bool = False
+    # Session-bound access tokens: a first-party access JWT without a `sid`
+    # claim is rejected, so every token dies with its session (logout, revoke,
+    # password reset). Every sign-in path issues sid-bound tokens. False only
+    # re-admits sidless tokens, with a warning in the log.
+    require_session_bound_tokens: bool = True
     # Pre-auth hooks that cannot answer (network error, non-2xx) deny by
     # default. True lets requests through instead; use only to recover from
     # an outage of the hook's own service.

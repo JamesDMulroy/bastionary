@@ -598,17 +598,22 @@ async def test_device_approval_poll_enqueues_once_and_persists_naive_poll_timest
     async with alert_db() as db:
         result = await poll_device_token(db, grant["device_code"], "test-client")
         assert result["status"] == "approved" and result["user_id"] == owner_id
+        assert result["access_token"] and result["refresh_token"]
         row = (await db.execute(select(DeviceAuthGrant))).scalar_one()
+        assert row.status == "consumed"
         assert row.last_polled_at is not None and row.last_polled_at.tzinfo is None
+        # The grant opens a real session, so the alert is keyed by that session.
         first = (await db.execute(select(MailDeliveryJob))).scalar_one()
-        assert first.idempotency_key == f"security_signin/device_grant/{row.id}"
+        assert first.idempotency_key.startswith("security_signin/")
+        assert not first.idempotency_key.startswith("security_signin/device_grant/")
         await db.commit()
     async with alert_db() as db:
         row = (await db.execute(select(DeviceAuthGrant))).scalar_one()
         row.last_polled_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=6)
         await db.commit()
     async with alert_db() as db:
-        assert (await poll_device_token(db, grant["device_code"], "test-client"))["status"] == "approved"
+        # RFC 8628: a device code is redeemed once; a replay is refused.
+        assert (await poll_device_token(db, grant["device_code"], "test-client"))["error"] == "invalid_grant"
         assert len((await db.execute(select(MailDeliveryJob))).scalars().all()) == 1
     async with alert_db() as db:
         pending = await create_device_authorization(db, "pending-client")

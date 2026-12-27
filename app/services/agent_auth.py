@@ -14,7 +14,7 @@ human-only operations (MFA setup, password change, etc.).
 import logging
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import String, Boolean, DateTime, JSON, ForeignKey, func, select
@@ -222,7 +222,9 @@ async def issue_agent_jwt(db: AsyncSession, agent_id: str, ttl_minutes: int = 60
         raise AuthError("Agent is deactivated")
 
     subject = f"agent:{agent.id}"
-    token = create_access_token(subject, expires_delta=timedelta(minutes=ttl_minutes))
+    # Its own token type: an agent is not a user, so this token never passes
+    # the user bearer check (type "access") and needs no login session.
+    token = create_access_token(subject, token_type="agent", expires_minutes=ttl_minutes)
     return {
         "access_token": token,
         "token_type": "bearer",

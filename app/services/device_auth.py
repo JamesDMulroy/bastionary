@@ -14,10 +14,12 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.device_auth import DeviceAuthGrant
+from models.user import User
+from utils.errors import AuthError
 
 logger = logging.getLogger("bastion.device_auth")
 
@@ -159,7 +161,9 @@ async def poll_device_token(db: AsyncSession, device_code: str, client_id: str) 
     """Client polls for the device token (Step 3 of flow).
 
     Returns one of:
-    - {"status": "approved", "user_id": "..."} -> caller should issue tokens
+    - {"status": "approved", "user_id": "...", "access_token": ..., "refresh_token": ...}
+      -> a login session was opened; the code is now consumed
+    - {"error": "invalid_grant"} -> code already redeemed
     - {"status": "pending"} -> client should keep polling
     - {"error": "slow_down"} -> client is polling too fast
     - {"error": "expired"} -> device code expired
@@ -202,14 +206,36 @@ async def poll_device_token(db: AsyncSession, device_code: str, client_id: str) 
 
     if request.status == "approved":
         await db.flush()
-        # covers: BAS-037
-        from services.security_alerts import enqueue_privileged_stateless_signin
-        await enqueue_privileged_stateless_signin(db, str(request.user_id), str(request.id), "device_grant")
+        # RFC 8628: a device code is redeemed once. The conditional update lets
+        # exactly one poll win, even when two arrive together.
+        won = await db.execute(
+            update(DeviceAuthRequest)
+            .where(DeviceAuthRequest.id == request.id, DeviceAuthRequest.status == "approved")
+            .values(status="consumed")
+            .execution_options(synchronize_session="fetch")
+        )
+        if won.rowcount != 1:
+            return {"error": "invalid_grant", "error_description": "Device code already used"}
+        user = (await db.execute(select(User).where(User.id == request.user_id))).scalar_one_or_none()
+        if user is None:
+            return {"error": "access_denied", "error_description": "Account not found"}
+        # A real, revocable session: the access token carries its sid, the
+        # refresh token is backed by its row, and the sign-in alert is keyed by
+        # it (covers: BAS-037).
+        from services.auth import create_login_session
+        try:
+            tokens = await create_login_session(db, user, device=f"device_grant:{client_id}"[:255])
+        except AuthError:
+            return {"error": "access_denied", "error_description": "Account disabled"}
         return {
             "status": "approved",
             "user_id": request.user_id,
             "scope": request.scope,
+            "access_token": tokens["access_token"],
+            "refresh_token": tokens["refresh_token"],
         }
+    elif request.status == "consumed":
+        return {"error": "invalid_grant", "error_description": "Device code already used"}
     elif request.status == "denied":
         await db.flush()
         return {"error": "access_denied", "error_description": "User denied the request"}

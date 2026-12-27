@@ -13,10 +13,9 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
-from middleware.auth import require_user
+from middleware.auth import require_not_impersonating
 from models.user import User
 from utils.errors import error_response, success_response
-from utils.security import create_access_token, create_refresh_token
 from services.device_auth import (
     create_device_authorization,
     verify_user_code,
@@ -71,7 +70,7 @@ async def device_verify(
 @router.post("/approve")
 async def device_approve(
     body: DeviceApproveRequest,
-    user: User = Depends(require_user),
+    user: User = Depends(require_not_impersonating),
     db: AsyncSession = Depends(get_db),
 ):
     """User approves the device authorization. Requires authenticated user."""
@@ -84,7 +83,7 @@ async def device_approve(
 @router.post("/deny")
 async def device_deny(
     body: DeviceApproveRequest,
-    user: User = Depends(require_user),
+    user: User = Depends(require_not_impersonating),
     db: AsyncSession = Depends(get_db),
 ):
     """User denies the device authorization."""
@@ -115,6 +114,7 @@ async def device_token(
             "access_denied": "ACCESS_DENIED",
             "expired_token": "EXPIRED_TOKEN",
             "invalid_device_code": "INVALID_DEVICE_CODE",
+            "invalid_grant": "INVALID_GRANT",
         }
         error_code = result.get("error")
         safe_reason = reason_codes.get(error_code, "REFUSED") if isinstance(error_code, str) else "REFUSED"
@@ -128,12 +128,9 @@ async def device_token(
         }
 
     if result.get("status") == "approved":
-        user_id = result["user_id"]
-        access_token = create_access_token(user_id)
-        refresh_token = create_refresh_token(user_id)
         return success_response("DEVICE.TOKEN", {
-            "access_token": access_token,
-            "refresh_token": refresh_token,
+            "access_token": result["access_token"],
+            "refresh_token": result["refresh_token"],
             "token_type": "Bearer",
             "scope": result.get("scope", "openid"),
         })

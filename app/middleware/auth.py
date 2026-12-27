@@ -110,10 +110,9 @@ async def _enforce_session_binding(payload: dict, db: AsyncSession, request: Req
     Behaviour around the `sid` claim:
       - Present: full lookup. Mismatch / missing / revoked / expired => 401
         with code SESSION_REVOKED.
-      - Absent: legacy token issued before the session-binding patch. Allowed
-        with a warning so live sessions don't break the moment this lands.
-        Set BASTION_REQUIRE_SESSION_BOUND_TOKENS=true once all old tokens
-        have rotated (<= 30 min by default) to fail closed.
+      - Absent: rejected with SESSION_REVOKED (the default). Only
+        BASTION_REQUIRE_SESSION_BOUND_TOKENS=false lets it through, with a
+        warning.
 
     Impersonation tokens are validated separately by _enforce_impersonation_validity
     and do not currently carry a `sid` claim, so they are skipped here.

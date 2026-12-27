@@ -196,8 +196,12 @@ async def step_up(
         # Bind the step-up token to the caller's session so it is revoked with it.
         caller = decode_token(credentials.credentials) if credentials else None
         sid = (caller or {}).get("sid")
+        if not sid:
+            # An API-key caller has no session to bind to, and an unbound
+            # step-up token would be refused by require_step_up anyway.
+            raise BastionError("AUTH.STEP_UP_NEEDS_SESSION", "Step-up requires a signed-in session")
         token = create_access_token(
-            user.id, extra={"sid": sid} if sid else None, token_type="step_up", expires_minutes=5
+            user.id, extra={"sid": sid}, token_type="step_up", expires_minutes=5
         )
         return success_response("AUTH.STEP_UP", {"step_up_token": token, "expires_in": 300})
     except BastionError as e:
