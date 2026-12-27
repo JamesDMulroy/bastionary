@@ -152,3 +152,16 @@ async def test_pages_stop_at_the_byte_budget(db, monkeypatch):
     assert len(first["entities"]) == 2 and first["next_after"] == "n1"
     second = await state(db, tenant_id="t", app_name="app", after="n1", limit=100)
     assert len(second["entities"]) == 2 and second["next_after"] is None
+
+
+def test_timestamps_are_naive_utc_like_postgres_returns_them():
+    # PostgreSQL hands back a timestamptz as aware; comparing that with a naive
+    # parsed value raised TypeError on the second delta for an entity.
+    from datetime import datetime, timezone
+
+    from services.keep_sync import _iso, parse_client_ts
+
+    assert KeepSyncDelta.__table__.c.client_ts.type.timezone is False
+    assert parse_client_ts("2026-01-01T02:00:00+02:00").tzinfo is None
+    assert _iso(datetime(2026, 1, 1, tzinfo=timezone.utc)) == "2026-01-01T00:00:00Z"
+    assert _iso(datetime(2026, 1, 1)) == "2026-01-01T00:00:00Z"

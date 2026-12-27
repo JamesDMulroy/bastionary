@@ -49,7 +49,11 @@ def _bad(index, message):
 
 
 def _iso(value):
-    return value.isoformat() + "Z" if value is not None else None
+    if value is None:
+        return None
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value.isoformat() + "Z"
 
 
 def _validate_delta(index, item):

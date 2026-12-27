@@ -46,7 +46,7 @@ def upgrade() -> None:
             sa.Column("payload_bytes", sa.Integer(), nullable=False, server_default=sa.text("0")),
             sa.Column("client_id", sa.String(128), nullable=False),
             sa.Column("client_delta_id", sa.String(128), nullable=False),
-            sa.Column("client_ts", sa.DateTime(timezone=True), nullable=False),
+            sa.Column("client_ts", sa.DateTime(), nullable=False),
             sa.Column("server_ts", sa.DateTime(), server_default=sa.func.now(), nullable=False),
             sa.Column("superseded", sa.Boolean(), nullable=False, server_default=sa.false()),
             sa.Index("ix_keep_sync_deltas_tenant_app_id", "tenant_id", "app_name", "id"),

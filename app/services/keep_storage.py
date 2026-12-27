@@ -287,10 +287,12 @@ async def delete_object(db, *, tenant_id, bucket, key, backend=None) -> None:
     ).scalar_one_or_none()
     if row is None:
         raise KeepNotFound("object not found")
-    # The row goes even when its file is already missing, so it can never get stuck.
-    await (backend or get_backend()).delete(row.storage_path)
+    # The row goes first: a failed commit then leaves the file in place, never a row
+    # without its file. A missing file does not stop the delete.
+    path = row.storage_path
     await db.delete(row)
     await db.commit()
+    await (backend or get_backend()).delete(path)
 
 
 async def list_objects(

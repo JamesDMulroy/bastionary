@@ -48,7 +48,8 @@ class KeepSyncDelta(Base):
     payload_bytes: Mapped[int] = mapped_column(Integer, default=0)
     client_id: Mapped[str] = mapped_column(String(128))
     client_delta_id: Mapped[str] = mapped_column(String(128))
-    client_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Naive UTC, like every other timestamp here; parse_client_ts converts to it.
+    client_ts: Mapped[datetime] = mapped_column(DateTime)
     server_ts: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     superseded: Mapped[bool] = mapped_column(Boolean, default=False)
 

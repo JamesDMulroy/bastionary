@@ -122,3 +122,18 @@ async def test_access_ranks_and_namespace(db, monkeypatch):
     with pytest.raises(KeepForbidden):
         await __import__("services.keep_storage", fromlist=["require_access"]).require_access(session, user_id="stranger", tenant_id="tenant-a", bucket="docs", relation="write")
     assert all(call["namespace"] == "keep:tenant-a" for call in calls)
+
+
+async def test_failed_delete_commit_keeps_the_file(db, monkeypatch):
+    session, backend = db
+    await put_object(session, tenant_id="tenant-a", bucket="docs", key="k", data=b"keep me", content_type=None, user_id="tenant-a", backend=backend)
+
+    async def broken_commit():
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(session, "commit", broken_commit)
+    with pytest.raises(RuntimeError):
+        await delete_object(session, tenant_id="tenant-a", bucket="docs", key="k", backend=backend)
+    monkeypatch.undo()
+    await session.rollback()
+    assert (await get_object(session, tenant_id="tenant-a", bucket="docs", key="k", backend=backend))[1] == b"keep me"
