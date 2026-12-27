@@ -3,7 +3,9 @@ from pathlib import Path
 
 from routers.auth import router as auth_router
 
-LOGIN_HTML = (Path(__file__).resolve().parents[2] / "app" / "hosted" / "login.html").read_text(encoding="utf-8")
+_APP = Path(__file__).resolve().parents[2] / "app"
+LOGIN_HTML = ((_APP / "hosted" / "login.html").read_text(encoding="utf-8")
+              + (_APP / "static" / "hosted" / "login.js").read_text(encoding="utf-8"))
 
 
 def test_validate_route_exists():

@@ -33,7 +33,7 @@ class HostedPagesShipped(unittest.TestCase):
 
     def test_pages_carry_no_payment_wording(self):
         hits = []
-        for page in sorted(HOSTED.glob("*.html")):
+        for page in sorted(HOSTED.glob("*.html")) + sorted((APP / "static" / "hosted").glob("*.js")):
             text = page.read_text(encoding="utf-8")
             if PAYMENT_WORDS.search(text):
                 hits.append(page.name)

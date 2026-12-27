@@ -270,10 +270,19 @@ app = FastAPI(
 # ── Hosted admin UI pages ──────────────────────────────────────────────────
 from pathlib import Path as _Path
 from fastapi.responses import HTMLResponse, FileResponse
+import hosted_csp as _hosted_csp
 _HOSTED_DIR = _Path(__file__).parent / "hosted"
 _STATIC_DIR = _Path(__file__).parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)
-app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+class _RevalidatedStatic(StaticFiles):
+    """Page scripts change with their HTML: browsers revalidate (ETag) instead of guessing."""
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
+
+app.mount("/static", _RevalidatedStatic(directory=str(_STATIC_DIR)), name="static")
 
 # Route → HTML file mapping. Add new pages here — no boilerplate function needed.
 _UI_PAGES: list[tuple[str, str]] = [
@@ -349,7 +358,9 @@ def _make_html_handler(filepath: _Path, no_store: bool = False):
     """Return a FastAPI route handler that serves a single HTML file."""
     # no-referrer: belt and braces for the legacy ?token= links, so the token can't
     # leak to any origin (fonts, links) via Referer.
-    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"} if no_store else None
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"} if no_store else {}
+    if _hosted_csp.is_inline_free(filepath):
+        headers["Content-Security-Policy"] = _hosted_csp.STRICT_CSP
     async def handler() -> FileResponse:
         return FileResponse(filepath, headers=headers)
     return handler
@@ -809,12 +820,6 @@ def _percentiles_ms(m: dict) -> dict:
         "p99": q(0.99),
         "count": total,
     }
-
-# Root
-@app.get("/", response_class=HTMLResponse, tags=["hosted-ui"])
-async def root():
-    return FileResponse(_HOSTED_DIR / "landing.html")
-
 
 @app.get("/api/info", tags=["root"])
 async def api_info():

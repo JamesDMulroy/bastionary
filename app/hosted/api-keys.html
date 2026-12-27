@@ -172,7 +172,7 @@
       <div class="h-lg">Your API keys</div>
       <div class="muted text-sm mt-1">Tokens that identify your integrations to Bastionary.</div>
     </div>
-    <button class="btn-primary" id="btn-new">
+    <button class="btn-primary" id="btn-new" data-click="newKey">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
       New API key
     </button>
@@ -209,8 +209,8 @@
 </div>
 
 <!-- Create modal -->
-<div class="modal-bg" id="m-new" data-close-modal>
-  <div class="modal glass card" onclick="event.stopPropagation()">
+<div class="modal-bg" id="m-new" data-close-modal data-click="closeModalIfBackdrop" data-with="event,el">
+  <div class="modal glass card" data-stop>
     <div class="h-lg mb-1">Create API key</div>
     <div class="muted text-sm mb-5">Give it a descriptive name and pick the scopes it needs.</div>
 
@@ -239,14 +239,14 @@
 
     <div class="flex gap-3 justify-end mt-5">
       <button class="btn-ghost" data-close-modal>Cancel</button>
-      <button class="btn-primary" id="btn-create">Create key</button>
+      <button class="btn-primary" id="btn-create" data-click="createKey">Create key</button>
     </div>
   </div>
 </div>
 
 <!-- Reveal modal (shown once after create) -->
 <div class="modal-bg" id="m-reveal">
-  <div class="modal modal-wide glass card" onclick="event.stopPropagation()">
+  <div class="modal modal-wide glass card" data-stop>
     <div class="h-lg mb-1">Save your API key</div>
     <div class="alert alert-info" style="margin-top:10px">
       ⚠ This is the only time you'll see this key. Copy it now and store it somewhere safe — you won't be able to view it again.
@@ -258,193 +258,14 @@
     </div>
 
     <div class="flex gap-3 justify-end mt-5">
-      <button class="btn-ghost" id="btn-copy">Copy to clipboard</button>
-      <button class="btn-primary" id="btn-saved">I've saved it</button>
+      <button class="btn-ghost" id="btn-copy" data-click="copyKey">Copy to clipboard</button>
+      <button class="btn-primary" id="btn-saved" data-click="closeModals">I've saved it</button>
     </div>
   </div>
 </div>
 
-<script>
-const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token');
-const STATE = { keys: [], selectedScopes: new Set(['read']) };
-const KNOWN_SCOPES = ['read','write','admin','webhooks','licenses','teams'];
-
-function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function fmtDate(s) {
-  if (!s) return '—';
-  const d = new Date(s);
-  return d.toLocaleDateString(undefined, {year:'numeric', month:'short', day:'numeric'});
-}
-function fmtRel(s) {
-  if (!s) return 'never';
-  const d = new Date(s), now = new Date();
-  const diff = Math.floor((now - d) / 1000);
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
-  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
-  if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
-  return fmtDate(s);
-}
-
-async function exec(command, params = {}) {
-  if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
-    body: JSON.stringify({ command, params }),
-  });
-  const body = await r.json();
-  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
-  return body.data;
-}
-
-function renderChips() {
-  $('scope-chips').innerHTML = KNOWN_SCOPES.map(s => {
-    const on = STATE.selectedScopes.has(s);
-    return `<div class="scope-chip${on ? ' on' : ''}" data-scope="${esc(s)}">${esc(s)}</div>`;
-  }).join('');
-  document.querySelectorAll('#scope-chips .scope-chip').forEach(el => {
-    el.onclick = () => {
-      const s = el.dataset.scope;
-      if (STATE.selectedScopes.has(s)) STATE.selectedScopes.delete(s);
-      else STATE.selectedScopes.add(s);
-      renderChips();
-    };
-  });
-}
-
-function renderKeys() {
-  const keys = STATE.keys;
-  $('stat-total').textContent = keys.length;
-  $('stat-active').textContent = keys.length;
-
-  const now = Date.now();
-  const soon = keys.filter(k => k.expires_at && (new Date(k.expires_at) - now) < 7 * 86400 * 1000).length;
-  $('stat-expiring').textContent = soon;
-
-  const scopes = new Set();
-  keys.forEach(k => (k.scopes || []).forEach(s => scopes.add(s)));
-  $('stat-scopes').textContent = scopes.size;
-
-  if (keys.length === 0) {
-    $('empty').classList.remove('hide');
-    $('keys-wrap').classList.add('hide');
-    return;
-  }
-  $('empty').classList.add('hide');
-  $('keys-wrap').classList.remove('hide');
-
-  $('keys-body').innerHTML = keys.map(k => {
-    const scopePills = (k.scopes || []).map(s => `<span class="pill pill-purple mr-1">${esc(s)}</span>`).join('');
-    const expires = k.expires_at ? fmtDate(k.expires_at) : '<span class="muted">never</span>';
-    return `
-      <tr>
-        <td><div class="font-semibold">${esc(k.name)}</div><div class="muted text-xs mono mt-0.5">${esc(k.id.slice(0,8))}…</div></td>
-        <td class="mono">${esc(k.key_prefix)}…</td>
-        <td>${scopePills || '<span class="muted text-xs">none</span>'}</td>
-        <td class="muted text-xs">${fmtRel(k.last_used_at)}</td>
-        <td class="text-xs">${expires}</td>
-        <td style="text-align:right">
-          <button class="btn-danger" data-revoke="${esc(k.id)}" data-name="${esc(k.name)}">Revoke</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  document.querySelectorAll('[data-revoke]').forEach(el => {
-    el.onclick = async () => {
-      if (!confirm(`Revoke "${el.dataset.name}"? Any integration using this key will stop working immediately.`)) return;
-      try {
-        await exec('KEY.REVOKE', { key_id: el.dataset.revoke });
-        await loadKeys();
-      } catch (e) {
-        alert('Revoke failed: ' + e.message);
-      }
-    };
-  });
-}
-
-async function loadKeys() {
-  try {
-    const d = await exec('KEY.LIST', {});
-    STATE.keys = d.items || [];
-    renderKeys();
-  } catch (e) {
-    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
-  }
-}
-
-function openModal(id) { $(id).classList.add('open'); }
-function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
-
-function wireUI() {
-  renderChips();
-
-  $('btn-new').onclick = () => {
-    $('f-name').value = '';
-    $('f-expires').value = '';
-    $('new-err').innerHTML = '';
-    STATE.selectedScopes = new Set(['read']);
-    renderChips();
-    openModal('m-new');
-    setTimeout(() => $('f-name').focus(), 50);
-  };
-
-  $('btn-create').onclick = async () => {
-    const name = $('f-name').value.trim();
-    if (!name) {
-      $('new-err').innerHTML = '<div class="alert alert-err">Name is required</div>';
-      return;
-    }
-    const scopes = Array.from(STATE.selectedScopes);
-    const expires = $('f-expires').value;
-    const params = { name, scopes };
-    if (expires) params.expires_in_days = parseInt(expires, 10);
-    $('btn-create').disabled = true;
-    try {
-      const d = await exec('KEY.CREATE', params);
-      closeModals();
-      $('reveal-key').textContent = d.key;
-      openModal('m-reveal');
-      await loadKeys();
-    } catch (e) {
-      $('new-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
-    } finally {
-      $('btn-create').disabled = false;
-    }
-  };
-
-  $('btn-copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText($('reveal-key').textContent);
-      $('btn-copy').textContent = 'Copied ✓';
-      setTimeout(() => { $('btn-copy').textContent = 'Copy to clipboard'; }, 1500);
-    } catch {
-      alert('Clipboard copy failed — select and copy manually.');
-    }
-  };
-
-  $('btn-saved').onclick = closeModals;
-
-  document.querySelectorAll('[data-close-modal]').forEach(el => {
-    el.onclick = (ev) => { if (ev.target === el) closeModals(); };
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
-}
-
-async function main() {
-  if (!TOKEN) {
-    $('auth-warn').innerHTML = `<div class="alert alert-err">You're not signed in. <a href="/login" class="underline">Sign in</a> to manage API keys.</div>`;
-    return;
-  }
-  wireUI();
-  await loadKeys();
-}
-
-main();
-</script>
+<script src="/static/actions.js"></script>
+<script src="/static/hosted/api-keys.js"></script>
 <script src="/static/nav.js"></script>
 </body>
 </html>

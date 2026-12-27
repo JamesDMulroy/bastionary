@@ -13,6 +13,7 @@ from services import webauthn_service
 from utils.errors import ValidationError
 
 LOGIN_HTML = Path(__file__).resolve().parents[2] / "app" / "hosted" / "login.html"
+LOGIN_JS = Path(__file__).resolve().parents[2] / "app" / "static" / "hosted" / "login.js"
 
 
 class FakeDb:
@@ -113,7 +114,7 @@ async def test_plain_verify_starts_no_session(svc):
 
 
 def test_login_page_signs_in_with_email_and_credential():
-    text = LOGIN_HTML.read_text(encoding="utf-8")
+    text = LOGIN_HTML.read_text(encoding="utf-8") + LOGIN_JS.read_text(encoding="utf-8")
     assert "execNoAuth('WEBAUTHN.LOGIN_OPTIONS', { email: email })" in text
     assert "credential_id: cred.id, user_id: d.user_id, sign_in: true" in text
     assert "rp_id: location.hostname" not in text

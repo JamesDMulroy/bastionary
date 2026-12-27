@@ -134,7 +134,7 @@
   <div class="md:col-span-2 glass card">
     <div class="flex items-center justify-between mb-4">
       <div class="h-md">Roles</div>
-      <button class="btn-primary btn-sm" id="btn-new-role">+ New role</button>
+      <button class="btn-primary btn-sm" id="btn-new-role" data-click="openCreate">+ New role</button>
     </div>
     <div id="role-empty" class="hide muted text-sm text-center py-6">No custom roles yet.</div>
     <div id="role-list"></div>
@@ -152,8 +152,8 @@
             <div class="muted text-sm" id="d-desc"></div>
           </div>
           <div class="flex gap-2">
-            <button class="btn-ghost btn-sm" id="btn-edit-role">Edit</button>
-            <button class="btn-danger" id="btn-delete-role">Delete</button>
+            <button class="btn-ghost btn-sm" id="btn-edit-role" data-click="editSelectedRole">Edit</button>
+            <button class="btn-danger" id="btn-delete-role" data-click="deleteSelectedRole">Delete</button>
           </div>
         </div>
         <div class="muted text-xs uppercase tracking-wider mb-2 font-semibold">Permissions</div>
@@ -176,8 +176,8 @@
         </div>
       </div>
       <div class="flex gap-3 mt-3">
-        <button class="btn-primary flex-1" id="btn-assign">Assign role</button>
-        <button class="btn-ghost flex-1" id="btn-remove">Remove role</button>
+        <button class="btn-primary flex-1" id="btn-assign" data-click="assignRole">Assign role</button>
+        <button class="btn-ghost flex-1" id="btn-remove" data-click="removeRole">Remove role</button>
       </div>
       <div id="assign-alert"></div>
     </div>
@@ -189,7 +189,7 @@
         <label>User ID</label>
         <input id="lu-uid" placeholder="user UUID" class="mono" />
       </div>
-      <button class="btn-ghost w-full" id="btn-lookup">Look up</button>
+      <button class="btn-ghost w-full" id="btn-lookup" data-click="lookupUser">Look up</button>
       <div id="lookup-result" class="hide mt-3"></div>
     </div>
   </div>
@@ -198,8 +198,8 @@
 </div>
 
 <!-- Create/Edit modal -->
-<div class="modal-bg" id="m-role" data-close-modal>
-  <div class="modal glass card" onclick="event.stopPropagation()">
+<div class="modal-bg" id="m-role" data-close-modal data-click="closeModalIfBackdrop" data-with="event,el">
+  <div class="modal glass card" data-stop>
     <div class="h-lg mb-1" id="m-title">New role</div>
     <div class="muted text-sm mb-4">Roles group permissions and can be assigned to users.</div>
     <div class="field mb-3">
@@ -217,225 +217,14 @@
     </div>
     <div id="role-err"></div>
     <div class="flex gap-3 justify-end mt-4">
-      <button class="btn-ghost" data-close-modal>Cancel</button>
-      <button class="btn-primary" id="btn-save-role">Create role</button>
+      <button class="btn-ghost" data-close-modal data-click="closeModals">Cancel</button>
+      <button class="btn-primary" id="btn-save-role" data-click="saveRole">Create role</button>
     </div>
   </div>
 </div>
 
-<script>
-const API = '/api/v1/execute';
-const TOKEN = sessionStorage.getItem('bastionary_token');
-const STATE = { roles: [], perms: [], selected: null, editId: null, selPerms: new Set() };
-
-function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-
-async function exec(command, params = {}) {
-  if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
-    body: JSON.stringify({ command, params }),
-  });
-  const body = await r.json();
-  if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
-  return body.data;
-}
-
-function showAlert(id, kind, msg) {
-  const el = $(id);
-  el.innerHTML = `<div class="alert alert-${kind}">${esc(msg)}</div>`;
-  if (kind === 'ok') setTimeout(() => { el.innerHTML = ''; }, 3000);
-}
-
-function renderRoles() {
-  const roles = STATE.roles;
-  $('stat-roles').textContent = roles.length;
-  $('stat-sys').textContent = roles.filter(r => r.is_system).length;
-  $('stat-custom').textContent = roles.filter(r => !r.is_system).length;
-
-  const sel = $('a-role');
-  sel.innerHTML = '<option value="">Select role…</option>' +
-    roles.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
-
-  if (roles.length === 0) {
-    $('role-empty').classList.remove('hide');
-    $('role-list').innerHTML = '';
-    return;
-  }
-  $('role-empty').classList.add('hide');
-  $('role-list').innerHTML = roles.map(r => `
-    <div class="role-row${STATE.selected === r.id ? ' selected' : ''}" data-rid="${esc(r.id)}">
-      <div class="flex items-center justify-between">
-        <div class="font-semibold text-sm">${esc(r.name)}</div>
-        ${r.is_system ? '<span class="pill pill-gray">system</span>' : '<span class="pill pill-purple">custom</span>'}
-      </div>
-      ${r.description ? `<div class="muted text-xs mt-0.5">${esc(r.description)}</div>` : ''}
-    </div>
-  `).join('');
-  document.querySelectorAll('[data-rid]').forEach(el => {
-    el.onclick = () => selectRole(el.dataset.rid);
-  });
-}
-
-function selectRole(rid) {
-  STATE.selected = rid;
-  const role = STATE.roles.find(r => r.id === rid);
-  renderRoles();
-  if (!role) return;
-  $('detail-empty').classList.add('hide');
-  $('detail-body').classList.remove('hide');
-  $('d-name').textContent = role.name;
-  $('d-desc').textContent = role.description || '';
-  const pcs = role.permission_codes || [];
-  $('d-perms').innerHTML = pcs.map(p => `<span class="perm-chip">${esc(p)}</span>`).join('');
-  $('d-perms-empty').classList.toggle('hide', pcs.length > 0);
-  $('btn-delete-role').onclick = () => deleteRole(rid, role.name);
-  $('btn-edit-role').onclick = () => openEdit(role);
-}
-
-async function deleteRole(rid, name) {
-  if (!confirm('Delete role "' + name + '"?')) return;
-  try {
-    await exec('ROLE.DELETE', { role_id: rid });
-    STATE.selected = null;
-    $('detail-empty').classList.remove('hide');
-    $('detail-body').classList.add('hide');
-    await loadAll();
-  } catch (e) { alert('Delete failed: ' + e.message); }
-}
-
-function renderPermChips() {
-  const perms = STATE.perms;
-  $('perm-chips').innerHTML = perms.map(p => {
-    const code = p.code || p.name || p;
-    const on = STATE.selPerms.has(code);
-    return `<div class="sel-chip${on?' on':''}" data-pcode="${esc(code)}">${esc(code)}</div>`;
-  }).join('');
-  document.querySelectorAll('[data-pcode]').forEach(el => {
-    el.onclick = () => {
-      const c = el.dataset.pcode;
-      STATE.selPerms.has(c) ? STATE.selPerms.delete(c) : STATE.selPerms.add(c);
-      renderPermChips();
-    };
-  });
-  if (perms.length === 0) $('perm-chips').innerHTML = '<span class="muted text-xs">No permissions defined yet.</span>';
-}
-
-function openCreate() {
-  STATE.editId = null;
-  $('m-title').textContent = 'New role';
-  $('btn-save-role').textContent = 'Create role';
-  $('f-rname').value = ''; $('f-rdesc').value = '';
-  STATE.selPerms = new Set();
-  renderPermChips();
-  $('role-err').innerHTML = '';
-  $('m-role').classList.add('open');
-  setTimeout(() => $('f-rname').focus(), 50);
-}
-
-function openEdit(role) {
-  STATE.editId = role.id;
-  $('m-title').textContent = 'Edit role';
-  $('btn-save-role').textContent = 'Save changes';
-  $('f-rname').value = role.name;
-  $('f-rdesc').value = role.description || '';
-  STATE.selPerms = new Set(role.permission_codes || []);
-  renderPermChips();
-  $('role-err').innerHTML = '';
-  $('m-role').classList.add('open');
-}
-
-function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
-
-async function loadAll() {
-  try {
-    const [rd, pd] = await Promise.all([
-      exec('ROLE.LIST', {}),
-      exec('PERM.LIST', {}),
-    ]);
-    STATE.roles = rd.items || [];
-    STATE.perms = pd.items || [];
-    $('stat-perms').textContent = STATE.perms.length;
-    renderRoles();
-  } catch (e) {
-    $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
-  }
-}
-
-$('btn-new-role').onclick = openCreate;
-
-$('btn-save-role').onclick = async () => {
-  const name = $('f-rname').value.trim();
-  if (!name) { $('role-err').innerHTML = '<div class="alert alert-err">Name required</div>'; return; }
-  const params = { name, description: $('f-rdesc').value.trim(), permission_codes: Array.from(STATE.selPerms) };
-  if (STATE.editId) params.role_id = STATE.editId;
-  $('btn-save-role').disabled = true;
-  try {
-    await exec(STATE.editId ? 'ROLE.UPDATE' : 'ROLE.CREATE', params);
-    closeModals();
-    await loadAll();
-  } catch (e) {
-    $('role-err').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
-  } finally { $('btn-save-role').disabled = false; }
-};
-
-$('btn-assign').onclick = async () => {
-  const uid = $('a-uid').value.trim();
-  const rid = $('a-role').value;
-  if (!uid || !rid) { showAlert('assign-alert', 'err', 'User ID and role required'); return; }
-  try {
-    await exec('PERM.ASSIGN_ROLE', { user_id: uid, role_id: rid });
-    showAlert('assign-alert', 'ok', 'Role assigned.');
-  } catch (e) { showAlert('assign-alert', 'err', e.message); }
-};
-
-$('btn-remove').onclick = async () => {
-  const uid = $('a-uid').value.trim();
-  const rid = $('a-role').value;
-  if (!uid || !rid) { showAlert('assign-alert', 'err', 'User ID and role required'); return; }
-  try {
-    await exec('PERM.REMOVE_ROLE', { user_id: uid, role_id: rid });
-    showAlert('assign-alert', 'ok', 'Role removed.');
-  } catch (e) { showAlert('assign-alert', 'err', e.message); }
-};
-
-$('btn-lookup').onclick = async () => {
-  const uid = $('lu-uid').value.trim();
-  if (!uid) { alert('Enter a user ID'); return; }
-  try {
-    const d = await exec('PERM.USER_PERMS', { user_id: uid });
-    const box = $('lookup-result');
-    box.classList.remove('hide');
-    const roles = d.roles || [];
-    const perms = d.permissions || d.permission_codes || [];
-    box.innerHTML = `
-      <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Assigned roles</div>
-      <div class="flex flex-wrap gap-2 mb-3">${roles.length ? roles.map(r => `<span class="pill pill-purple">${esc(r.name || r)}</span>`).join('') : '<span class="muted text-xs">none</span>'}</div>
-      <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Effective permissions</div>
-      <div class="flex flex-wrap gap-1">${perms.length ? perms.map(p => `<span class="perm-chip">${esc(p.code || p)}</span>`).join('') : '<span class="muted text-xs">none</span>'}</div>
-    `;
-  } catch (e) {
-    $('lookup-result').classList.remove('hide');
-    $('lookup-result').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`;
-  }
-};
-
-document.querySelectorAll('[data-close-modal]').forEach(el => {
-  el.onclick = (ev) => { if (ev.target === el) closeModals(); };
-});
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
-
-async function main() {
-  if (!TOKEN) {
-    $('auth-warn').innerHTML = `<div class="alert alert-err">Not signed in. <a href="/login" class="underline">Sign in</a> to manage roles.</div>`;
-    return;
-  }
-  await loadAll();
-}
-main();
-</script>
+<script src="/static/actions.js"></script>
+<script src="/static/hosted/roles.js"></script>
 <script src="/static/nav.js"></script>
 </body>
 </html>

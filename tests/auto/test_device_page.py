@@ -8,6 +8,12 @@ APP = Path(__file__).resolve().parents[2] / "app"
 HOSTED = APP / "hosted"
 
 
+def _page(stem):
+    """A hosted page as served: its HTML plus the script it loads from /static/hosted."""
+    js = APP / "static" / "hosted" / f"{stem}.js"
+    return (HOSTED / f"{stem}.html").read_text(encoding="utf-8") + (js.read_text(encoding="utf-8") if js.exists() else "")
+
+
 def _main_value(name):
     tree = ast.parse((APP / "main.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -18,7 +24,7 @@ def _main_value(name):
 
 
 def _next_path_regex():
-    text = (HOSTED / "login.html").read_text(encoding="utf-8")
+    text = _page("login")
     m = re.search(r"return /(.+)/\.test\(n\) \? n : '/account';", text)
     assert m, "nextPath() not found in login.html"
     return re.compile(m.group(1))
@@ -30,7 +36,7 @@ def test_device_route_is_served_and_never_cached():
 
 
 def test_device_page_reads_the_api_envelope_and_builds_no_markup_from_data():
-    text = (HOSTED / "device.html").read_text(encoding="utf-8")
+    text = _page("device")
     assert "j.ok" in text and "j.success" not in text
     for path in ("/device/verify", "/device/approve", "/device/deny"):
         assert path in text
@@ -45,7 +51,7 @@ def test_login_next_accepts_only_same_origin_paths():
     for bad in ("//evil.example", "/\\evil.example", "https://evil.example", "javascript:alert(1)",
                 "/a\nb", "", "device"):
         assert not rx.match(bad), bad
-    text = (HOSTED / "login.html").read_text(encoding="utf-8")
+    text = _page("login")
     assert "window.location.href = '/account'" not in text
     assert text.count("window.location.href = nextPath();") == 3  # password, MFA code, passkey
 

@@ -228,12 +228,16 @@
         PRIMARY.map(linkHtml).join('') +
         makeDropdown('Develop ▾', DEVELOP) +
         makeDropdown('Enterprise ▾', ENTERPRISE) +
-        `<button class="nav-logout-btn" onclick="(function(){
-          const t=sessionStorage.getItem('bastionary_token')||'';
-          if(t){fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});}
-          localStorage.removeItem('bastionary_token');sessionStorage.removeItem('bastionary_token');
-          window.location.href='/login';
-        })()">Sign out</button>`;
+        `<button type="button" class="nav-logout-btn">Sign out</button>`;
+      linksDiv.querySelector('.nav-logout-btn').addEventListener('click', () => {
+        const t = sessionStorage.getItem('bastionary_token') || '';
+        if (t) {
+          fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(() => {});
+        }
+        localStorage.removeItem('bastionary_token');
+        sessionStorage.removeItem('bastionary_token');
+        window.location.href = '/login';
+      });
 
       // Remove any login-link buttons from the right side of the nav
       const rightDiv = linksDiv.nextElementSibling;

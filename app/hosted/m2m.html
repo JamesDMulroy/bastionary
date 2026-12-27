@@ -61,9 +61,9 @@
 
   <!-- Tabs -->
   <div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
-    <button class="tab-btn active" onclick="switchTab('issue', this)">Issue Token</button>
-    <button class="tab-btn" onclick="switchTab('inspect', this)">Introspect</button>
-    <button class="tab-btn" onclick="switchTab('revoke', this)">Revoke</button>
+    <button class="tab-btn active" data-click="switchTab" data-with="el" data-args="[&quot;issue&quot;]">Issue Token</button>
+    <button class="tab-btn" data-click="switchTab" data-with="el" data-args="[&quot;inspect&quot;]">Introspect</button>
+    <button class="tab-btn" data-click="switchTab" data-with="el" data-args="[&quot;revoke&quot;]">Revoke</button>
   </div>
 
   <!-- Issue -->
@@ -95,14 +95,14 @@
           <textarea id="iss-claims" class="input" rows="3" placeholder='{"env": "prod", "region": "us-east-1"}'></textarea>
         </div>
         <div class="md:col-span-2 flex justify-end">
-          <button onclick="issueToken()" class="btn btn-primary">Issue Token</button>
+          <button data-click="issueToken" class="btn btn-primary">Issue Token</button>
         </div>
       </div>
       <div id="iss-msg" class="mt-4 text-sm"></div>
       <div id="iss-result" class="mt-4 hidden">
         <div class="text-xs text-white/50 mb-2">Token (keep this secret):</div>
         <pre id="iss-out" class="result-box"></pre>
-        <button onclick="copyToken()" class="btn btn-ghost text-sm mt-3">Copy token</button>
+        <button data-click="copyToken" class="btn btn-ghost text-sm mt-3">Copy token</button>
       </div>
     </div>
   </div>
@@ -118,7 +118,7 @@
           <textarea id="insp-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
         </div>
         <div class="flex justify-end">
-          <button onclick="introspectToken()" class="btn btn-ghost">Introspect</button>
+          <button data-click="introspectToken" class="btn btn-ghost">Introspect</button>
         </div>
       </div>
       <pre id="insp-out" class="result-box mt-4 hidden"></pre>
@@ -136,7 +136,7 @@
           <textarea id="rev-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
         </div>
         <div class="flex justify-end">
-          <button onclick="revokeToken()" class="btn btn-danger">Revoke Token</button>
+          <button data-click="revokeToken" class="btn btn-danger">Revoke Token</button>
         </div>
       </div>
       <div id="rev-msg" class="mt-4 text-sm"></div>
@@ -162,97 +162,7 @@
 
 <script src="/static/nav.js"></script>
 <script src="/static/esc.js"></script>
-<script>
-const API = window.location.origin;
-function token() {
-  return sessionStorage.getItem('bastionary_token');
-}
-async function cmd(command, params = {}) {
-  const t = token();
-  if (!t) throw new Error('Not signed in');
-  const r = await fetch(`${API}/api/v1/execute`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
-    body: JSON.stringify({ command, params }),
-  });
-  const d = await r.json();
-  if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
-  return d.data || d;
-}
-
-function switchTab(name, btn) {
-  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + name).classList.remove('hidden');
-  btn.classList.add('active');
-}
-
-let lastToken = '';
-
-async function issueToken() {
-  const msg = document.getElementById('iss-msg');
-  const result = document.getElementById('iss-result');
-  const out = document.getElementById('iss-out');
-  msg.innerHTML = '<span class="text-white/40">Issuing…</span>';
-  result.classList.add('hidden');
-  try {
-    const claimsRaw = document.getElementById('iss-claims').value.trim();
-    const scopes = document.getElementById('iss-scopes').value.trim();
-    const params = {
-      client_id: document.getElementById('iss-client').value.trim(),
-      client_secret: document.getElementById('iss-secret').value.trim(),
-      ttl_seconds: parseInt(document.getElementById('iss-ttl').value) || 3600,
-    };
-    if (scopes) params.scopes = scopes.split(/\s+/);
-    const aud = document.getElementById('iss-aud').value.trim();
-    if (aud) params.audience = aud;
-    if (claimsRaw) params.extra_claims = JSON.parse(claimsRaw);
-    const data = await cmd('M2M.TOKEN', params);
-    const tok = data.access_token || data.token;
-    lastToken = tok || JSON.stringify(data);
-    msg.innerHTML = '<span class="text-green-300">✓ Token issued.</span>';
-    result.classList.remove('hidden');
-    out.textContent = JSON.stringify(data, null, 2);
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
-}
-
-function copyToken() {
-  if (!lastToken) return;
-  navigator.clipboard.writeText(lastToken).then(() => alert('Token copied to clipboard'));
-}
-
-async function introspectToken() {
-  const tok = document.getElementById('insp-token').value.trim();
-  const out = document.getElementById('insp-out');
-  if (!tok) { alert('Token required'); return; }
-  out.classList.remove('hidden');
-  out.textContent = 'Introspecting…';
-  try {
-    const data = await cmd('M2M.INTROSPECT', { token: tok });
-    out.textContent = JSON.stringify(data, null, 2);
-  } catch (e) { out.textContent = 'Error: ' + e.message; }
-}
-
-async function revokeToken() {
-  const tok = document.getElementById('rev-token').value.trim();
-  const msg = document.getElementById('rev-msg');
-  if (!tok) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
-  if (!confirm('Revoke this token?')) return;
-  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
-  try {
-    await cmd('M2M.REVOKE', { token: tok });
-    msg.innerHTML = '<span class="text-green-300">✓ Token revoked.</span>';
-  } catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
-}
-
-const t = token();
-if (t) {
-  try {
-    const payload = JSON.parse(atob(t.split('.')[1]));
-    const el = document.getElementById('nav-user');
-    if (el) el.textContent = payload.sub || payload.email || '';
-  } catch {}
-}
-</script>
+<script src="/static/actions.js"></script>
+<script src="/static/hosted/m2m.js"></script>
 </body>
 </html>
