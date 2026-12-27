@@ -80,7 +80,8 @@ async def claim_entitlement(db: AsyncSession, *, product_id: str, checkout_sessi
     if not SESSION_ID.fullmatch(checkout_session_id or ""):
         raise SalesError("VALIDATION_ERROR", "Invalid checkout session id", 400)
     row = (await db.execute(select(DownloadEntitlement).where(
-        DownloadEntitlement.checkout_session_id == checkout_session_id))).scalar_one_or_none()
+        DownloadEntitlement.checkout_session_id == checkout_session_id)
+        .with_for_update())).scalar_one_or_none()  # two parallel claims must not both mint
     if row is None or row.product_slug != product_id:
         # The webhook has not arrived yet (or the session is not ours); the site retries.
         return {"ok": False, "error": "pending"}
