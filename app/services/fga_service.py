@@ -15,12 +15,15 @@ Commands: FGA.CHECK, FGA.WRITE, FGA.DELETE, FGA.READ, FGA.EXPAND
 import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import select, delete, and_
+from sqlalchemy import select, delete, and_, or_, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from authz_engine.engine import AuthorizationEngine
-from authz_engine.persistence import RelationTuple, SqlAlchemyStore, _active_clause
+import services.fga_changes as changes
+from authz_engine.persistence import (
+    RelationTuple, SqlAlchemyStore, _active_clause, _decode_cursor, _encode_cursor,
+)
 
 logger = logging.getLogger("bastion.fga")
 
@@ -44,8 +47,13 @@ async def write_tuple(
     subject_relation: str | None = None,
     namespace: str = "default",
     created_by: str | None = None,
+    starts_at: datetime | None = None,
+    expires_at: datetime | None = None,
 ) -> dict:
-    """Write a relation tuple. Idempotent — silently skips if duplicate exists."""
+    """Write a relation tuple. Idempotent on identity: re-writing an existing
+    tuple only replaces its time bounds (naive UTC; None means unbounded)."""
+    if starts_at and expires_at and expires_at <= starts_at:
+        raise ValueError("expires_at must be after starts_at")
     # Check for existing
     stmt = select(FGATuple).where(
         and_(
@@ -58,9 +66,14 @@ async def write_tuple(
             FGATuple.subject_relation == subject_relation,
         )
     )
+    target = changes.tuple_target(object_type, object_id, relation, subject_type,
+                                  subject_id, subject_relation)
     result = await db.execute(stmt)
     existing = result.scalar_one_or_none()
     if existing:
+        existing.starts_at, existing.expires_at = starts_at, expires_at
+        await changes.record(db, namespace=namespace, entity="tuple", op="write",
+                             target=target, actor=created_by)
         return _tuple_dict(existing)
 
     t = FGATuple(
@@ -72,6 +85,8 @@ async def write_tuple(
         subject_relation=subject_relation,
         namespace=namespace,
         created_by=created_by,
+        starts_at=starts_at,
+        expires_at=expires_at,
     )
     try:
         async with db.begin_nested():
@@ -82,7 +97,12 @@ async def write_tuple(
         existing = (await db.execute(stmt)).scalar_one_or_none()
         if existing is None:
             raise
+        existing.starts_at, existing.expires_at = starts_at, expires_at
+        await changes.record(db, namespace=namespace, entity="tuple", op="write",
+                             target=target, actor=created_by)
         return _tuple_dict(existing)
+    await changes.record(db, namespace=namespace, entity="tuple", op="write",
+                         target=target, actor=created_by)
     logger.info("fga.write %s:%s#%s@%s:%s", object_type, object_id, relation, subject_type, subject_id)
     return _tuple_dict(t)
 
@@ -97,6 +117,7 @@ async def delete_tuple(
     subject_id: str,
     subject_relation: str | None = None,
     namespace: str = "default",
+    actor: str | None = None,
 ) -> bool:
     """Delete a specific relation tuple. Returns True if deleted."""
     stmt = delete(FGATuple).where(
@@ -113,6 +134,10 @@ async def delete_tuple(
     result = await db.execute(stmt)
     deleted = result.rowcount > 0
     if deleted:
+        await changes.record(db, namespace=namespace, entity="tuple", op="delete",
+                             target=changes.tuple_target(object_type, object_id, relation,
+                                                         subject_type, subject_id, subject_relation),
+                             actor=actor)
         logger.info("fga.delete %s:%s#%s@%s:%s", object_type, object_id, relation, subject_type, subject_id)
     return deleted
 
@@ -127,24 +152,51 @@ async def read_tuples(
     subject_id: str | None = None,
     namespace: str = "default",
     limit: int = 100,
-    offset: int = 0,
-) -> list[dict]:
-    """Read tuples matching given filters."""
-    conditions = [FGATuple.namespace == namespace]
-    if object_type:
-        conditions.append(FGATuple.object_type == object_type)
-    if object_id:
-        conditions.append(FGATuple.object_id == object_id)
-    if relation:
-        conditions.append(FGATuple.relation == relation)
-    if subject_type:
-        conditions.append(FGATuple.subject_type == subject_type)
-    if subject_id:
-        conditions.append(FGATuple.subject_id == subject_id)
+    cursor: str | None = None,
+    include_inactive: bool = False,
+) -> tuple[list[dict], str | None]:
+    """One page of tuples matching the filters, in stable (created_at, id) order.
 
-    stmt = select(FGATuple).where(and_(*conditions)).limit(limit).offset(offset)
-    result = await db.execute(stmt)
-    return [_tuple_dict(t) for t in result.scalars().all()]
+    Returns (tuples, next_cursor); next_cursor is None on the last page. Tuples
+    outside their time bounds are left out unless ``include_inactive``. A cursor
+    that does not decode raises ValueError.
+    """
+    conditions = [FGATuple.namespace == namespace]
+    for column, value in ((FGATuple.object_type, object_type), (FGATuple.object_id, object_id),
+                          (FGATuple.relation, relation), (FGATuple.subject_type, subject_type),
+                          (FGATuple.subject_id, subject_id)):
+        if value:
+            conditions.append(column == value)
+    if not include_inactive:
+        conditions.append(_active_clause(_now()))
+    if cursor:
+        after = _decode_cursor(cursor)
+        if after is None:
+            raise ValueError("invalid cursor")
+        c_ts, c_id = after
+        conditions.append(or_(FGATuple.created_at > c_ts,
+                              and_(FGATuple.created_at == c_ts, FGATuple.id > c_id)))
+    stmt = (select(FGATuple).where(and_(*conditions))
+            .order_by(FGATuple.created_at, FGATuple.id).limit(limit + 1))
+    rows = list((await db.execute(stmt)).scalars().all())
+    next_cursor = _encode_cursor(rows[limit - 1].created_at, rows[limit - 1].id) if len(rows) > limit else None
+    return [_tuple_dict(t) for t in rows[:limit]], next_cursor
+
+
+async def sweep_expired(db: AsyncSession, *, actor: str | None = None) -> int:
+    """Delete tuples whose expiry has passed, logging one change per namespace.
+    Reads already ignore them; this only reclaims the rows. The caller commits."""
+    expired = and_(FGATuple.expires_at.is_not(None), FGATuple.expires_at <= _now())
+    counts = (await db.execute(
+        select(FGATuple.namespace, func.count()).where(expired).group_by(FGATuple.namespace)
+    )).all()
+    if not counts:
+        return 0
+    result = await db.execute(delete(FGATuple).where(expired))
+    for namespace, n in counts:
+        await changes.record(db, namespace=namespace, entity="tuple", op="sweep",
+                             target=f"{n} expired", actor=actor)
+    return result.rowcount or 0
 
 
 class _CallerSession:
@@ -254,4 +306,6 @@ def _tuple_dict(t: FGATuple) -> dict:
         ),
         "created_at": t.created_at.isoformat() if t.created_at else None,
         "created_by": t.created_by,
+        "starts_at": t.starts_at.isoformat() if t.starts_at else None,
+        "expires_at": t.expires_at.isoformat() if t.expires_at else None,
     }

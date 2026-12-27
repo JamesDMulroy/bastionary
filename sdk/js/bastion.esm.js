@@ -369,11 +369,13 @@ const BASTION_COMMANDS = Object.freeze({
     track: 'EXPERIMENT.TRACK',
   }),
   fga: Object.freeze({
+    changes: 'FGA.CHANGES',
     check: 'FGA.CHECK',
     delete_: 'FGA.DELETE',
     expand: 'FGA.EXPAND',
     explain: 'FGA.EXPLAIN',
     read: 'FGA.READ',
+    sweepExpired: 'FGA.SWEEP_EXPIRED',
     write: 'FGA.WRITE',
   }),
   flags: Object.freeze({
@@ -839,11 +841,13 @@ export async function experimentDelete_(params, client) { return (client || _bas
 export async function experimentList(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.LIST', params || {}); }
 export async function experimentResults(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.RESULTS', params || {}); }
 export async function experimentTrack(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.TRACK', params || {}); }
+export async function fgaChanges(params, client) { return (client || _bastionDefaultClient()).execute('FGA.CHANGES', params || {}); }
 export async function fgaCheck(params, client) { return (client || _bastionDefaultClient()).execute('FGA.CHECK', params || {}); }
 export async function fgaDelete_(params, client) { return (client || _bastionDefaultClient()).execute('FGA.DELETE', params || {}); }
 export async function fgaExpand(params, client) { return (client || _bastionDefaultClient()).execute('FGA.EXPAND', params || {}); }
 export async function fgaExplain(params, client) { return (client || _bastionDefaultClient()).execute('FGA.EXPLAIN', params || {}); }
 export async function fgaRead(params, client) { return (client || _bastionDefaultClient()).execute('FGA.READ', params || {}); }
+export async function fgaSweepExpired(params, client) { return (client || _bastionDefaultClient()).execute('FGA.SWEEP_EXPIRED', params || {}); }
 export async function fgaWrite(params, client) { return (client || _bastionDefaultClient()).execute('FGA.WRITE', params || {}); }
 export async function flagsCreate(params, client) { return (client || _bastionDefaultClient()).execute('FLAGS.CREATE', params || {}); }
 export async function flagsDelete_(params, client) { return (client || _bastionDefaultClient()).execute('FLAGS.DELETE', params || {}); }

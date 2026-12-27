@@ -37,7 +37,7 @@ from routers import (
     auth_hooks, config_mgmt, consent, cross_org,
     custom_claims, delegated_admin, device_auth, domain_verification,
     downloads, dpop, email, email_change, email_otp,
-    compliance, enterprise_connections, enterprise_portal, entitlements, experiments, fga, fga_model, flags,
+    compliance, enterprise_connections, enterprise_portal, entitlements, experiments, fga, fga_model, authz_v1, flags,
     floating_license, gdpr, guest, guest_conversion, home_realm,
     impersonation, ldap, license_crypto_tools, license_file, login_history,
     m2m, magic_link, managed_login, mcp, messenger_ws, metrics, nested_orgs,
@@ -506,7 +506,7 @@ _ALL_API_ROUTERS = (
     provision,
     # Previously-orphan routers (no explicit mount before)
     auth_hooks, config_mgmt, cross_org, custom_claims, delegated_admin,
-    device_auth, domain_verification, fga, fga_model, flags, guest,
+    device_auth, domain_verification, fga, fga_model, authz_v1, flags, guest,
     guest_conversion, home_realm, impersonation, ldap, license_crypto_tools,
     license_file, messenger_ws, oidc_consent, password_check,
     progressive_profile, push_notifications, service, session_alerts,

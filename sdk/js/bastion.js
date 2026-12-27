@@ -369,11 +369,13 @@ const BASTION_COMMANDS = Object.freeze({
     track: 'EXPERIMENT.TRACK',
   }),
   fga: Object.freeze({
+    changes: 'FGA.CHANGES',
     check: 'FGA.CHECK',
     delete_: 'FGA.DELETE',
     expand: 'FGA.EXPAND',
     explain: 'FGA.EXPLAIN',
     read: 'FGA.READ',
+    sweepExpired: 'FGA.SWEEP_EXPIRED',
     write: 'FGA.WRITE',
   }),
   flags: Object.freeze({

@@ -3,7 +3,7 @@ Command definitions — wires all command codes to service handlers.
 Import this module at startup to register all commands.
 """
 from commands.registry import registry
-from utils.errors import ForbiddenError, NotFoundError
+from utils.errors import ForbiddenError, NotFoundError, ValidationError
 from schemas.auth import LoginParams, RegisterParams, RefreshParams, ForgotPasswordParams, ResetPasswordParams, LogoutParams
 from schemas.user import UserOut, UserUpdateParams, ChangePasswordParams, UserSearchParams, UserGetParams, UserDeleteParams
 from schemas.team import (
@@ -2423,51 +2423,12 @@ registry.register("MCP.TOKEN.LIST", mcp_token_list, MCPTokenListParams, auth_req
 
 # ── FGA — Fine-Grained Authorization (Zanzibar-style) ───────────────────────
 
-from pydantic import BaseModel as _FGA_BM, Field as _FGA_Field
+import services.fga_changes as _fga_changes
 import services.fga_service as _fga_svc
-
-class FGACheckParams(_FGA_BM):
-    object_type: str
-    object_id: str
-    relation: str
-    subject_type: str
-    subject_id: str
-    namespace: str = "default"
-
-class FGAWriteParams(_FGA_BM):
-    object_type: str
-    object_id: str
-    relation: str
-    subject_type: str
-    subject_id: str
-    subject_relation: str | None = None
-    namespace: str = "default"
-
-class FGADeleteParams(_FGA_BM):
-    object_type: str
-    object_id: str
-    relation: str
-    subject_type: str
-    subject_id: str
-    subject_relation: str | None = None
-    namespace: str = "default"
-
-class FGAReadParams(_FGA_BM):
-    object_type: str | None = None
-    object_id: str | None = None
-    relation: str | None = None
-    subject_type: str | None = None
-    subject_id: str | None = None
-    namespace: str = "default"
-    limit: int = _FGA_Field(100, ge=1, le=1000)
-    offset: int = _FGA_Field(0, ge=0)
-
-class FGAExpandParams(_FGA_BM):
-    object_type: str
-    object_id: str
-    relation: str
-    namespace: str = "default"
-    limit: int = _FGA_Field(1000, ge=1, le=1000)
+from schemas.fga import (
+    ChangesQuery as FGAChangesParams, TupleCheck as FGACheckParams, TupleDelete as FGADeleteParams, TupleExpand as FGAExpandParams,
+    TupleRead as FGAReadParams, TupleWrite as FGAWriteParams,
+)
 
 async def fga_check(db, user, **params):
     if not await _fga_svc.may_check_subject(db, user, params["subject_type"], params["subject_id"]):
@@ -2478,17 +2439,22 @@ async def fga_check(db, user, **params):
             "relation": params["relation"], "subject": f"{params['subject_type']}:{params['subject_id']}"}
 
 async def fga_write(db, user, **params):
-    t = await _fga_svc.write_tuple(db, created_by=str(user.id) if user else None, **params)
-    return t
+    try:
+        result = await _fga_svc.write_tuple(db, created_by=str(user.id) if user else None, **params)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from None
+    return {**result, "consistency_token": await _fga_changes.current_token(db)}
 
 async def fga_delete(db, user, **params):
-    deleted = await _fga_svc.delete_tuple(db, **params)
-    return {"deleted": deleted}
+    deleted = await _fga_svc.delete_tuple(db, actor=str(user.id) if user else None, **params)
+    return {"deleted": deleted, "consistency_token": await _fga_changes.current_token(db)}
 
 async def fga_read(db, user, **params):
-    tuples = await _fga_svc.read_tuples(db, **{k: v for k, v in params.items()
-        if k in ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace", "limit", "offset")})
-    return {"tuples": tuples, "total": len(tuples)}
+    try:
+        tuples, next_cursor = await _fga_svc.read_tuples(db, **params)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from None
+    return {"tuples": tuples, "total": len(tuples), "next_cursor": next_cursor}
 
 async def fga_expand(db, user, **params):
     subjects = await _fga_svc.expand(db, **{k: v for k, v in params.items()
@@ -2502,35 +2468,54 @@ registry.register("FGA.READ", fga_read, FGAReadParams, auth_required=True, permi
 registry.register("FGA.EXPAND", fga_expand, FGAExpandParams, auth_required=True, permissions=["sys.admin"], description="Expand all subjects that have a relation on an object", category="FGA")
 
 
+class FGASweepParams(BaseModel):
+    pass
+
+async def fga_sweep_expired(db, user, **params):
+    removed = await _fga_svc.sweep_expired(db, actor=str(user.id) if user else None)
+    pruned = await _fga_changes.prune(db)
+    return {"removed": removed, "changes_pruned": pruned,
+            "consistency_token": await _fga_changes.current_token(db)}
+
+async def fga_changes(db, user, **params):
+    try:
+        return await _fga_changes.page(db, **params)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from None
+
+registry.register("FGA.SWEEP_EXPIRED", fga_sweep_expired, FGASweepParams, auth_required=True, permissions=["sys.admin"], description="Delete relation tuples whose expiry has passed", category="FGA")
+registry.register("FGA.CHANGES", fga_changes, FGAChangesParams, auth_required=True, permissions=["sys.admin"], description="Read the authorization change feed after a consistency token", category="FGA")
+
+
 # ── POLICY — OPA-style policy engine ─────────────────────────────────────────
 
 from typing import Any as _Any
 import services.policy_engine as _policy_svc
 
-class PolicyCreateParams(_FGA_BM):
+class PolicyCreateParams(BaseModel):
     name: str
     description: str | None = None
     rules: list[dict] = []
     priority: int = 0
     namespace: str = "default"
 
-class PolicyGetParams(_FGA_BM):
+class PolicyGetParams(BaseModel):
     policy_id: str
 
-class PolicyUpdateParams(_FGA_BM):
+class PolicyUpdateParams(BaseModel):
     policy_id: str
     rules: list[dict] | None = None
     description: str | None = None
     priority: int | None = None
     enabled: bool | None = None
 
-class PolicyDeleteParams(_FGA_BM):
+class PolicyDeleteParams(BaseModel):
     policy_id: str
 
-class PolicyListParams(_FGA_BM):
+class PolicyListParams(BaseModel):
     namespace: str = "default"
 
-class PolicyEvalParams(_FGA_BM):
+class PolicyEvalParams(BaseModel):
     context: dict[str, _Any]
     namespace: str = "default"
     policy_names: list[str] | None = None
@@ -2569,7 +2554,7 @@ registry.register("POLICY.EVAL", policy_eval, PolicyEvalParams, auth_required=Tr
 
 import services.par_service as _par_svc
 
-class PARCreateParams(_FGA_BM):
+class PARCreateParams(BaseModel):
     client_id: str
     response_type: str = "code"
     redirect_uri: str | None = None
@@ -2592,17 +2577,17 @@ registry.register("PAR.CREATE", par_create, PARCreateParams, auth_required=False
 
 import services.m2m_service as _m2m_svc
 
-class M2MTokenParams(_FGA_BM):
+class M2MTokenParams(BaseModel):
     client_id: str
     client_secret: str
     scopes: list[str] = ["read"]
     audience: str | None = None
     ttl_seconds: int = 3600
 
-class M2MIntrospectParams(_FGA_BM):
+class M2MIntrospectParams(BaseModel):
     token: str
 
-class M2MRevokeParams(_FGA_BM):
+class M2MRevokeParams(BaseModel):
     jti: str
 
 async def m2m_token(db, user, **params):
@@ -2628,22 +2613,22 @@ registry.register("M2M.REVOKE", m2m_revoke, M2MRevokeParams, auth_required=True,
 import base64 as _b64
 import services.delta_updates as _delta_svc
 
-class DeltaCreateParams(_FGA_BM):
+class DeltaCreateParams(BaseModel):
     source_b64: str          # base64-encoded source binary
     target_b64: str          # base64-encoded target binary
 
-class DeltaApplyParams(_FGA_BM):
+class DeltaApplyParams(BaseModel):
     source_b64: str
     patch_b64: str
     algorithm: str = "zlib"
 
-class DeltaStoreParams(_FGA_BM):
+class DeltaStoreParams(BaseModel):
     version_id: str
     from_version: str
     source_b64: str
     target_b64: str
 
-class DeltaGetParams(_FGA_BM):
+class DeltaGetParams(BaseModel):
     version_id: str
     from_version: str
 
@@ -2687,15 +2672,15 @@ registry.register("UPDATE.DELTA.GET", delta_get, DeltaGetParams, auth_required=F
 # ── JIT Provisioning commands ─────────────────────────────────────────────────
 # (jit_provisioning service already exists; wire commands for discoverability)
 
-class JITGroupRoleMapParams(_FGA_BM):
+class JITGroupRoleMapParams(BaseModel):
     org_id: str
     idp_group: str
     role: str
 
-class JITGroupRoleListParams(_FGA_BM):
+class JITGroupRoleListParams(BaseModel):
     org_id: str
 
-class JITGroupRoleDeleteParams(_FGA_BM):
+class JITGroupRoleDeleteParams(BaseModel):
     org_id: str
     idp_group: str
 
@@ -2756,11 +2741,11 @@ registry.register("JIT.GROUP_ROLE.DELETE", jit_group_role_delete, JITGroupRoleDe
 
 # ── SSO enforcement commands ──────────────────────────────────────────────────
 
-class SSOEnforceParams(_FGA_BM):
+class SSOEnforceParams(BaseModel):
     org_id: str
     require_sso: bool = True
 
-class SSOStatusParams(_FGA_BM):
+class SSOStatusParams(BaseModel):
     org_id: str
 
 async def sso_set_enforcement(db, user, **params):
@@ -2805,10 +2790,10 @@ registry.register("SSO.STATUS", sso_get_status, SSOStatusParams, auth_required=T
 
 import services.jwt_keys as _jwt_key_svc
 
-class KeyRotateParams(_FGA_BM):
+class KeyRotateParams(BaseModel):
     reason: str | None = None
 
-class KeyAlgorithmParams(_FGA_BM):
+class KeyAlgorithmParams(BaseModel):
     algorithm: str  # RS256, ES256, EdDSA, HS256
 
 async def key_get_jwks(db, user, **params):
@@ -4036,17 +4021,17 @@ import services.fga_explain as _fga_explain_svc
 import services.entitlement_explain as _ent_explain_svc
 
 
-class FGAExplainParams(_FGA_BM):
+class FGAExplainParams(BaseModel):
     object_type: str
     object_id: str
     relation: str
     subject_type: str
     subject_id: str
     namespace: str = "default"
-    max_depth: int = _FGA_Field(5, ge=0, le=25)
+    max_depth: int = Field(5, ge=0, le=25)
 
 
-class EntitlementExplainParams(_FGA_BM):
+class EntitlementExplainParams(BaseModel):
     product_id: str
     feature_key: str
     user_id: str | None = None

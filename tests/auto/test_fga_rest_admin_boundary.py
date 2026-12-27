@@ -27,6 +27,8 @@ ADMIN_ONLY = [
     ("post", "/fga/delete", TUPLE),
     ("post", "/fga/read", {}),
     ("get", "/fga/expand", None),
+    ("post", "/fga/sweep-expired", None),
+    ("get", "/fga/changes", None),
 ]
 
 
@@ -124,7 +126,8 @@ async def test_team_scoped_sys_admin_is_not_global(client_for, method, path, bod
 
 def test_commands_carry_the_same_rule():
     assert registry.get("FGA.CHECK").permissions == []
-    for code in ("FGA.WRITE", "FGA.DELETE", "FGA.READ", "FGA.EXPAND", "FGA.EXPLAIN"):
+    for code in ("FGA.WRITE", "FGA.DELETE", "FGA.READ", "FGA.EXPAND", "FGA.EXPLAIN",
+                 "FGA.SWEEP_EXPIRED", "FGA.CHANGES"):
         assert registry.get(code).permissions == ["sys.admin"]
 
 

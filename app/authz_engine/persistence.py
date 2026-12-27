@@ -133,6 +133,22 @@ class ModelVersion(Base):
     created_at = Column(DateTime, default=_now, nullable=False, index=True)
 
 
+class ChangeEvent(Base):
+    """Append-only feed of graph changes (tuple writes and deletes, sweeps,
+    model stores). The autoincrement ``seq`` is the watch cursor and the value
+    behind consistency tokens."""
+
+    __tablename__ = "fga_change_events"
+
+    seq = Column(Integer, primary_key=True, autoincrement=True)
+    ts = Column(DateTime, default=_now, nullable=False, index=True)
+    namespace = Column(String(128), nullable=False, index=True)
+    entity = Column(String(32), nullable=False)  # tuple | model
+    op = Column(String(32), nullable=False)      # write | delete | sweep | put | rollback
+    target = Column(String(512), nullable=True)
+    actor = Column(String(36), nullable=True)
+
+
 def _active_clause(now: datetime):
     """The read-time time-bounding predicate as a SQL clause (matches the in-memory
     store's :func:`store._is_active`):

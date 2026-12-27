@@ -25,6 +25,7 @@ from authz_engine.persistence import ModelVersion
 from database import get_db
 from middleware.auth import require_permission
 from services.audit import log_command
+import services.fga_changes as fga_changes
 from services.fga_service import store_for
 from utils.errors import success_response
 
@@ -104,6 +105,10 @@ async def _store(db: AsyncSession, user, namespace: str, model: AuthorizationMod
                         created_by=getattr(user, "id", None), notes=notes))
     await db.flush()
     await _prune_versions(db, namespace)
+    op = "rollback" if command.endswith("ROLLBACK") else "put"
+    await fga_changes.record(db, namespace=namespace, entity="model", op=op,
+                             target=notes, actor=getattr(user, "id", None))
+    described["consistency_token"] = await fga_changes.current_token(db)
     await log_command(db, command, "success", user_id=getattr(user, "id", None),
                       params={"namespace": namespace, **params})
     await db.commit()
