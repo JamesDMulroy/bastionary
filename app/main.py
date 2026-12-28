@@ -55,7 +55,7 @@ from middleware.security_audit import SecurityAuditMiddleware as _SecurityAuditM
 # Sprint follow-up #20
 # Wave 5-18 real introspecting probes (the canned 0.5.0-sprint stubs were
 # removed as surface-inflation cruft, R1 finish/2026-06-02). These 5 were
-# upgraded to genuine 0.5.1 status probes and are retained.
+# upgraded to genuine status probes and are retained.
 # Sprint follow-up: 5 PLANNED -> BUILT (presence/cookie consent/entities/vpn detection)
 # Sprint follow-up: 5 PLANNED -> BUILT (webhooks-outbound/tenant-lifecycle/custom-domain/tenant-rate-limit/backup-scheduler)
 from routers import (
@@ -380,7 +380,7 @@ _docs_enabled = settings.debug
 app = FastAPI(
     title="Bastionary",
     description="Bastionary — self-hosted identity platform: authentication, SSO/SCIM, licensing, and update delivery.",
-    version="1.0.0",
+    version=settings.app_version,
     docs_url="/api/docs" if _docs_enabled else None,
     redoc_url="/api/redoc" if _docs_enabled else None,
     openapi_url="/api/openapi.json" if _docs_enabled else None,

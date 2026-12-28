@@ -95,7 +95,7 @@ async def get_cluster_health_status(user: User = Depends(require_superadmin)):
         "CLUSTER_HEALTH.STATUS",
         {
             "enabled": True,
-            "version": "0.5.1-cluster-health",
+            "version": "0.6.0-cluster-health",
             "healthy": healthy,
             "uptime_seconds": uptime_s,
             "postgres_replication": pg,

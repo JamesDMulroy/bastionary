@@ -126,7 +126,7 @@ async def get_kafka_acl_status(_user=Depends(require_superadmin)) -> dict:
         "KAFKA_ACL.STATUS",
         {
             "enabled": True,
-            "version": "0.5.1-kafka-acl",
+            "version": "0.6.0-kafka-acl",
             "backend": _BACKEND,
             "kafka_admin_client_available": _KAFKA_CLIENT_AVAILABLE,
             "rule_count": count,

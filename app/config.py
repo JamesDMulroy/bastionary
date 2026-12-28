@@ -10,7 +10,7 @@ _DEFAULT_DB = f"sqlite+aiosqlite:///{(_APP_DIR / 'bastion.db').as_posix()}"
 
 class Settings(BaseSettings):
     app_name: str = "Bastionary"
-    app_version: str = "0.5.1"
+    app_version: str = "0.6.0"
     debug: bool = False
 
     # License-key prefix — set per deployment to brand issued keys (e.g. ACME -> ACME-XXXX-...).

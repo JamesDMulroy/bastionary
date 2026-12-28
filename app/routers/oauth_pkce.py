@@ -140,7 +140,7 @@ async def get_oauth_pkce_status(_user=Depends(require_superadmin)) -> dict:
         "OAUTH_PKCE.STATUS",
         {
             "enabled": True,
-            "version": "0.5.1-pkce",
+            "version": "0.6.0-pkce",
             "method": "S256",
             "plain_method_rejected": True,
             "loopback_redirect_supported": True,

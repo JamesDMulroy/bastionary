@@ -96,7 +96,7 @@ async def get_kerberos_proxy_status(_user=Depends(require_superadmin)) -> dict:
         "KERBEROS_PROXY.STATUS",
         {
             "enabled": True,
-            "version": "0.5.1-kerberos",
+            "version": "0.6.0-kerberos",
             "gssapi_available": _GSSAPI_AVAILABLE,
             "implementation": "rfc4559_negotiate_parser",
             "ticket_validation": "available" if _GSSAPI_AVAILABLE else "unavailable_no_gssapi",

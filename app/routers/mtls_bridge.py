@@ -124,7 +124,7 @@ async def get_mtls_bridge_status(request: Request, user: User = Depends(require_
         "MTLS_BRIDGE.STATUS",
         {
             "enabled": True,
-            "version": "0.5.1-mtls",
+            "version": "0.6.0-mtls",
             "supported_headers": list(_CERT_HEADERS),
             "peer_cert_present": cert is not None,
             "peer_cert_subject": cert.subject.rfc4514_string() if cert else None,

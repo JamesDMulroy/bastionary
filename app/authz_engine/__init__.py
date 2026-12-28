@@ -37,7 +37,7 @@ from .rebac import check_relation, explain_relation
 from .store import InMemoryStore, ModelStore, OverlayStore, PolicyStore, Store, TupleStore
 from .types import Decision, Effect, TraceStep, Tuple
 
-__version__ = "0.1.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "AssertionResult",

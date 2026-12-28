@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-28
 - Fixed: a fresh install was missing about 25 tables, among them `auth_hooks`, so every sign-in failed with an internal error. The setup step now creates every table the app defines, migration `a915fa0a2026` adds any table an existing install is missing, and a test fails if a new table is left out.
 - Public OIDC clients for apps that cannot keep a secret, such as phone apps: register with `token_endpoint_auth_method: "none"`; they sign in and refresh with S256 PKCE and no secret, and cannot use machine grants or introspection (`docs/OIDC-CLIENTS.md`).
 - OIDC discovery is also served at the issuer's root, `/.well-known/openid-configuration`, as the OpenID Discovery spec requires.
