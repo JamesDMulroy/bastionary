@@ -4,15 +4,13 @@ import hashlib
 import logging
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import String, DateTime, func
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import select
+from datetime import UTC, datetime, timedelta
 
 from database import Base
-from utils.errors import ForbiddenError, NotFoundError, AuthError
+from sqlalchemy import DateTime, String, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+from utils.errors import AuthError, ForbiddenError, NotFoundError
 
 logger = logging.getLogger("bastion.impersonation")
 
@@ -84,7 +82,7 @@ async def create_impersonation_token(
         raise ForbiddenError("Superadmin accounts cannot be impersonated")
 
     raw_token = secrets.token_urlsafe(48)
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires = now + timedelta(hours=_TOKEN_TTL_HOURS)
 
     # Pre-generate the JWT id so we can both embed it in the JWT and persist it
@@ -161,7 +159,7 @@ async def end_impersonation(db: AsyncSession, impersonation_id: str) -> dict:
             "already_ended": True,
             "ended_at": record.ended_at.isoformat(),
         }
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     record.ended_at = now
     await db.flush()
     logger.info("impersonation_ended id=%s", impersonation_id)
@@ -182,7 +180,7 @@ async def validate_impersonation(db: AsyncSession, impersonation_id: str) -> dic
     if not record:
         raise NotFoundError("ImpersonationToken", impersonation_id)
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     if record.ended_at is not None:
         raise AuthError("Impersonation session has already ended")
     if record.expires_at < now:

@@ -1,17 +1,18 @@
 """Admin extended routes — backup/restore, org branding, DB reset."""
+import logging
 
+from database import get_db
 from fastapi import APIRouter, Depends, Query
+from middleware.auth import require_superadmin
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_db
-from middleware.auth import require_superadmin
 require_admin = require_superadmin
-from models.user import User
-from utils.errors import BastionError, error_response, success_response
 import services.backup as backup_svc
+from models.user import User
 from services.branding import branding_to_dict, get_or_create_branding, update_branding
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -35,11 +36,12 @@ class BrandingRequest(BaseModel):
 
 @router.post("/backup")
 async def create_backup(
-    body: BackupCreateRequest = BackupCreateRequest(),
+    body: BackupCreateRequest | None = None,
     admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
     """Create a database backup."""
+    body = body or BackupCreateRequest()
     try:
         result = await backup_svc.create_backup(
             db,
@@ -172,14 +174,14 @@ async def reset_database(
             r = await db.execute(text("DELETE FROM magic_link_tokens"))
             results["magic_links_deleted"] = r.rowcount
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
         # Purge OTP tokens if table exists
         try:
             r = await db.execute(text("DELETE FROM email_otp_tokens"))
             results["otp_tokens_deleted"] = r.rowcount
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
         await db.flush()
         return success_response("ADMIN.RESET", {"status": "completed", **results})

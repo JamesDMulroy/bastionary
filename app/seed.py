@@ -23,11 +23,12 @@ def usable_admin_password(password) -> bool:
     return password != PLACEHOLDER_PASSWORD and len(password.strip()) >= MIN_ADMIN_PASSWORD_LENGTH
 
 from database import async_session, init_db
+from models.permission import Permission, Role, RolePermission, UserRole
 from models.user import User
-from models.permission import Role, Permission, RolePermission, UserRole
-from utils.security import hash_password
-from config import get_settings
 from sqlalchemy import select
+from utils.security import hash_password
+
+from config import get_settings
 
 DEFAULT_PERMISSIONS = [
     ("user.read", "Read user profiles", "user"),
@@ -172,7 +173,7 @@ async def seed_data(db=None):
             await session.commit()
             print(f"\nSeed complete: {stats['permissions_created']} permissions, "
                   f"{stats['roles_created']} roles, superadmin={'created' if stats['superadmin_created'] else 'not created' if stats.get('superadmin_skipped') else 'exists'}")
-    except Exception as e:
+    except Exception:
         if own_session:
             await session.rollback()
         raise

@@ -7,7 +7,7 @@
 # available so future post steps can run the full verifier matrix.
 
 # --- Linting / Type Checking / Security ---
-ruff>=0.4.0                  # already system-installed; pinned here for reproducibility
+ruff==0.17.8                 # pinned: newer ruff releases add default rules and would move the lint gate
 mypy>=1.10.0                 # postA / postB / postC H.6 verifier (was missing)
 bandit>=1.7.8                # postA / postB / postC H.6 verifier (was missing)
 

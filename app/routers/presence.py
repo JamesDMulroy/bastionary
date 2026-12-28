@@ -8,11 +8,10 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, Query
-from pydantic import BaseModel
-
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel
 from services import presence as presence_service
 from utils.errors import success_response
 
@@ -87,7 +86,7 @@ async def presence_ws(
         while True:
             try:
                 msg = await asyncio.wait_for(websocket.receive_json(), timeout=45.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 msg = {"op": "ping"}
             op = (msg or {}).get("op", "ping")
             if op == "typing":

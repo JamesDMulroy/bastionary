@@ -1,13 +1,12 @@
 """A fresh install sets itself up on first start, and never with a public password."""
-import pytest
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401  (registers every table)
+import pytest
 import seed
 from database import Base
 from models.permission import Role
 from models.user import User
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture

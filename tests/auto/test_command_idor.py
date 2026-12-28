@@ -1,17 +1,6 @@
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-from database import Base
-from database import get_db
-from models.app import App, AppInstall
 import models.permission  # noqa: F401
-from middleware.auth import get_current_user
-from models.service import ServiceRegistration
-from models.team import Team, TeamMember
-from models.user import User
-from routers import execute
+import pytest
+import services.user_metadata as metadata_svc
 from commands.definitions import (
     install_add,
     install_list,
@@ -19,12 +8,21 @@ from commands.definitions import (
     install_update_config,
     member_list,
     team_get,
-    user_get,
     user_export_data_handler,
+    user_get,
     user_metadata_get,
     user_metadata_set,
 )
-import services.user_metadata as metadata_svc
+from database import Base, get_db
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from middleware.auth import get_current_user
+from models.app import App, AppInstall
+from models.service import ServiceRegistration
+from models.team import Team, TeamMember
+from models.user import User
+from routers import execute
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import ForbiddenError, NotFoundError
 
 

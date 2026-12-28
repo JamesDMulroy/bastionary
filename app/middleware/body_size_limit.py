@@ -39,7 +39,7 @@ def _keep_max_object_bytes() -> int:
 class BodySizeLimitMiddleware:
     def __init__(self, app, max_bytes=None):
         self.app = app
-        self.max_bytes = max_bytes or int(os.environ.get("BASTION_MAX_BODY_BYTES", 1048576))
+        self.max_bytes = max_bytes or int(os.environ.get("BASTION_MAX_BODY_BYTES", "1048576"))
 
     async def _reject(self, send):
         body = _too_large_response()

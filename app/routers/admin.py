@@ -1,22 +1,23 @@
 """Admin dashboard endpoints: user management, impersonation, audit log."""
 
-from datetime import datetime, timedelta, timezone
-
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
+from datetime import UTC, datetime, timedelta
 
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
-from models.user import User, Session
-from models.license import License
 from models.audit import AuditLog
-from utils.errors import BastionError, error_response, success_response, NotFoundError
+from models.license import License
+from models.user import Session, User
 from services.audit import verify_audit_integrity
 from services.compliance import (
-    create_audit_stream_target, delete_audit_stream_target, list_audit_stream_targets,
+    create_audit_stream_target,
+    delete_audit_stream_target,
+    list_audit_stream_targets,
     test_audit_stream_target,
 )
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, NotFoundError, error_response, success_response
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -56,11 +57,11 @@ async def admin_list_users(
 
         # Date range
         if created_after:
-            dt = datetime.fromisoformat(created_after.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(created_after)
             q = q.where(User.created_at >= dt)
             count_q = count_q.where(User.created_at >= dt)
         if created_before:
-            dt = datetime.fromisoformat(created_before.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(created_before)
             q = q.where(User.created_at <= dt)
             count_q = count_q.where(User.created_at <= dt)
 
@@ -239,11 +240,11 @@ async def admin_audit_log(
             count_q = count_q.where(AuditLog.result == result_filter)
 
         if start:
-            dt = datetime.fromisoformat(start.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(start)
             q = q.where(AuditLog.created_at >= dt)
             count_q = count_q.where(AuditLog.created_at >= dt)
         if end:
-            dt = datetime.fromisoformat(end.replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(end)
             q = q.where(AuditLog.created_at <= dt)
             count_q = count_q.where(AuditLog.created_at <= dt)
 
@@ -292,7 +293,7 @@ async def admin_dashboard(
     error events (30d), and top-level health indicators.
     """
     try:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         thirty_days_ago = now - timedelta(days=30)
 
         # User counts

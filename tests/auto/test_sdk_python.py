@@ -16,18 +16,17 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sdk" / "python"))
 
-import models  # noqa: E402,F401
-from authz_engine.dsl import parse_model  # noqa: E402
-from database import Base, get_db  # noqa: E402
-from error_handlers import register_error_handlers  # noqa: E402
-from middleware.auth import get_current_user  # noqa: E402
-from models.user import User  # noqa: E402
-from routers.authz_v1 import router as authz_router  # noqa: E402
-from routers.fga import router as fga_router  # noqa: E402
-from routers.fga_model import router as model_router  # noqa: E402
-import services.fga_service as fga_svc  # noqa: E402
-
-from bastionary_authz import BastionaryClient, BastionaryError  # noqa: E402
+import models  # noqa: F401
+import services.fga_service as fga_svc
+from authz_engine.dsl import parse_model
+from bastionary_authz import BastionaryClient, BastionaryError
+from database import Base, get_db
+from error_handlers import register_error_handlers
+from middleware.auth import get_current_user
+from models.user import User
+from routers.authz_v1 import router as authz_router
+from routers.fga import router as fga_router
+from routers.fga_model import router as model_router
 
 DSL = """model
   schema 1.1

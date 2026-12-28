@@ -14,10 +14,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from models.auth_flow import AuthFlow
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.auth_flow import AuthFlow
 from services.flow_engine import FlowError, run_flow
 
 logger = logging.getLogger("bastion.flow")

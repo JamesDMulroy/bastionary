@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from models.domain_idp import DomainIdpMapping
 from models.enterprise import EnterpriseConnection
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import ConflictError, NotFoundError, ValidationError
-
 
 VALID_TYPES = {"saml", "oidc", "oauth2"}
 

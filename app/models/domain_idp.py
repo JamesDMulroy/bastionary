@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Boolean, DateTime, JSON, func, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class DomainIdpMapping(Base):

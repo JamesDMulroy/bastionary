@@ -1,10 +1,9 @@
 """Preserve the deployed remote-SMTP no-cleartext fallback boundary."""
+import smtplib
 from email.message import EmailMessage
 from types import SimpleNamespace
-import smtplib
 
 import pytest
-
 from services.mail_dispatcher import _send_smtp_with_compatibility
 
 

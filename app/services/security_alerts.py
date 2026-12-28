@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable
-
-from sqlalchemy import func, or_, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-from sqlalchemy.ext.asyncio import AsyncSession
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from models.mail_delivery import MailDeliveryJob
 from models.security_alert import SecurityAlertCursor, SecurityAlertGroup
 from models.security_audit import SecurityAuditEntry
 from models.user import Session, User
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from services.account_lockout import LOCKOUT_DURATION_MINUTES, MAX_FAILED_ATTEMPTS
 from services.mail_delivery import utc_now, utc_text
 
@@ -39,9 +40,9 @@ async def _enqueue_security_notice(db: AsyncSession, kind: str, key: str, user_i
                                    provider: str, now: Callable[[], datetime]) -> MailDeliveryJob:
     # covers: BAS-037
     instant = utc_text(now())
-    values = dict(id=str(uuid.uuid4()), kind=kind, user_id=user_id, provider=provider,
-                  idempotency_key=key, created_at_utc=instant, next_attempt_at_utc=instant,
-                  status="pending", reason_code=None, provider_message_id=None)
+    values = {"id": str(uuid.uuid4()), "kind": kind, "user_id": user_id, "provider": provider,
+                  "idempotency_key": key, "created_at_utc": instant, "next_attempt_at_utc": instant,
+                  "status": "pending", "reason_code": None, "provider_message_id": None}
     dialect = db.bind.dialect.name if db.bind is not None else ""
     if dialect == "postgresql":
         stmt = pg_insert(MailDeliveryJob).values(**values).on_conflict_do_nothing(
@@ -97,10 +98,10 @@ async def enqueue_privileged_stateless_signin(db: AsyncSession, user_id: str, co
 
 def _parse_aware(value: str) -> datetime:
     # covers: BAS-037
-    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    parsed = datetime.fromisoformat(value)
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("security_alert_time_must_be_aware")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 async def process_denial_event(session_factory: Any) -> bool:

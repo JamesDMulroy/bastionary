@@ -29,11 +29,12 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+from datetime import UTC
 
 from fastapi import APIRouter, Header, Request
+from utils.errors import AuthError, ValidationError, success_response
 
 from config import get_settings
-from utils.errors import AuthError, ValidationError, success_response
 
 logger = logging.getLogger("bastion.resend_webhook")
 router = APIRouter(prefix="/resend", tags=["resend-webhooks"])
@@ -119,8 +120,8 @@ async def resend_events(
             # Suppression table not yet in place — log only, don't error.
             # Listed as TODO in NEXT-STEPS for follow-up commit.
             logger.warning("email_suppressions module missing — skipping suppress for %s", recipients)
-        except Exception as e:
-            logger.exception("email_suppress_failed err=%s", e)
+        except Exception:
+            logger.exception("email_suppress_failed")
 
     return success_response("RESEND.EVENT", {"received": True, "type": event_type, "email_id": email_id})
 
@@ -173,9 +174,10 @@ async def resend_inbound(
     # show up in the same admin queue as contact-form submissions.
     try:
         import uuid
-        from datetime import datetime, timezone
-        from sqlalchemy import insert
+        from datetime import datetime
+
         from database import get_db_session
+        from sqlalchemy import insert
         async with get_db_session() as db:
             # Lazy-import to avoid circular reference at module load.
             from routers.contact import ContactMessageDB
@@ -185,13 +187,13 @@ async def resend_inbound(
                 email=sender or "noreply@example.com",
                 subject=subject or "(inbound email)",
                 message=text_body[:4000] or "(empty body)",
-                created_at=datetime.now(timezone.utc).replace(tzinfo=None),
+                created_at=datetime.now(UTC).replace(tzinfo=None),
             )
             await db.execute(stmt)
             await db.commit()
         logger.info("resend_inbound_stored from=%s subject=%r", sender, subject)
-    except Exception as e:
-        logger.exception("resend_inbound_store_failed err=%s", e)
+    except Exception:
+        logger.exception("resend_inbound_store_failed")
         # Don't return 500 — Resend will retry. We've logged it; admin can
         # recover from logs if needed.
 

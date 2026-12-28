@@ -7,8 +7,8 @@ import pytest
 sa = pytest.importorskip("sqlalchemy")
 pytest.importorskip("alembic")
 
-from alembic.migration import MigrationContext  # noqa: E402
-from alembic.operations import Operations  # noqa: E402
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 
 _MIGRATION = (
     Path(__file__).resolve().parents[2]

@@ -6,7 +6,6 @@ auto-registration in `services.email.__init__`).
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
 from services import email as _email_pkg  # noqa: F401 — ensures adapters register

@@ -4,14 +4,13 @@ routers/execute.py rolls the request session back on any BastionError, so an
 attempt counter written on the request session was discarded and the 6-digit
 code could be guessed without ever reaching MAX_ATTEMPTS.
 """
-import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import database
+import pytest
 from database import Base
 from models.email_otp import EmailOTPCode
 from services import email_otp
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import AuthError
 
 

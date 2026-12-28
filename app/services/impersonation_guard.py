@@ -1,10 +1,12 @@
 """Middleware that restricts impersonation tokens to read-only and audits all actions."""
 
 import logging
+
+from database import async_session
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from utils.security import decode_token
-from database import async_session
+
 from services.audit import log_command
 
 logger = logging.getLogger("bastionary.impersonation")

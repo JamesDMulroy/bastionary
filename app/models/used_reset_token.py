@@ -6,10 +6,9 @@ workers/restarts. Defined in the `models` package (not lazily inside
 `Base.metadata` and `create_all` builds the table at startup (Audit B5).
 """
 
+from database import Base
 from sqlalchemy import DateTime, Float, String, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class UsedResetToken(Base):

@@ -1,7 +1,8 @@
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
-from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import event
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
 from config import get_settings
 
 
@@ -44,7 +45,7 @@ def create_database_engine(database_url: str, *, echo: bool = False):
 engine = create_database_engine(settings.database_url, echo=settings.debug)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-from tenancy import install_tenancy_guard  # noqa: E402
+from tenancy import install_tenancy_guard
 
 install_tenancy_guard()
 
@@ -66,6 +67,7 @@ async def init_db():
     # errored with "no such table"). Importing the package here keeps create_all
     # complete and future-proof.
     import models  # noqa: F401
+
     # Three models are defined inside SERVICE modules (not the models/ package) and
     # were only imported lazily inside command handlers, so their tables were never
     # created by create_all and no migration covered them (B5 class). Import them

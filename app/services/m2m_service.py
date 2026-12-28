@@ -9,7 +9,7 @@ Issues short-lived JWTs for service-to-service communication.
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,11 +21,11 @@ _REVOKED_JTIS: set[str] = set()
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _utc_now_ts() -> float:
-    return datetime.now(timezone.utc).timestamp()
+    return datetime.now(UTC).timestamp()
 
 
 async def issue_m2m_token(
@@ -80,8 +80,9 @@ async def issue_m2m_token(
         "client_name": app.name,
     }
 
-    from services.jwt_keys import get_signing_key
     from utils import jwt_codec as jose_jwt
+
+    from services.jwt_keys import get_signing_key
 
     token = jose_jwt.encode(claims, get_signing_key(), algorithm=s.jwt_algorithm)
 
@@ -98,10 +99,11 @@ async def issue_m2m_token(
 
 def introspect_m2m_token(token: str) -> dict:
     """Introspect an M2M token. Returns active=True/False plus claims."""
-    from config import get_settings
-    from services.jwt_keys import get_verification_key
     from utils import jwt_codec as jose_jwt
     from utils.jwt_codec import JWTError
+
+    from config import get_settings
+    from services.jwt_keys import get_verification_key
 
     s = get_settings()
     try:

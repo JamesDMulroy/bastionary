@@ -4,19 +4,18 @@ Same access rule as /authz/v1: a signed-in user may ask about their own
 subject; anyone else, and subject search, need a global admin. Answers are
 plain AuthZEN JSON, not the Bastionary envelope.
 """
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401
+import pytest
+import services.fga_service as fga_svc
 from authz_engine.dsl import parse_model
 from database import Base, get_db
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from middleware.auth import get_current_user
 from models.user import User
 from routers.authzen import router
 from routers.well_known import router as well_known_router
-import services.fga_service as fga_svc
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 DSL = """model
   schema 1.1

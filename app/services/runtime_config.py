@@ -6,10 +6,9 @@ startup via :func:`warm_cache`). ``get_cached`` is a synchronous fast-path used
 by hot code (e.g. provider routers) that must not perform a DB round-trip.
 """
 
+from models.runtime_config import RuntimeConfig
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.runtime_config import RuntimeConfig
 
 _cache: dict[str, str | None] = {}
 

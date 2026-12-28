@@ -12,19 +12,19 @@ import logging
 import re
 import secrets
 
+from models.processed_webhook_event import ProcessedWebhookEvent
+from models.user import User
+from services.email.router import send_email
+from services.license import create_license
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from utils.security import hash_password
 
 from config import get_settings
-from models.processed_webhook_event import ProcessedWebhookEvent
-from models.user import User
 from sales import SalesError
 from sales.checkout import sold_product
 from sales.downloads import record_checkout
-from services.email.router import send_email
-from services.license import create_license
-from utils.security import hash_password
 
 logger = logging.getLogger(__name__)
 

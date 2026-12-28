@@ -8,12 +8,11 @@ Detects anomalies based on:
 5. Rapid geographic change (different country in short window — simplified via IP change)
 """
 
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import Column, Integer, String, DateTime, JSON, select, func
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import JSON, Column, DateTime, Integer, String, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class AnomalyEvent(Base):
@@ -25,7 +24,7 @@ class AnomalyEvent(Base):
     severity = Column(String(16), index=True)  # low, medium, high, critical
     details_json = Column(JSON)
     ip = Column(String(45), index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 class LoginFingerprint(Base):
@@ -36,8 +35,8 @@ class LoginFingerprint(Base):
     user_id = Column(String(36), nullable=False, index=True)
     ip = Column(String(45), nullable=False)
     user_agent_hash = Column(String(64), nullable=False)  # sha256 of UA
-    first_seen = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    last_seen = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    first_seen = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+    last_seen = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
     login_count = Column(Integer, default=1)
 
 
@@ -100,7 +99,7 @@ async def check_login_anomaly(user_id: str, ip: str, user_agent: str,
         db.add(new_fp)
     else:
         # Known fingerprint — update last_seen
-        known_fp.last_seen = datetime.now(timezone.utc).replace(tzinfo=None)
+        known_fp.last_seen = datetime.now(UTC).replace(tzinfo=None)
         known_fp.login_count += 1
 
     # 2. Check for brute force from this IP (across all users)
@@ -110,7 +109,7 @@ async def check_login_anomaly(user_id: str, ip: str, user_agent: str,
         score += 40
 
     # 3. Check for rapid logins from different IPs for same user
-    recent_window = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=10)
+    recent_window = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=10)
     distinct_ips_result = await db.execute(
         select(func.count(func.distinct(LoginFingerprint.ip))).where(
             LoginFingerprint.user_id == user_id,
@@ -203,7 +202,7 @@ async def detect_brute_force(ip: str, window_minutes: int,
     from a new user/device creates a fingerprint), which is a better signal than
     counting anomaly events (which would be circular).
     """
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=window_minutes)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=window_minutes)
     result = await db.execute(
         select(func.count(LoginFingerprint.id)).where(
             LoginFingerprint.ip == ip,

@@ -1,9 +1,11 @@
+import ipaddress
+from datetime import datetime
+
+from models.access_control import AccessPolicy
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from models.access_control import AccessPolicy
 from utils.errors import NotFoundError
-from datetime import datetime
-import ipaddress
+
 
 async def create_policy(name, effect, resource, action, db: AsyncSession, conditions=None, priority=0):
     policy = AccessPolicy(
@@ -46,30 +48,22 @@ async def evaluate_access(user_id, resource, action, context: dict, db: AsyncSes
 async def check_condition(condition: dict, context: dict) -> bool:
     if 'ip_range' in condition:
         ip = context.get('ip')
-        if ip and ipaddress.ip_address(ip) in ipaddress.ip_network(condition['ip_range']):
-            return True
-        return False
+        return bool(ip and ipaddress.ip_address(ip) in ipaddress.ip_network(condition['ip_range']))
 
     if 'time_range' in condition:
         start, end = condition['time_range'].split('-')
         start_time = datetime.strptime(start, "%H:%M")
         end_time = datetime.strptime(end, "%H:%M")
         current_time = datetime.now().time()
-        if start_time <= current_time <= end_time:
-            return True
-        return False
+        return start_time <= current_time <= end_time
 
     if 'roles' in condition:
         user_roles = context.get('user_roles', [])
-        if any(role in user_roles for role in condition['roles']):
-            return True
-        return False
+        return bool(any(role in user_roles for role in condition['roles']))
 
     if 'min_auth_level' in condition:
         auth_level = context.get('auth_level', 0)
-        if auth_level >= condition['min_auth_level']:
-            return True
-        return False
+        return auth_level >= condition['min_auth_level']
 
     return False
 

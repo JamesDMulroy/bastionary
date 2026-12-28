@@ -1,9 +1,7 @@
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-from database import Base, get_db
 from middleware.auth import require_user
 from models.app import App, AppInstall
 from models.organization import Organization
@@ -12,6 +10,7 @@ from models.user import User
 from routers import apps as apps_router
 from routers import nested_orgs as nested_orgs_router
 from routers import teams as teams_router
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture

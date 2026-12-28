@@ -8,15 +8,15 @@ DELETE /policy/{id}        delete policy
 POST   /policy/eval        evaluate context against all policies
 """
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
 from typing import Any
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_db
-from middleware.auth import require_user, require_superadmin
-from utils.errors import success_response
 import services.policy_engine as policy_svc
+from database import get_db
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import success_response
 
 router = APIRouter(prefix="/policy", tags=["policy"])
 

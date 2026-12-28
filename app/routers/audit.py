@@ -12,18 +12,17 @@ captcha.py pattern.
 
 import json
 
+from database import get_db
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from middleware.auth import require_superadmin
 from models.audit import AuditLog
-from models.user import User
 from models.permission import Permission, Role, RolePermission, UserRole
+from models.user import User
 from services import audit as _audit
 from services import security_audit
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import success_response
 
 router = APIRouter(prefix="/audit", tags=["audit"])

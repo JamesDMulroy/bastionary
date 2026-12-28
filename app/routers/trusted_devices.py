@@ -1,18 +1,20 @@
 """Trusted devices router — manage trusted device registrations."""
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Request
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel
+from services.trusted_devices import (
+    is_trusted_device,
+    list_trusted_devices,
+    revoke_all_devices,
+    revoke_device,
+    trust_device,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response, success_response
-from services.trusted_devices import (
-    trust_device, is_trusted_device, list_trusted_devices,
-    revoke_device, revoke_all_devices,
-)
 
 router = APIRouter(prefix="/devices/trusted", tags=["devices", "security"])
 

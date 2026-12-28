@@ -13,12 +13,11 @@ SSO configuration is stored in organization.metadata_json["sso_config"] as:
 """
 
 import logging
-from datetime import datetime, timezone
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
 
 from models.organization import Organization
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.organization_sso")
@@ -55,7 +54,7 @@ async def set_sso_config(
     if not org:
         raise NotFoundError("Organization", org_id)
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    now = datetime.now(UTC).replace(tzinfo=None).isoformat()
     meta = org.metadata_json or {}
     existing = meta.get("sso_config", {})
 

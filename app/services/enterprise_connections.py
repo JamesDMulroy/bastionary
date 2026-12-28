@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.domain_idp import DomainIdpMapping
 from models.enterprise import EnterpriseConnection, LdapDirectoryConfig
 from models.organization import Organization
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 from utils.security import hash_token
-
 
 VALID_TYPES = {"saml", "oidc"}
 
@@ -231,7 +229,7 @@ async def _sync_org_sso_config(
         "client_id": config.get("client_id") or "",
         "issuer": config.get("issuer") or "",
         "idp_login_url": _connection_redirect_url(conn) or "",
-        "updated_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "updated_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     }
     updated["created_at"] = existing.get("created_at", updated["updated_at"])
     meta["sso_config"] = updated
@@ -374,7 +372,7 @@ async def test_connection(db: AsyncSession, connection_id: str) -> dict[str, Any
     # use the DNS-pinned client (closes rebinding/TOCTOU), and do NOT follow redirects
     # (a public host could 302 → an internal target). Do NOT echo the response body to
     # the caller — that turned this into an internal-response-exfil oracle.
-    from utils.ssrf import validate_outbound_url, pinned_async_client
+    from utils.ssrf import pinned_async_client, validate_outbound_url
     ssrf_errors = validate_outbound_url(url, require_https=False)
     if ssrf_errors:
         return {"reachable": False, "error": "; ".join(ssrf_errors), "url": url, "connection_id": conn.id}
@@ -397,7 +395,7 @@ async def rotate_scim_token(db: AsyncSession, connection_id: str) -> dict[str, A
     raw_token = f"bscim_{conn.id}_{secrets.token_urlsafe(32)}"
     conn.scim_token_hash = hash_token(raw_token)
     conn.scim_enabled = True
-    conn.scim_last_rotated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    conn.scim_last_rotated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return {
         "connection_id": conn.id,

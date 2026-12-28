@@ -1,13 +1,13 @@
 """App version / auto-update service with staged rollout and rollback support."""
 
 import hashlib
-from packaging.version import Version, InvalidVersion
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
 
 from models.app import App
 from models.app_version import AppVersion
-from utils.errors import NotFoundError, ValidationError, ConflictError
+from packaging.version import InvalidVersion, Version
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ConflictError, NotFoundError, ValidationError
 
 
 def _parse_version(v: str) -> Version:
@@ -70,9 +70,10 @@ async def check_update(db: AsyncSession, app_identifier: str,
                 # Check rollout percentage.
                 # If rollout_percentage < 100, anonymous callers (no user_id) are
                 # excluded — they only see fully-rolled-out versions.
-                if v.rollout_percentage < 100:
-                    if not user_id or not _user_in_rollout(user_id, v.id, v.rollout_percentage):
-                        continue
+                if v.rollout_percentage < 100 and (
+                    not user_id or not _user_in_rollout(user_id, v.id, v.rollout_percentage)
+                ):
+                    continue
                 latest_ver = parsed
                 latest = v
         except InvalidVersion:

@@ -1,14 +1,13 @@
 """User impersonation REST routes — admin-only."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.impersonation as imp_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
-from utils.errors import error_response, success_response, BastionError
-import services.impersonation as imp_svc
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/admin/impersonate", tags=["admin"])
 
@@ -31,7 +30,7 @@ async def end_impersonation(
         return success_response("USER.IMPERSONATE.END", result)
     except BastionError as e:
         return error_response("USER.IMPERSONATE.END", e.code, e.message)
-    except Exception as e:
+    except Exception:
         return error_response("USER.IMPERSONATE.END", "INTERNAL_ERROR", "Internal error")
 
 
@@ -46,7 +45,7 @@ async def impersonation_status(
         return success_response("USER.IMPERSONATE.STATUS", result)
     except BastionError as e:
         return error_response("USER.IMPERSONATE.STATUS", e.code, e.message)
-    except Exception as e:
+    except Exception:
         return error_response("USER.IMPERSONATE.STATUS", "INTERNAL_ERROR", "Internal error")
 
 
@@ -63,5 +62,5 @@ async def start_impersonation(
         return success_response("USER.IMPERSONATE", result)
     except BastionError as e:
         return error_response("USER.IMPERSONATE", e.code, e.message)
-    except Exception as e:
+    except Exception:
         return error_response("USER.IMPERSONATE", "INTERNAL_ERROR", "Internal error")

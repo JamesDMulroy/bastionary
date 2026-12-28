@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Type
-
-from services.email.base import EmailProvider, EmailResult
 from utils.errors import ValidationError
 
-_REGISTRY: dict[str, Type[EmailProvider]] = {}
+from services.email.base import EmailProvider, EmailResult
+
+_REGISTRY: dict[str, type[EmailProvider]] = {}
 
 
-def register(cls: Type[EmailProvider]) -> Type[EmailProvider]:
+def register(cls: type[EmailProvider]) -> type[EmailProvider]:
     if not cls.name:
         raise RuntimeError(f"{cls.__name__} must set `name`")
     _REGISTRY[cls.name] = cls

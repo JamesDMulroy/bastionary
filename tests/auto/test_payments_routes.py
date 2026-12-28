@@ -1,20 +1,20 @@
 """POST /api/payments/webhook/{provider} (merge plan K7): status codes and exactly-once."""
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401 - registers every table
 import payments  # noqa: F401 - registers the adapters
-from config import get_settings
+import pytest
 from database import Base, get_db
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from models.app import App
 from models.license import License
 from models.user import User
 from payments import processor, registry
 from payments.base import EventType, LicenseUpdate, NormalizedEvent, PaymentProvider, unverified
 from payments.routes import MAX_BODY, router
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from config import get_settings
 
 URL = "/api/payments/webhook/fakepay"
 

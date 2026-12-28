@@ -7,14 +7,13 @@ concurrency safety via row-level DB queries.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-
-from sqlalchemy import select, and_
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from models.license import License
 from models.license_machine import LicenseMachine
-from utils.errors import NotFoundError, ValidationError, ForbiddenError
+from sqlalchemy import and_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ForbiddenError, NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.license_machines")
 
@@ -133,7 +132,7 @@ async def deactivate_machine(
             f"Machine fingerprint '{machine_fingerprint}' is not an active activation for this license"
         )
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     machine.is_active = False
     machine.deactivated_at = now
 

@@ -7,10 +7,8 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request, status
-from strawberry.fastapi import GraphQLRouter
-
 from services.graphql_schema import schema
-
+from strawberry.fastapi import GraphQLRouter
 
 router = APIRouter()
 

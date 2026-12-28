@@ -1,29 +1,28 @@
 """HTTP denial, transaction and read-boundary contracts for security auditing."""
 # covers: BAS-033
-from datetime import datetime, timedelta, timezone
 import inspect
 import json
+import uuid
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-import uuid
 
 import httpx
 import pytest
 import pytest_asyncio
-from fastapi import FastAPI, HTTPException
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
-
 from database import Base, get_db
+from fastapi import FastAPI, HTTPException
 from middleware.auth import get_current_user
 from middleware.security_audit import SecurityAuditMiddleware
 from middleware.security_headers import SecurityHeadersMiddleware
-from models.security_audit import SecurityAuditEntry, SecurityAuditHead
-from models.user import User, Session
 from models.permission import Permission, Role, RolePermission, UserRole
+from models.security_audit import SecurityAuditEntry, SecurityAuditHead
+from models.user import Session, User
 from services import security_audit as audit
 from services.security_audit import AuditPersistenceError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 from utils.errors import AuthError
 
 
@@ -54,7 +53,7 @@ async def seed_user(maker):
                     password_hash='synthetic-unused-hash', is_active=True))
         await db.flush()
         db.add(Session(id=sid, user_id=uid, refresh_token_hash='synthetic-unused-refresh-hash',
-                       expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(hours=1),
+                       expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(hours=1),
                        revoked=False))
         await db.commit()
     return uid

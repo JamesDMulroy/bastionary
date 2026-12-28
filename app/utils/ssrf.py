@@ -89,7 +89,6 @@ def validate_redirect_uri(uri: str) -> None:
     if (urllib.parse.urlparse(uri).scheme or '').lower() != 'https':
         raise ValueError('SSRF: only https:// URIs are allowed')
     validate_outbound_url(uri, require_https=True)
-    return None
 
 class _PinnedTransport(httpx.AsyncHTTPTransport):
     """httpx transport that closes the DNS-rebinding/TOCTOU window.

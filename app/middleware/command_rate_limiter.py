@@ -12,10 +12,9 @@ Architecture:
 
 import logging
 import os
-import time
 import threading
+import time
 from collections import defaultdict
-from typing import Optional
 
 logger = logging.getLogger("bastion.command_rate_limiter")
 
@@ -157,7 +156,7 @@ def register_command_limit(command: str, max_requests: int, window_seconds: int)
         _command_limits[command] = (max_requests, window_seconds)
 
 
-def get_command_limit(command: str) -> Optional[tuple[int, int]]:
+def get_command_limit(command: str) -> tuple[int, int] | None:
     """Look up a command's rate limit, with wildcard matching.
 
     Examples:
@@ -193,7 +192,7 @@ def set_org_command_limit(org_id: str, command: str, max_requests: int, window_s
         _org_command_limits[f"{command}:{org_id}"] = (max_requests, window_seconds)
 
 
-def get_org_command_limit(org_id: str, command: str) -> Optional[tuple[int, int]]:
+def get_org_command_limit(org_id: str, command: str) -> tuple[int, int] | None:
     """Look up an org-specific command limit override."""
     with _org_lock:
         return _org_command_limits.get(f"{command}:{org_id}")
@@ -202,8 +201,8 @@ def get_org_command_limit(org_id: str, command: str) -> Optional[tuple[int, int]
 # ── Rate Limit Check ──────────────────────────────────────────────────────────
 
 async def check_command_rate_limit(
-    user_id: Optional[str],
-    org_id: Optional[str],
+    user_id: str | None,
+    org_id: str | None,
     command: str,
 ) -> tuple[bool, int, float]:
     """Check if a user/org is allowed to execute a command.

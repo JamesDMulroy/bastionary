@@ -1,11 +1,10 @@
 """Product statistics service."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-
-from models.product import Product
-from models.license import License
 from models.download import Download
+from models.license import License
+from models.product import Product
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
 
 

@@ -25,7 +25,6 @@ import time
 import uuid
 from typing import Any
 
-
 from utils.ssrf import pinned_async_client, validate_outbound_url
 
 logger = logging.getLogger("bastion.webhooks_outbound")
@@ -171,7 +170,7 @@ async def _deliver_once(sub: dict[str, Any], event: str, payload: dict[str, Any]
                 _trim_log()
                 return dict(record)
             record["last_error"] = f"HTTP {resp.status_code}"
-        except Exception as exc:  # noqa: BLE001 — boundary
+        except Exception as exc:
             record["last_error"] = f"{type(exc).__name__}: {exc}"
             logger.warning("webhook delivery error", extra={"sub": sub["id"], "err": str(exc)})
 

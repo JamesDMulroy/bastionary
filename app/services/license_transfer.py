@@ -1,13 +1,12 @@
 """License transfer service."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from datetime import datetime, timezone
-
-from sqlalchemy import select, update
+from datetime import UTC, datetime
 
 from models.license import License
 from models.license_machine import LicenseMachine
 from models.user import User
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 
@@ -40,7 +39,7 @@ async def transfer_license(
     await db.execute(
         update(LicenseMachine)
         .where(LicenseMachine.license_id == lic.id, LicenseMachine.is_active == True)
-        .values(is_active=False, deactivated_at=datetime.now(timezone.utc).replace(tzinfo=None))
+        .values(is_active=False, deactivated_at=datetime.now(UTC).replace(tzinfo=None))
     )
     lic.user_id = to_user_id
     lic.machine_fingerprint = None

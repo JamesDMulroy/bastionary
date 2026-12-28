@@ -12,13 +12,13 @@ import hmac
 import json
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 try:
+    from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import padding, rsa
-    from cryptography.exceptions import InvalidSignature
 except Exception:  # pragma: no cover - optional runtime support
     hashes = serialization = padding = rsa = InvalidSignature = None
 
@@ -109,11 +109,11 @@ def is_license_expired(license_data: dict[str, Any]) -> bool:
     if not expires_at:
         return False
     try:
-        exp_dt = datetime.fromisoformat(str(expires_at).replace("Z", "+00:00"))
+        exp_dt = datetime.fromisoformat(str(expires_at))
         # Assume UTC if the parsed datetime is naive.
         if exp_dt.tzinfo is None:
-            exp_dt = exp_dt.replace(tzinfo=timezone.utc)
-        return datetime.now(timezone.utc) > exp_dt
+            exp_dt = exp_dt.replace(tzinfo=UTC)
+        return datetime.now(UTC) > exp_dt
     except Exception:
         return True
 

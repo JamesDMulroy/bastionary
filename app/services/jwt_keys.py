@@ -15,8 +15,9 @@ import base64
 import hashlib
 import logging
 import os
-from pathlib import Path
+from datetime import UTC
 from functools import lru_cache
+from pathlib import Path
 
 from config import get_settings
 
@@ -66,8 +67,8 @@ def _replace_key_file(path: Path, private_pem: bytes) -> None:
 
 
 def _public_from_private(private_pem: bytes) -> tuple[bytes, bytes]:
-    from cryptography.hazmat.primitives.serialization import load_pem_private_key
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key
     public_pem = load_pem_private_key(private_pem, password=None).public_key().public_bytes(
         encoding=serialization.Encoding.PEM,
         format=serialization.PublicFormat.SubjectPublicKeyInfo,
@@ -79,8 +80,8 @@ def _public_from_private(private_pem: bytes) -> tuple[bytes, bytes]:
 
 def _generate_rsa_keypair() -> tuple[bytes, bytes]:
     """Generate a 2048-bit RSA keypair. Returns (private_pem, public_pem)."""
-    from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
 
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     private_pem = private_key.private_bytes(
@@ -104,8 +105,8 @@ def get_rsa_keys() -> tuple[bytes, bytes]:
     if _PRIVATE_KEY_PATH.exists():
         private_pem = _PRIVATE_KEY_PATH.read_bytes()
         # Derive public key from private
-        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         private_key = load_pem_private_key(private_pem, password=None)
         public_pem = private_key.public_key().public_bytes(
             encoding=serialization.Encoding.PEM,
@@ -126,8 +127,8 @@ def get_rsa_keys() -> tuple[bytes, bytes]:
 
 def _generate_ec_keypair() -> tuple[bytes, bytes]:
     """Generate P-256 EC keypair. Returns (private_pem, public_pem)."""
-    from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
 
     private_key = ec.generate_private_key(ec.SECP256R1())
     private_pem = private_key.private_bytes(
@@ -147,8 +148,8 @@ def get_ec_keys() -> tuple[bytes, bytes]:
     """Load or generate EC P-256 keys. Returns (private_pem, public_pem)."""
     if _EC_KEY_PATH.exists():
         private_pem = _EC_KEY_PATH.read_bytes()
-        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         private_key = load_pem_private_key(private_pem, password=None)
         public_pem = private_key.public_key().public_bytes(
             encoding=serialization.Encoding.PEM,
@@ -169,8 +170,8 @@ def get_ec_keys() -> tuple[bytes, bytes]:
 
 def _generate_ed25519_keypair() -> tuple[bytes, bytes]:
     """Generate Ed25519 keypair. Returns (private_pem, public_pem)."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     private_key = Ed25519PrivateKey.generate()
     private_pem = private_key.private_bytes(
@@ -190,8 +191,8 @@ def get_ed25519_keys() -> tuple[bytes, bytes]:
     """Load or generate Ed25519 keys. Returns (private_pem, public_pem)."""
     if _ED25519_KEY_PATH.exists():
         private_pem = _ED25519_KEY_PATH.read_bytes()
-        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.serialization import load_pem_private_key
         private_key = load_pem_private_key(private_pem, password=None)
         public_pem = private_key.public_key().public_bytes(
             encoding=serialization.Encoding.PEM,
@@ -284,8 +285,8 @@ def rotate_signing_key(reason: str | None = None) -> dict:
 
 
 def _now_iso() -> str:
-    from datetime import datetime, timezone
-    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    from datetime import datetime
+    return datetime.now(UTC).replace(tzinfo=None).isoformat()
 
 
 def _b64url(data: bytes) -> str:
@@ -299,8 +300,8 @@ def _int_to_b64url(n: int, length: int | None = None) -> str:
 
 
 def _ec_jwk(public_pem: bytes, alg: str) -> dict:
-    from cryptography.hazmat.primitives.serialization import load_pem_public_key
     from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1, SECP384R1, SECP521R1
+    from cryptography.hazmat.primitives.serialization import load_pem_public_key
 
     public_key = load_pem_public_key(public_pem)
     numbers = public_key.public_numbers()
@@ -397,7 +398,7 @@ def get_jwks_document() -> dict:
         if not any(k.get("kid") == rsa_key["kid"] for k in keys):
             keys.append(rsa_key)
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
 
     # Always also include EC and Ed25519 public keys as additional verification keys
     # so external clients can verify DPoP proofs and secondary tokens.
@@ -408,7 +409,7 @@ def get_jwks_document() -> dict:
             if not any(k.get("kid") == ec_key["kid"] for k in keys):
                 keys.append(ec_key)
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
 
     try:
         if alg != "EdDSA":  # licence files are verified with this key: always publish it
@@ -417,7 +418,7 @@ def get_jwks_document() -> dict:
             if not any(k.get("kid") == ed_key["kid"] for k in keys):
                 keys.append(ed_key)
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
 
     return {"keys": keys}
 

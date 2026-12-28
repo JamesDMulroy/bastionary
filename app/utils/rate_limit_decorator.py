@@ -14,7 +14,7 @@ records the limit configuration at import time.
 """
 
 import functools
-from typing import Callable
+from collections.abc import Callable
 
 from middleware.rate_limiter import register_endpoint_limit
 

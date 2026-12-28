@@ -8,9 +8,9 @@ enters the user_code on a browser, and the client polls until the user approves.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Integer, DateTime, ForeignKey, func
-from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
+from sqlalchemy import DateTime, ForeignKey, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class DeviceAuthGrant(Base):

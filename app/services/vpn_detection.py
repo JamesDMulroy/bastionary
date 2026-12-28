@@ -103,8 +103,8 @@ def _http_fallback(ip: str) -> tuple[int | None, str | None]:
     if os.environ.get("BASTION_VPN_HTTP_FALLBACK", "0") not in ("1", "true", "yes"):
         return None, None
     try:  # pragma: no cover - network path
-        import urllib.request
         import json
+        import urllib.request
         with urllib.request.urlopen(
             f"https://ipinfo.io/{ip}/json", timeout=2.0
         ) as resp:

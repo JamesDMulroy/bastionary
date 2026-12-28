@@ -7,9 +7,10 @@ Exposes:
   GET /.well-known/openid-configuration         OpenID Connect discovery, at the
                                                 issuer root as the spec requires
 """
-from fastapi import APIRouter, Request
-from config import get_settings
 import services.jwt_keys as jwt_key_svc
+from fastapi import APIRouter, Request
+
+from config import get_settings
 from routers.oidc import discovery as _oidc_discovery
 
 router = APIRouter(tags=["well-known"])

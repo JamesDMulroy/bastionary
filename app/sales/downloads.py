@@ -17,18 +17,18 @@ import hashlib
 import re
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from config import get_settings
 from models.download import Download
 from models.download_entitlement import DownloadEntitlement
 from models.license import License
 from models.product import Product
-from sales import SalesError, require_sales
 from services import download_links
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from config import get_settings
+from sales import SalesError, require_sales
 
 TOKEN_TTL = timedelta(hours=24)
 LINK_TTL_SECONDS = 300
@@ -41,7 +41,7 @@ _TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
 def _now() -> datetime:
-    return datetime.utcnow()
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _hash(token: str) -> str:
@@ -64,7 +64,7 @@ def _mint(row: DownloadEntitlement) -> dict:
     if row.expires_at is None:
         row.expires_at = _now() + TOKEN_TTL
     return {"ok": True, "entitlement_token": token,
-            "expires_at": int(row.expires_at.replace(tzinfo=timezone.utc).timestamp())}
+            "expires_at": int(row.expires_at.replace(tzinfo=UTC).timestamp())}
 
 
 def record_checkout(db: AsyncSession, *, session_id: str, license_id: str, product_slug: str) -> None:

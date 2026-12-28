@@ -1,17 +1,19 @@
 """REST app, install, API key, and audit routes."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin, require_not_impersonating
-from models.user import User
 import services.app as app_svc
 import services.audit as audit_svc
+from database import get_db
+from fastapi import APIRouter, Depends, Query
+from middleware.auth import require_not_impersonating, require_superadmin, require_user
+from models.user import User
 from schemas.app import (
-    AppRegisterParams, AppUpdateParams, InstallAddParams,
-    InstallUpdateConfigParams, ApiKeyCreateParams,
+    ApiKeyCreateParams,
+    AppRegisterParams,
+    AppUpdateParams,
+    InstallAddParams,
+    InstallUpdateConfigParams,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, api_error, error_response, success_response
 
 router = APIRouter(tags=["apps"])

@@ -1,12 +1,11 @@
 """A/B testing / experiment routes."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-
-from database import get_db
-from middleware.auth import require_user as require_auth
-from utils.errors import BastionError, error_response, success_response
 import services.ab_testing as ab_svc
+from database import get_db
+from fastapi import APIRouter, Depends
+from middleware.auth import require_user as require_auth
+from pydantic import BaseModel
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/experiments", tags=["experiments", "feature-flags"])
 

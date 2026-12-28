@@ -8,10 +8,10 @@ import tempfile
 import uuid
 from pathlib import Path
 
+from models.keep import KeepObject, KeepSearchDoc, KeepSyncDelta
 from sqlalchemy import func, select, text
 
 from config import get_settings
-from models.keep import KeepObject, KeepSearchDoc, KeepSyncDelta
 from services import fga_service
 from services.keep_names import check_key, check_name, check_tenant_id
 

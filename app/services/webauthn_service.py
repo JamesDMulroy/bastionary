@@ -7,12 +7,10 @@ import json
 import secrets
 import struct
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
-
 from utils.errors import AuthError
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -30,7 +28,7 @@ class WebAuthnCredential(BaseModel):
     public_key: str
     sign_count: int = 0
     user_id: str
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC).replace(tzinfo=None))
     aaguid: str = ""
     device_name: str = ""
 
@@ -130,9 +128,10 @@ def _verify_cose_signature(public_key_b64: str, signature: bytes, signed_payload
     Supports ES256 (alg=-7) and RS256 (alg=-257). Raises AuthError on failure.
     """
     try:
-        from cryptography.hazmat.primitives import hashes
-        from cryptography.hazmat.primitives.asymmetric import ec, padding as crypto_padding, rsa
         from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec, rsa
+        from cryptography.hazmat.primitives.asymmetric import padding as crypto_padding
     except ImportError as exc:
         raise AuthError("cryptography package required for WebAuthn signature verification") from exc
 
@@ -507,9 +506,8 @@ async def verify_authentication(
         raise AuthError(f"WebAuthn signature verification failed: {exc}") from exc
 
     # Sign count check (replay protection)
-    if new_sign_count > 0 and cred_sign_count > 0:
-        if new_sign_count <= cred_sign_count:
-            raise AuthError("Sign count did not increase — possible cloned authenticator")
+    if new_sign_count > 0 and cred_sign_count > 0 and new_sign_count <= cred_sign_count:
+        raise AuthError("Sign count did not increase — possible cloned authenticator")
 
     # Persist the updated sign count to the DB-backed store
     await ch.update_sign_count(db, cred_id, new_sign_count)

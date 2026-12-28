@@ -1,20 +1,20 @@
 """Analytics dashboard API: summary and timeseries."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
-from models.user import User, Session
-from models.audit import ApiKey
 from models.app import App, AppInstall
+from models.audit import ApiKey
 from models.license import License
 from models.team import Team, TeamMember
+from models.user import Session, User
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
+
 from config import get_settings
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
@@ -49,7 +49,7 @@ Granularity = Literal["day", "week", "month"]
 
 
 def _default_range(granularity: Granularity) -> tuple[datetime, datetime]:
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     if granularity == "day":
         start = now - timedelta(days=30)
     elif granularity == "week":
@@ -87,8 +87,8 @@ async def analytics_timeseries(
         dialect = "postgresql" if "postgresql" in settings.database_url else "sqlite"
 
         if start and end:
-            start_dt = datetime.fromisoformat(start.replace("Z", "+00:00"))
-            end_dt = datetime.fromisoformat(end.replace("Z", "+00:00"))
+            start_dt = datetime.fromisoformat(start)
+            end_dt = datetime.fromisoformat(end)
         else:
             start_dt, end_dt = _default_range(granularity)
 

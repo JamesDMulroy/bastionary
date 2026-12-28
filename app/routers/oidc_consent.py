@@ -9,21 +9,20 @@ Separate from the GDPR consent router at /consent — this one is purely
 for OAuth authorization flow consent screens.
 """
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_user
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
+from pydantic import BaseModel, Field
 from services.oidc_consent import (
-    get_consent_prompt,
     approve_consent,
+    check_existing_grant,
+    get_consent_prompt,
     list_consent_grants,
     revoke_consent_grant,
-    check_existing_grant,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/oidc/consent", tags=["oidc-consent"])
 

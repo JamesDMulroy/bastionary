@@ -10,12 +10,13 @@ Tests verify:
 
 import asyncio
 import time
+
 import pytest
 from middleware.command_rate_limiter import (
     check_command_rate_limit,
+    get_org_command_limit,
     register_command_limit,
     set_org_command_limit,
-    get_org_command_limit,
 )
 
 
@@ -59,7 +60,7 @@ class TestCommandRateLimiter:
             assert remaining == 9 - i, f"Remaining should be {9-i}"
 
         # 11th attempt should fail
-        allowed, remaining, reset_at = await check_command_rate_limit(
+        allowed, remaining, _reset_at = await check_command_rate_limit(
             user_id, org_id, "LICENSE.VALIDATE"
         )
         assert not allowed, "11th validate should be rate limited"
@@ -79,7 +80,7 @@ class TestCommandRateLimiter:
         assert remaining == 0, "Remaining should be 0 (limit is 1)"
 
         # Second attempt should fail
-        allowed, remaining, reset_at = await check_command_rate_limit(
+        allowed, remaining, _reset_at = await check_command_rate_limit(
             user_id, org_id, "LICENSE.ACTIVATE"
         )
         assert not allowed, "Second activate should be rate limited"
@@ -92,18 +93,18 @@ class TestCommandRateLimiter:
         user_id = "user-333"
 
         # First two attempts should succeed
-        allowed, remaining, _ = await check_command_rate_limit(
+        allowed, _remaining, _ = await check_command_rate_limit(
             user_id, org_id, "EXPORT.USERS"
         )
         assert allowed, "First export should be allowed"
 
-        allowed, remaining, _ = await check_command_rate_limit(
+        allowed, _remaining, _ = await check_command_rate_limit(
             user_id, org_id, "EXPORT.USERS"
         )
         assert allowed, "Second export should be allowed"
 
         # Third attempt should fail
-        allowed, remaining, _ = await check_command_rate_limit(
+        allowed, _remaining, _ = await check_command_rate_limit(
             user_id, org_id, "EXPORT.USERS"
         )
         assert not allowed, "Third export should be rate limited"

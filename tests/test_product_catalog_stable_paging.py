@@ -47,9 +47,9 @@ def test_product_catalog_page_has_stable_tie_order_and_keeps_filters():
             self.size = size
             return self
 
-    scope = dict(select=Select, Product=product, AsyncSession=object,
-                 func=SimpleNamespace(count=lambda _: "COUNT(*)"))
-    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), "exec"), scope)
+    scope = {"select": Select, "Product": product, "AsyncSession": object,
+                 "func": SimpleNamespace(count=lambda _: "COUNT(*)")}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), "exec"), scope)  # noqa: S102 - runs this repo's own source
     with sqlite3.connect(":memory:") as connection:
         connection.execute("CREATE TABLE catalog(id, created_at, is_active)")
         connection.executemany("INSERT INTO catalog VALUES(?,?,?)", [

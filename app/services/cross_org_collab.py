@@ -8,11 +8,10 @@ dedicated data model (tracked as future work).
 import logging
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from models.organization import Organization
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.cross_org_collab")

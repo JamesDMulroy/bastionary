@@ -6,19 +6,18 @@ import logging
 import time
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Request, Query
+import services.oidc_client_secrets as secret_svc
+import services.oidc_provider as oidc_svc
+from database import get_db
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from middleware.auth import require_superadmin, require_user
+from models.oidc import OIDCClient, OIDCRefreshToken
+from models.user import Session, User
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin
-from models.user import User, Session
-from models.oidc import OIDCClient, OIDCRefreshToken
 from utils.errors import BastionError, error_response, success_response
 from utils.security import decode_token, hash_token
-import services.oidc_provider as oidc_svc
-import services.oidc_client_secrets as secret_svc
 
 _log = logging.getLogger(__name__)
 
@@ -568,7 +567,7 @@ async def list_client_secrets(
 
 @router.get("/frontchannel-logout")
 async def frontchannel_logout(
-    iss: str | None = Query(None),  # noqa: ARG001 — required by OIDC Front-Channel Logout 1.0 spec; accepted for spec compliance even though we trust the host header for issuer identity
+    iss: str | None = Query(None),
     sid: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
 ):

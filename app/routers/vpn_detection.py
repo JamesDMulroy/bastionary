@@ -6,8 +6,7 @@ Implements [PLANNED] VPN/proxy detection feature.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request
-
-from middleware.auth import require_user, require_superadmin
+from middleware.auth import require_superadmin, require_user
 from models.user import User
 from services import vpn_detection
 from utils.client_ip import get_client_ip

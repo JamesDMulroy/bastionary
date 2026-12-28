@@ -2,18 +2,16 @@
 
 import secrets
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, update
-
+import pyotp
 from models.mfa import MFADevice, MFADeviceType, MFARecoveryCode
 from models.user import User
-from services.mfa import _generate_secret, _verify_totp, _generate_qr_data_url, ISSUER_NAME
+from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError, ValidationError
 from utils.security import hash_token
-from services.encryption import encrypt_field, decrypt_field
 
-import pyotp
-
+from services.encryption import decrypt_field, encrypt_field
+from services.mfa import ISSUER_NAME, _generate_qr_data_url, _generate_secret, _verify_totp
 
 RECOVERY_CODE_COUNT = 10
 

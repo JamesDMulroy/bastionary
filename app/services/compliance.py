@@ -1,14 +1,10 @@
 """Compliance tooling for DPA, SIEM streams, and framework readiness."""
 
-from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
 import logging
-
-import httpx
-from sqlalchemy import desc, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from models.audit import AuditLog
 from models.compliance import (
@@ -17,6 +13,8 @@ from models.compliance import (
     DataProcessingAgreement,
     DataProcessingAgreementAcceptance,
 )
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.compliance")
@@ -109,7 +107,7 @@ async def test_audit_stream_target(db: AsyncSession, name: str) -> dict:
         raise NotFoundError("AuditStreamTarget", name)
     payload = {
         "type": "audit.test",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "name": row.name,
         "source": "bastionary",
     }

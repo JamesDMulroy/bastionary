@@ -16,14 +16,23 @@ from __future__ import annotations
 import json
 import re
 import secrets
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 
-from payments import http
-from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent,
-                           PaymentProvider, seal, seal_ok, unverified)
-from payments.registry import register
 from utils.errors import ValidationError
+
+from payments import http
+from payments.base import (
+    CheckoutResult,
+    EventType,
+    LicenseUpdate,
+    NormalizedEvent,
+    PaymentProvider,
+    seal,
+    seal_ok,
+    unverified,
+)
+from payments.registry import register
 
 _SIG_HEADERS = ("paypal-transmission-id", "paypal-transmission-time", "paypal-transmission-sig",
                 "paypal-cert-url", "paypal-auth-algo")
@@ -33,12 +42,12 @@ _MAX_SKEW = 300  # seconds; an older or future-dated delivery is refused before 
 
 def _fresh(stamp) -> bool:
     try:
-        sent = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+        sent = datetime.fromisoformat(str(stamp))
     except ValueError:
         return False
     if sent.tzinfo is None:
         return False
-    return abs((datetime.now(timezone.utc) - sent).total_seconds()) <= _MAX_SKEW
+    return abs((datetime.now(UTC) - sent).total_seconds()) <= _MAX_SKEW
 _CAPTURE_LINK = re.compile(r"/v2/payments/captures/([A-Za-z0-9-]{1,64})$")
 _MAX_CUSTOM_ID = 127
 _DOMAIN = "bastionary/paypal/checkout/v1"

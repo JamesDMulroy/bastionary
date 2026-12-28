@@ -13,10 +13,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
-import hosted_csp  # noqa: E402
+import hosted_csp
 
 _ACTION = re.compile(r"""data-(?:click|submit|input|change)=["\\]*([A-Za-z_$][\w$]*)""")
-_REGISTER = re.compile(r"Actions\.register\(\s*\{(.*?)\}\s*\)", re.S)
+_REGISTER = re.compile(r"Actions\.register\(\s*\{(.*?)\}\s*\)", re.DOTALL)
 _KEY = re.compile(r"(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?=[,:]|$)")
 _UNSAFE = re.compile(r"\beval\s*\(|new\s+Function\s*\(|set(?:Timeout|Interval)\s*\(\s*['\"`]")
 
@@ -38,7 +38,7 @@ def check(stem: str) -> list[str]:
         found.append("eval, new Function or a string timer in the page script")
     node = shutil.which("node")
     if js and node:
-        r = subprocess.run([node, "--check", str(js_path)], capture_output=True, text=True)
+        r = subprocess.run([node, "--check", str(js_path)], capture_output=True, text=True, check=False)
         if r.returncode:
             found.append("node --check: " + (r.stderr.strip().splitlines() or ["failed"])[-1])
     return found

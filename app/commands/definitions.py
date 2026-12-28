@@ -2,81 +2,148 @@
 Command definitions — wires all command codes to service handlers.
 Import this module at startup to register all commands.
 """
-from commands.registry import registry
-from config import get_settings
-from services.captcha import verify_captcha, is_captcha_enabled
-from utils.errors import BastionError, ForbiddenError, NotFoundError, ValidationError
-from schemas.auth import LoginParams, RegisterParams, RefreshParams, ForgotPasswordParams, ResetPasswordParams, LogoutParams
-from schemas.user import UserOut, UserUpdateParams, ChangePasswordParams, UserSearchParams, UserGetParams, UserDeleteParams
-from schemas.team import (
-    TeamCreateParams, TeamUpdateParams, TeamGetParams, TeamDeleteParams,
-    InviteParams, AcceptInviteParams, UpdateMemberRoleParams, RemoveMemberParams, ListMembersParams,
-)
-from schemas.permission import (
-    RoleCreateParams, RoleUpdateParams, RoleDeleteParams, RoleGetParams, RoleListParams,
-    AssignRoleParams, RemoveRoleParams, CheckPermParams, ListPermsParams, UserPermsParams,
-)
-from schemas.app import (
-    AppRegisterParams, AppUpdateParams, AppDeleteParams, AppGetParams, AppRotateKeyParams,
-    InstallAddParams, InstallRemoveParams, InstallListParams, InstallUpdateConfigParams,
-    ApiKeyCreateParams, ApiKeyRevokeParams, ApiKeyListParams, AuditListParams, AuditExportParams,
-)
-from schemas.license import (
-    LicenseCreateParams, LicenseValidateParams, LicenseRevokeParams,
-    LicenseActivateParams, LicenseDeactivateParams, LicenseGetParams,
-    LicenseListParams, LicenseOut,
-)
-from schemas.product import (
-    ProductCreateParams, ProductUpdateParams, ProductGetParams, ProductDeleteParams,
-    ProductListParams, PublishUpdateParams, ProductOut,
-)
-from schemas.metrics import LicenseTransferParams, ProductStatsParams
-from schemas.common import PaginationParams
-from schemas.mfa import MFASetupParams, MFAVerifyParams, MFADisableParams, MFAValidateParams
-from schemas.webauthn import (
-    WebAuthnRegisterOptionsParams, WebAuthnRegisterVerifyParams,
-    WebAuthnLoginOptionsParams, WebAuthnLoginVerifyParams, WebAuthnRevokeParams,
-)
-from schemas.flags import (
-    FlagCreateParams, FlagEvaluateParams, FlagUpdateParams,
-    FlagDeleteParams, FlagOverrideParams,
-)
-from schemas.webhook import WebhookRegisterParams, WebhookDeleteParams, WebhookDeliveriesParams
-from schemas.session import SessionListParams, SessionRevokeParams, SessionRevokeAllParams
-from schemas.saml import (
-    SAMLMetadataParams, SAMLLoginParams, SAMLAcsParams,
-    SAMLSloParams, SAMLConfigGetParams, SAMLConfigUpdateParams,
-)
-from schemas.social import SocialAuthUrlParams, SocialCallbackParams
-from schemas.magic_link import MagicLinkSendParams, MagicLinkVerifyParams
-from schemas.email_otp import EmailOTPSendParams, EmailOTPLoginParams
-from schemas.guest import GuestConvertParams
-from schemas.entitlement import (
-    EntitlementCheckParams, EntitlementListParams,
-    EntitlementSetParams, EntitlementOverrideParams,
-)
-from schemas.consent import (
-    ConsentCreateTypeParams, ConsentListTypesParams,
-    ConsentRecordParams, ConsentGetUserParams,
-)
-from schemas.gdpr import GDPRExportParams, GDPRAnonymizeParams, GDPRPurgeParams
-from schemas.retention import RetentionPurgeParams, RetentionStatsParams
-from schemas.domain import DomainVerifyParams, DomainCreateParams
-from schemas.token import TokenRotateParams, TokenRevokeFamilyParams
-from schemas.profile import ProfileCompleteStepParams
-from schemas.sms import SMSCodeParams
-from schemas.security import HIBPCheckParams, GeoValidateParams
-import services.auth as auth_svc
-import services.user as user_svc
-import services.team as team_svc
-import services.permission as perm_svc
+import logging
+
 import services.app as app_svc
 import services.audit as audit_svc
+import services.auth as auth_svc
 import services.license as license_svc
 import services.license_transfer as transfer_svc
+import services.metrics as metrics_svc
+import services.permission as perm_svc
 import services.product as product_svc
 import services.product_stats as stats_svc
-import services.metrics as metrics_svc
+import services.team as team_svc
+import services.user as user_svc
+from schemas.app import (
+    ApiKeyCreateParams,
+    ApiKeyListParams,
+    ApiKeyRevokeParams,
+    AppDeleteParams,
+    AppGetParams,
+    AppRegisterParams,
+    AppRotateKeyParams,
+    AppUpdateParams,
+    AuditExportParams,
+    AuditListParams,
+    InstallAddParams,
+    InstallListParams,
+    InstallRemoveParams,
+    InstallUpdateConfigParams,
+)
+from schemas.auth import (
+    ForgotPasswordParams,
+    LoginParams,
+    LogoutParams,
+    RefreshParams,
+    RegisterParams,
+    ResetPasswordParams,
+)
+from schemas.common import PaginationParams
+from schemas.consent import (
+    ConsentCreateTypeParams,
+    ConsentGetUserParams,
+    ConsentListTypesParams,
+    ConsentRecordParams,
+)
+from schemas.domain import DomainCreateParams, DomainVerifyParams
+from schemas.email_otp import EmailOTPLoginParams, EmailOTPSendParams
+from schemas.entitlement import (
+    EntitlementCheckParams,
+    EntitlementListParams,
+    EntitlementOverrideParams,
+    EntitlementSetParams,
+)
+from schemas.flags import (
+    FlagCreateParams,
+    FlagDeleteParams,
+    FlagEvaluateParams,
+    FlagOverrideParams,
+    FlagUpdateParams,
+)
+from schemas.gdpr import GDPRAnonymizeParams, GDPRExportParams, GDPRPurgeParams
+from schemas.guest import GuestConvertParams
+from schemas.license import (
+    LicenseActivateParams,
+    LicenseCreateParams,
+    LicenseDeactivateParams,
+    LicenseGetParams,
+    LicenseListParams,
+    LicenseOut,
+    LicenseRevokeParams,
+    LicenseValidateParams,
+)
+from schemas.magic_link import MagicLinkSendParams, MagicLinkVerifyParams
+from schemas.metrics import LicenseTransferParams, ProductStatsParams
+from schemas.mfa import MFADisableParams, MFASetupParams, MFAValidateParams, MFAVerifyParams
+from schemas.permission import (
+    AssignRoleParams,
+    CheckPermParams,
+    ListPermsParams,
+    RemoveRoleParams,
+    RoleCreateParams,
+    RoleDeleteParams,
+    RoleGetParams,
+    RoleListParams,
+    RoleUpdateParams,
+    UserPermsParams,
+)
+from schemas.product import (
+    ProductCreateParams,
+    ProductDeleteParams,
+    ProductGetParams,
+    ProductListParams,
+    ProductOut,
+    ProductUpdateParams,
+    PublishUpdateParams,
+)
+from schemas.profile import ProfileCompleteStepParams
+from schemas.retention import RetentionPurgeParams, RetentionStatsParams
+from schemas.saml import (
+    SAMLAcsParams,
+    SAMLConfigGetParams,
+    SAMLConfigUpdateParams,
+    SAMLLoginParams,
+    SAMLMetadataParams,
+    SAMLSloParams,
+)
+from schemas.security import GeoValidateParams, HIBPCheckParams
+from schemas.session import SessionListParams, SessionRevokeAllParams, SessionRevokeParams
+from schemas.sms import SMSCodeParams
+from schemas.social import SocialAuthUrlParams, SocialCallbackParams
+from schemas.team import (
+    AcceptInviteParams,
+    InviteParams,
+    ListMembersParams,
+    RemoveMemberParams,
+    TeamCreateParams,
+    TeamDeleteParams,
+    TeamGetParams,
+    TeamUpdateParams,
+    UpdateMemberRoleParams,
+)
+from schemas.token import TokenRevokeFamilyParams, TokenRotateParams
+from schemas.user import (
+    ChangePasswordParams,
+    UserDeleteParams,
+    UserGetParams,
+    UserOut,
+    UserSearchParams,
+    UserUpdateParams,
+)
+from schemas.webauthn import (
+    WebAuthnLoginOptionsParams,
+    WebAuthnLoginVerifyParams,
+    WebAuthnRegisterOptionsParams,
+    WebAuthnRegisterVerifyParams,
+    WebAuthnRevokeParams,
+)
+from schemas.webhook import WebhookDeleteParams, WebhookDeliveriesParams, WebhookRegisterParams
+from services.captcha import is_captcha_enabled, verify_captcha
+from utils.errors import BastionError, ForbiddenError, NotFoundError, ValidationError
+
+from commands.registry import registry
+from config import get_settings
 
 
 def _user_dict(user) -> dict:
@@ -436,9 +503,10 @@ async def license_create(db, user, **params):
     expires_at_raw = p.pop("expires_at", None)
     if expires_at_raw is not None:
         from datetime import datetime
+
         from utils.errors import ValidationError as VE
         try:
-            dt = datetime.fromisoformat(str(expires_at_raw).replace("Z", "+00:00"))
+            dt = datetime.fromisoformat(str(expires_at_raw))
         except (ValueError, TypeError):
             raise VE(f"Invalid expires_at format: {expires_at_raw!r} (expected ISO-8601)")
         if dt.tzinfo is not None:
@@ -584,7 +652,7 @@ async def download_list(db, user, **params):
     """List download history for a user."""
     from models.download import Download
     from models.product import Product
-    from sqlalchemy import select, func
+    from sqlalchemy import func, select
     query = select(Download, Product.name, Product.slug).join(Product, Download.product_id == Product.id)
     query = query.where(Download.user_id == user.id)
     count_query = select(func.count(Download.id)).where(Download.user_id == user.id)
@@ -611,6 +679,7 @@ async def download_list(db, user, **params):
 
 from pydantic import BaseModel, Field
 
+
 class DownloadGetParams(BaseModel):
     license_id: str
     ip_address: str | None = None
@@ -624,7 +693,8 @@ class DownloadListParams(BaseModel):
 # ── WEBAUTHN HANDLERS ────────────────────────────────────────────────────────
 
 import services.webauthn_service as webauthn_svc
-import services.webauthn_rp as webauthn_rp
+from services import webauthn_rp
+
 
 async def webauthn_register_options(db, user, **params):
     return await webauthn_svc.generate_registration_options(
@@ -659,8 +729,8 @@ async def webauthn_login_options(db, user, **params):
     if user_id:
         creds = await webauthn_svc.list_user_credentials(db, user_id)
     elif email:
-        from sqlalchemy import select
         from models.user import User
+        from sqlalchemy import select
 
         found = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
         creds = []
@@ -735,6 +805,7 @@ async def webauthn_revoke(db, user, **params):
 
 import services.feature_flags as flags_svc
 
+
 def _flag_to_dict(flag):
     return {
         "code": flag.code, "name": flag.name, "description": flag.description,
@@ -792,6 +863,7 @@ async def flag_override(db, user, **params):
 
 from services.webhook_service import WebhookService
 
+
 async def webhook_register(db, user, **params):
     try:
         ep = await WebhookService.register(db, url=params["url"], secret=params["secret"], events=params["events"])
@@ -809,7 +881,7 @@ async def webhook_register(db, user, **params):
     return {"id": ep.id, "url": ep.url, "events": ep.events, "active": ep.active}
 
 async def webhook_list(db, user, **params):
-    eps, total = await WebhookService.list_endpoints(db)
+    eps, _total = await WebhookService.list_endpoints(db)
     return {"endpoints": [{"id": ep.id, "url": ep.url, "events": ep.events, "active": ep.active} for ep in eps]}
 
 async def webhook_delete(db, user, **params):
@@ -823,7 +895,7 @@ async def webhook_deliveries(db, user, **params):
     endpoint_id = params.get("endpoint_id")
     if not endpoint_id:
         return {"deliveries": []}
-    deliveries, total = await WebhookService.get_deliveries(
+    deliveries, _total = await WebhookService.get_deliveries(
         db,
         endpoint_id=endpoint_id,
         limit=params.get("limit", 100),
@@ -839,8 +911,9 @@ async def webhook_deliveries(db, user, **params):
 
 # ── SESSION HANDLERS ────────────────────────────────────────────────────────
 
-import services.session_service as session_svc
 import services.saml_auth as saml_svc
+import services.session_service as session_svc
+
 
 async def session_list(db, user, **params):
     sessions = await session_svc.list_sessions(db, user.id, include_revoked=params.get("include_revoked", False))
@@ -888,8 +961,8 @@ async def saml_acs_handler(db, user, **params):
         else:
             app_id = relay_state
     if not app_id:
-        from sqlalchemy import select as sa_select
         from models.saml import SAMLConfiguration
+        from sqlalchemy import select as sa_select
         result = await db.execute(sa_select(SAMLConfiguration).where(SAMLConfiguration.enabled == True))
         configs = result.scalars().all()
         if len(configs) == 1:
@@ -1073,6 +1146,7 @@ def register_all_commands():
 
 import services.mfa as mfa_svc
 
+
 async def mfa_setup(db, user, **params):
     return await mfa_svc.setup_mfa(db, user)
 
@@ -1094,6 +1168,7 @@ async def mfa_validate(db, user, **params):
 # ── SOCIAL AUTH HANDLERS ─────────────────────────────────────────────────────
 
 import services.social_auth as social_svc
+
 
 async def social_auth_url(db, user, **params):
     provider = params["provider"].lower()
@@ -1125,6 +1200,7 @@ async def social_callback(db, user, **params):
 
 import services.magic_link as magic_svc
 
+
 async def magic_link_send(db, user, **params):
     token = magic_svc.generate_magic_link(params["email"])
     from config import get_settings as _gs
@@ -1143,8 +1219,10 @@ async def magic_link_verify(db, user, **params):
 
 import services.email_otp as otp_svc
 
+
 async def email_otp_send(db, user, **params):
     import asyncio
+
     import services.email_sender as _email_sender
     code = await otp_svc.create_otp(db, params["email"])
     # Actually deliver the code (mirrors the REST /auth/otp/request route).
@@ -1167,6 +1245,7 @@ async def email_otp_login(db, user, **params):
 import services.guest_auth as guest_svc
 import services.guest_conversion as guest_conv_svc
 
+
 async def guest_create(db, user, **params):
     return guest_svc.create_guest_token()
 
@@ -1182,6 +1261,7 @@ async def guest_convert(db, user, **params):
 # ── ENTITLEMENT HANDLERS ─────────────────────────────────────────────────────
 
 import services.entitlements as ent_svc
+
 
 async def entitlement_check(db, user, **params):
     uid = _self_or_admin_uid(user, params)
@@ -1225,6 +1305,7 @@ async def _require_license_owner(db, user, license_id):
 
 import services.consent as consent_svc
 
+
 async def consent_create_type(db, user, **params):
     return await consent_svc.create_consent_type(
         db, params["code"], params["name"],
@@ -1251,6 +1332,7 @@ async def consent_get_user(db, user, **params):
 
 import services.gdpr as gdpr_svc
 
+
 async def gdpr_export(db, user, **params):
     return await gdpr_svc.export_user_data(db, params["user_id"])
 
@@ -1264,6 +1346,7 @@ async def gdpr_purge(db, user, **params):
 # ── CONFIG MANAGEMENT HANDLERS ───────────────────────────────────────────────
 
 import services.config_manager as config_svc
+
 
 class ConfigImportParams(BaseModel):
     config: dict
@@ -1280,6 +1363,7 @@ async def config_import(db, user, **params):
 
 import services.data_retention as retention_svc
 
+
 async def retention_purge(db, user, **params):
     audits = await retention_svc.purge_old_audit_logs(db, params.get("audit_days", 90))
     sessions = await retention_svc.purge_old_sessions(db, params.get("session_days", 60))
@@ -1292,6 +1376,7 @@ async def retention_stats(db, user, **params):
 # ── UPDATE SYSTEM HANDLERS ───────────────────────────────────────────────────
 
 import services.updates as updates_svc
+
 
 class UpdateCheckParams(BaseModel):
     app_identifier: str
@@ -1485,6 +1570,7 @@ registry.register("TOKEN.REVOKE_FAMILY", token_revoke_family, TokenRevokeFamilyP
 # ─── Batch 1 A++ push: profile / SMS / HIBP / RSA license ─────────────
 from pydantic import BaseModel
 
+
 class RSALicenseSignParams(BaseModel):
     license_key: str
     product_id: str
@@ -1572,15 +1658,28 @@ registry.register("LICENSE.RSA_VERIFY", license_rsa_verify, LicenseRSAVerifyPara
 
 
 # ─── SYS / AUDIT admin commands (18 new) ────────────────────────────────────
-from schemas.system_admin import (
-    TestEmailParams, RotateSigningKeyParams,
-    DbStatusParams, DbMigrateParams, DbSwitchBackendParams,
-    BackupCreateParams, BackupRestoreParams, BackupListParams, BackupDeleteParams,
-    DbExportParams, DbImportParams, MigrateBackendParams,
-    AddReadReplicaParams, ListReadReplicasParams, RemoveReadReplicaParams,
-)
 from schemas.audit import (
-    SetRetentionParams, GetRetentionParams, ArchiveAuditParams, PurgeAuditParams,
+    ArchiveAuditParams,
+    GetRetentionParams,
+    PurgeAuditParams,
+    SetRetentionParams,
+)
+from schemas.system_admin import (
+    AddReadReplicaParams,
+    BackupCreateParams,
+    BackupDeleteParams,
+    BackupListParams,
+    BackupRestoreParams,
+    DbExportParams,
+    DbImportParams,
+    DbMigrateParams,
+    DbStatusParams,
+    DbSwitchBackendParams,
+    ListReadReplicasParams,
+    MigrateBackendParams,
+    RemoveReadReplicaParams,
+    RotateSigningKeyParams,
+    TestEmailParams,
 )
 
 
@@ -1790,7 +1889,10 @@ registry.register("AUDIT.PURGE", audit_purge, PurgeAuditParams, auth_required=Tr
 
 # -- New commands: LICENSE multi-machine, floating, webhook pause/resume, MFA regen, dashboard --
 
+from datetime import UTC
+
 from pydantic import BaseModel as _BaseModel
+
 
 class ListMachinesParams(_BaseModel):
     license_key: str
@@ -1877,12 +1979,14 @@ async def webhook_resume(db, user, **params):
     return {"endpoint_id": ep.id, "active": ep.active, "paused": False}
 
 async def admin_get_dashboard_stats(db, user, **params):
-    from datetime import datetime, timedelta, timezone
-    from sqlalchemy import select, func
-    from models.user import User as UserModel, Session
-    from models.license import License
+    from datetime import datetime, timedelta
+
     from models.audit import AuditLog
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    from models.license import License
+    from models.user import Session
+    from models.user import User as UserModel
+    from sqlalchemy import func, select
+    now = datetime.now(UTC).replace(tzinfo=None)
     thirty = now - timedelta(days=30)
     total_users = (await db.execute(select(func.count(UserModel.id)))).scalar() or 0
     active_sessions = 0
@@ -1891,14 +1995,14 @@ async def admin_get_dashboard_stats(db, user, **params):
             select(func.count(Session.id)).where(Session.revoked == False, Session.expires_at > now)
         )).scalar() or 0
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
     active_licenses = (await db.execute(select(func.count(License.id)).where(License.status == "active"))).scalar() or 0
     new_users_30d = (await db.execute(select(func.count(UserModel.id)).where(UserModel.created_at >= thirty))).scalar() or 0
     error_30d = 0
     try:
         error_30d = (await db.execute(select(func.count(AuditLog.id)).where(AuditLog.result == "error", AuditLog.created_at >= thirty))).scalar() or 0
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
     return {"total_users": total_users, "active_sessions": active_sessions,
             "active_licenses": active_licenses, "new_users_30d": new_users_30d,
             "error_events_30d": error_30d}
@@ -1913,23 +2017,50 @@ registry.register("WEBHOOK.PAUSE", webhook_pause, WebhookPauseParams, auth_requi
 registry.register("WEBHOOK.RESUME", webhook_resume, WebhookResumeParams, auth_required=True, permissions=["sys.admin"], description="Resume delivery for a paused webhook endpoint", category="WEBHOOK")
 
 # ── SERVICE — orchestration registry ──────────────────────────────────────────
-from schemas.service import (
-    ServiceRegisterParams, ServiceUnregisterParams, ServiceGetParams,
-    ServiceStartParams, ServiceStopParams, ServiceRestartParams, ServiceStatusParams,
-    ServiceHealthParams, ServiceLogsParams,
-    ServiceConfigSetParams, ServiceConfigGetParams, ServiceConfigListParams,
-    ServiceDepsCheckParams, ServiceStackDefineParams, ServiceStartStackParams,
-    ServiceStopStackParams, ServiceVersionPinParams, ServiceRollbackParams,
-    ServiceResourceSetParams, ServiceUpdateRollingParams, ServiceUpdateBluegreenParams,
-    ServiceCanaryParams, ServiceDiscoverRegisterParams, ServiceDiscoverLookupParams,
-    ServiceDiscoverDeregisterParams, ServiceMeshEnableParams, ServiceMeshDisableParams,
-    ServiceLbSetParams, SecretRotateParams, SecretLeaseParams, SecretAuditParams,
-    CertIssueParams, CertRenewParams, NetworkCreateParams, NetworkDeleteParams,
-    HealthDashboardParams, LogAggregateParams, ConfigTemplateParams,
-    BackupServiceParams, RestoreServiceParams,
-)
-import services.service_manager as _svc_mgr
 import services.infra_manager as _infra_mgr
+import services.service_manager as _svc_mgr
+from schemas.service import (
+    BackupServiceParams,
+    CertIssueParams,
+    CertRenewParams,
+    ConfigTemplateParams,
+    HealthDashboardParams,
+    LogAggregateParams,
+    NetworkCreateParams,
+    NetworkDeleteParams,
+    RestoreServiceParams,
+    SecretAuditParams,
+    SecretLeaseParams,
+    SecretRotateParams,
+    ServiceCanaryParams,
+    ServiceConfigGetParams,
+    ServiceConfigListParams,
+    ServiceConfigSetParams,
+    ServiceDepsCheckParams,
+    ServiceDiscoverDeregisterParams,
+    ServiceDiscoverLookupParams,
+    ServiceDiscoverRegisterParams,
+    ServiceGetParams,
+    ServiceHealthParams,
+    ServiceLbSetParams,
+    ServiceLogsParams,
+    ServiceMeshDisableParams,
+    ServiceMeshEnableParams,
+    ServiceRegisterParams,
+    ServiceResourceSetParams,
+    ServiceRestartParams,
+    ServiceRollbackParams,
+    ServiceStackDefineParams,
+    ServiceStartParams,
+    ServiceStartStackParams,
+    ServiceStatusParams,
+    ServiceStopParams,
+    ServiceStopStackParams,
+    ServiceUnregisterParams,
+    ServiceUpdateBluegreenParams,
+    ServiceUpdateRollingParams,
+    ServiceVersionPinParams,
+)
 
 
 async def service_register(db, user, **p):
@@ -2197,6 +2328,7 @@ registry.register("RESTORE.SERVICE", restore_service, RestoreServiceParams, auth
 
 from pydantic import BaseModel as _BM
 
+
 class AgentRegisterParams(_BM):
     name: str
     description: str | None = None
@@ -2236,6 +2368,7 @@ class AgentValidateParams(_BM):
     api_key: str
 
 import services.agent_auth as _agent_svc
+
 
 async def agent_register(db, user, **params):
     agent, raw_key = await _agent_svc.register_agent(db, **params)
@@ -2305,6 +2438,7 @@ class DPoPThumbprintParams(_BM):
     public_jwk: dict
 
 import services.dpop_tokens as _dpop_svc
+
 
 async def dpop_register(db, user, **params):
     binding = await _dpop_svc.register_dpop_binding(
@@ -2383,6 +2517,7 @@ class MCPTokenListParams(_BM):
 
 import services.mcp_auth as _mcp_svc
 
+
 async def mcp_client_register(db, user, **params):
     client, raw_secret = await _mcp_svc.register_mcp_client(db, **params)
     return {**_mcp_svc._client_to_dict(client), "client_secret": raw_secret}
@@ -2431,14 +2566,19 @@ registry.register("MCP.TOKEN.LIST", mcp_token_list, MCPTokenListParams, auth_req
 
 # ── FGA — Fine-Grained Authorization (Zanzibar-style) ───────────────────────
 
+import time as _time
+
 import services.fga_changes as _fga_changes
 import services.fga_decisions as _fga_decisions
-import time as _time
 import services.fga_service as _fga_svc
-from schemas.fga import (
-    ChangesQuery as FGAChangesParams, DecisionsQuery as FGADecisionsParams, TupleCheck as FGACheckParams, TupleDelete as FGADeleteParams, TupleExpand as FGAExpandParams,
-    TupleRead as FGAReadParams, TupleWrite as FGAWriteParams,
-)
+from schemas.fga import ChangesQuery as FGAChangesParams
+from schemas.fga import DecisionsQuery as FGADecisionsParams
+from schemas.fga import TupleCheck as FGACheckParams
+from schemas.fga import TupleDelete as FGADeleteParams
+from schemas.fga import TupleExpand as FGAExpandParams
+from schemas.fga import TupleRead as FGAReadParams
+from schemas.fga import TupleWrite as FGAWriteParams
+
 
 async def fga_check(db, user, **params):
     if not await _fga_svc.may_check_subject(db, user, params["subject_type"], params["subject_id"]):
@@ -2509,7 +2649,9 @@ registry.register("FGA.DECISIONS", fga_decisions, FGADecisionsParams, auth_requi
 # ── POLICY — OPA-style policy engine ─────────────────────────────────────────
 
 from typing import Any as _Any
+
 import services.policy_engine as _policy_svc
+
 
 class PolicyCreateParams(BaseModel):
     name: str
@@ -2573,6 +2715,7 @@ registry.register("POLICY.EVAL", policy_eval, PolicyEvalParams, auth_required=Tr
 
 import services.par_service as _par_svc
 
+
 class PARCreateParams(BaseModel):
     client_id: str
     response_type: str = "code"
@@ -2595,6 +2738,7 @@ registry.register("PAR.CREATE", par_create, PARCreateParams, auth_required=False
 # ── M2M — Machine-to-Machine token framework ─────────────────────────────────
 
 import services.m2m_service as _m2m_svc
+
 
 class M2MTokenParams(BaseModel):
     client_id: str
@@ -2630,7 +2774,9 @@ registry.register("M2M.REVOKE", m2m_revoke, M2MRevokeParams, auth_required=True,
 # ── UPDATE.DELTA — Binary delta patch generation/application ─────────────────
 
 import base64 as _b64
+
 import services.delta_updates as _delta_svc
+
 
 class DeltaCreateParams(BaseModel):
     source_b64: str          # base64-encoded source binary
@@ -2704,6 +2850,7 @@ class JITGroupRoleDeleteParams(BaseModel):
     idp_group: str
 
 import services.organization_sso as _org_sso
+
 
 async def jit_group_role_map(db, user, **params):
     """Store a group→role mapping in org SSO config."""
@@ -2809,6 +2956,7 @@ registry.register("SSO.STATUS", sso_get_status, SSOStatusParams, auth_required=T
 
 import services.jwt_keys as _jwt_key_svc
 
+
 class KeyRotateParams(BaseModel):
     reason: str | None = None
 
@@ -2836,7 +2984,6 @@ registry.register("KEY.ENSURE_ALL", key_ensure_all, auth_required=True, permissi
 
 # ── New Feature Commands (Session N) ─────────────────────────────────────────
 from pydantic import BaseModel as _NF_BM
-
 
 # ── SSO Enforcement ───────────────────────────────────────────────────────────
 
@@ -2907,13 +3054,11 @@ registry.register("SMS.AUTH.LOGIN", _sms_login, SMSLoginParams, auth_required=Fa
 
 # ── Enterprise Connections ────────────────────────────────────────────────────
 
-from schemas.enterprise import (
-    AuthDiscoverParams,
-    EnterpriseConnectionCreateParams as EntConnCreateParams,
-    EnterpriseConnectionGetParams as EntConnGetParams,
-    EnterpriseConnectionListParams as EntConnListParams,
-    EnterpriseConnectionUpdateParams as EntConnUpdateParams,
-)
+from schemas.enterprise import AuthDiscoverParams
+from schemas.enterprise import EnterpriseConnectionCreateParams as EntConnCreateParams
+from schemas.enterprise import EnterpriseConnectionGetParams as EntConnGetParams
+from schemas.enterprise import EnterpriseConnectionListParams as EntConnListParams
+from schemas.enterprise import EnterpriseConnectionUpdateParams as EntConnUpdateParams
 
 
 class EntConnDeleteParams(EntConnGetParams):
@@ -3291,6 +3436,7 @@ registry.register("SYS.TENANT.VERIFY_ISOLATION", _tenant_isolation_test, auth_re
 
 from pydantic import BaseModel as _SmsBM
 
+
 class SmsListProvidersParams(_SmsBM):
     pass
 
@@ -3311,7 +3457,7 @@ async def _sms_list_providers(db, user, **params):
 
 async def _sms_set_default_provider(db, user, **params):
     import services.sms as _sms  # noqa: F401
-    from services.sms.router import registered_names, get_provider
+    from services.sms.router import get_provider, registered_names
     name = params["provider"]
     if name not in registered_names():
         from utils.errors import ValidationError
@@ -3368,7 +3514,7 @@ async def _email_list_providers(db, user, **params):
 
 async def _email_set_default_provider(db, user, **params):
     import services.email as _em  # noqa: F401
-    from services.email.router import registered_names, get_provider
+    from services.email.router import get_provider, registered_names
     name = params["provider"]
     if name not in registered_names():
         from utils.errors import ValidationError
@@ -3488,8 +3634,8 @@ def _flow_to_dict(f) -> dict:
 
 
 async def _flow_list(db, user, **params):
-    from sqlalchemy import select
     from models.auth_flow import AuthFlow
+    from sqlalchemy import select
     stmt = select(AuthFlow).order_by(AuthFlow.trigger, AuthFlow.name)
     if params.get("trigger"):
         stmt = stmt.where(AuthFlow.trigger == params["trigger"])
@@ -3501,9 +3647,9 @@ async def _flow_list(db, user, **params):
 
 
 async def _flow_get(db, user, **params):
-    from sqlalchemy import select
     from models.auth_flow import AuthFlow
-    from utils.errors import ValidationError, NotFoundError
+    from sqlalchemy import select
+    from utils.errors import NotFoundError, ValidationError
     stmt = select(AuthFlow)
     if params.get("id"):
         stmt = stmt.where(AuthFlow.id == params["id"])
@@ -3520,7 +3666,7 @@ async def _flow_get(db, user, **params):
 
 async def _flow_create(db, user, **params):
     from models.auth_flow import AuthFlow
-    from services.flow_engine import run_flow, FlowError
+    from services.flow_engine import FlowError, run_flow
     from utils.errors import ValidationError
     try:
         await run_flow(params["definition"], context={}, risk_band="low")
@@ -3540,10 +3686,10 @@ async def _flow_create(db, user, **params):
 
 
 async def _flow_update(db, user, **params):
-    from sqlalchemy import select
     from models.auth_flow import AuthFlow
-    from services.flow_engine import run_flow, FlowError
-    from utils.errors import ValidationError, NotFoundError
+    from services.flow_engine import FlowError, run_flow
+    from sqlalchemy import select
+    from utils.errors import NotFoundError, ValidationError
     result = await db.execute(select(AuthFlow).where(AuthFlow.id == params["id"]))
     f = result.scalar_one_or_none()
     if not f:
@@ -3564,8 +3710,8 @@ async def _flow_update(db, user, **params):
 
 
 async def _flow_delete(db, user, **params):
-    from sqlalchemy import select
     from models.auth_flow import AuthFlow
+    from sqlalchemy import select
     from utils.errors import NotFoundError
     result = await db.execute(select(AuthFlow).where(AuthFlow.id == params["id"]))
     f = result.scalar_one_or_none()
@@ -3577,7 +3723,7 @@ async def _flow_delete(db, user, **params):
 
 
 async def _flow_test(db, user, **params):
-    from services.flow_engine import run_flow, FlowError
+    from services.flow_engine import FlowError, run_flow
     from utils.errors import ValidationError
     try:
         verdict = await run_flow(
@@ -3607,7 +3753,8 @@ registry.register("FLOW.TEST", _flow_test, FlowTestParams, auth_required=True,
 # Task 12 patch — adds AUDIT.SEARCH, AUDIT.STATS, AUTH.INVALIDATE_RESET_TOKENS,
 # DOWNLOAD.PRESIGN, MFA.REGENERATE_CODES, USER.EXPORT_DATA
 # (FLAG.* singular aliases removed — audit P3: dead duplicate of FLAGS.*; UI uses FLAGS.*)
-from pydantic import BaseModel as _TargetBM, Field as _TargetField
+from pydantic import BaseModel as _TargetBM
+from pydantic import Field as _TargetField
 
 
 class AuthDiscoverCreateParams(_TargetBM):
@@ -3833,17 +3980,25 @@ registry.register("SCIM.GROUPS.DELETE", _scim_groups_delete, ScimGroupsDeletePar
 
 
 # Audit/compliance, webhook queue, and experimentation targets
-from schemas.experiment import (
-    ExperimentCreateParams, ExperimentAssignParams, ExperimentTrackParams,
-    ExperimentResultsParams, ExperimentDeleteParams,
-)
 from schemas.compliance import (
-    AuditStreamCreateParams, AuditStreamDeleteParams, AuditStreamTestParams,
-    AuditVerifyIntegrityParams, DpaCreateParams, DpaAcceptParams,
-    DpaAcceptanceListParams, ComplianceSetStatusParams,
+    AuditStreamCreateParams,
+    AuditStreamDeleteParams,
+    AuditStreamTestParams,
+    AuditVerifyIntegrityParams,
+    ComplianceSetStatusParams,
+    DpaAcceptanceListParams,
+    DpaAcceptParams,
+    DpaCreateParams,
+)
+from schemas.consent import ConsentDeleteTypeParams, ConsentHistoryParams, ConsentUpdateTypeParams
+from schemas.experiment import (
+    ExperimentAssignParams,
+    ExperimentCreateParams,
+    ExperimentDeleteParams,
+    ExperimentResultsParams,
+    ExperimentTrackParams,
 )
 from schemas.webhook import WebhookQueueProcessParams, WebhookQueueStatsParams
-from schemas.consent import ConsentUpdateTypeParams, ConsentDeleteTypeParams, ConsentHistoryParams
 
 
 async def _audit_verify_integrity(db, user, **params):
@@ -4036,8 +4191,8 @@ registry.register("COMPLIANCE.STATUS.SET", _compliance_set, ComplianceSetStatusP
 
 
 # ── FGA / ENTITLEMENT explainability (authorization & entitlement debugging) ──
-import services.fga_explain as _fga_explain_svc
 import services.entitlement_explain as _ent_explain_svc
+import services.fga_explain as _fga_explain_svc
 
 
 class FGAExplainParams(BaseModel):
@@ -4070,13 +4225,22 @@ registry.register("ENTITLEMENT.EXPLAIN", entitlement_explain, EntitlementExplain
 
 
 from schemas.task12_patch import (
-    AuditSearchParams, AuditStatsParams, DownloadPresignParams,
-    MfaRegenerateCodesParams, UserExportDataParams, InvalidateResetTokensParams,
+    AuditSearchParams,
+    AuditStatsParams,
+    DownloadPresignParams,
+    InvalidateResetTokensParams,
+    MfaRegenerateCodesParams,
+    UserExportDataParams,
 )
 from services.task12_patch import (
-    audit_search, audit_stats, download_presign,
-    regenerate_mfa_recovery_codes, export_user_data, invalidate_reset_tokens,
+    audit_search,
+    audit_stats,
+    download_presign,
+    export_user_data,
+    invalidate_reset_tokens,
+    regenerate_mfa_recovery_codes,
 )
+
 
 async def audit_search_handler(db, user, **params):
     return await audit_search(db, **params)
@@ -4236,6 +4400,5 @@ registry.register("HOOK.SECRET.DELETE", hook_secret_delete, HookSecretDeletePara
 registry.register("HOOK.TEMPLATE.LIST", hook_template_list, auth_required=True, permissions=["sys.admin"], description="List available auth hook templates", category="HOOK")
 
 
-from pydantic import Field as _EntField
 
 

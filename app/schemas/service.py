@@ -1,14 +1,14 @@
 """Pydantic schemas for SERVICE.* commands."""
-from typing import Optional
+
 from pydantic import BaseModel
 
 
 class ServiceRegisterParams(BaseModel):
     name: str
-    port: Optional[int] = None
-    health_endpoint: Optional[str] = None
-    start_cmd: Optional[str] = None
-    version: Optional[str] = None
+    port: int | None = None
+    health_endpoint: str | None = None
+    start_cmd: str | None = None
+    version: str | None = None
     dependencies: list[str] = []
 
 
@@ -90,9 +90,9 @@ class ServiceRollbackParams(BaseModel):
 
 class ServiceResourceSetParams(BaseModel):
     name: str
-    cpu_shares: Optional[int] = None
-    memory_mb: Optional[int] = None
-    max_open_files: Optional[int] = None
+    cpu_shares: int | None = None
+    memory_mb: int | None = None
+    max_open_files: int | None = None
 
 
 # ── Rolling / blue-green / canary ─────────────────────────────────────────
@@ -105,8 +105,8 @@ class ServiceUpdateRollingParams(BaseModel):
 
 class ServiceUpdateBluegreenParams(BaseModel):
     name: str
-    blue_cmd: Optional[str] = None
-    green_cmd: Optional[str] = None
+    blue_cmd: str | None = None
+    green_cmd: str | None = None
 
 
 class ServiceCanaryParams(BaseModel):
@@ -119,8 +119,8 @@ class ServiceCanaryParams(BaseModel):
 class ServiceDiscoverRegisterParams(BaseModel):
     name: str
     host: str
-    port: Optional[int] = None
-    metadata: Optional[dict] = None
+    port: int | None = None
+    metadata: dict | None = None
 
 
 class ServiceDiscoverLookupParams(BaseModel):
@@ -135,7 +135,7 @@ class ServiceDiscoverDeregisterParams(BaseModel):
 
 class ServiceMeshEnableParams(BaseModel):
     name: str
-    sidecar_config: Optional[dict] = None
+    sidecar_config: dict | None = None
 
 
 class ServiceMeshDisableParams(BaseModel):
@@ -162,8 +162,8 @@ class SecretLeaseParams(BaseModel):
 
 
 class SecretAuditParams(BaseModel):
-    service_name: Optional[str] = None
-    key: Optional[str] = None
+    service_name: str | None = None
+    key: str | None = None
     limit: int = 100
 
 
@@ -172,7 +172,7 @@ class SecretAuditParams(BaseModel):
 class CertIssueParams(BaseModel):
     domain: str
     use_acme: bool = False
-    contact_email: Optional[str] = None
+    contact_email: str | None = None
     auto_renew: bool = True
 
 
@@ -184,8 +184,8 @@ class CertRenewParams(BaseModel):
 
 class NetworkCreateParams(BaseModel):
     name: str
-    cidr: Optional[str] = None
-    metadata: Optional[dict] = None
+    cidr: str | None = None
+    metadata: dict | None = None
 
 
 class NetworkDeleteParams(BaseModel):

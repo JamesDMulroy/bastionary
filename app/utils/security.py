@@ -1,11 +1,13 @@
-import secrets
 import hashlib
 import hmac
-from datetime import datetime, timedelta, timezone
+import secrets
+from datetime import UTC, datetime, timedelta
+
+from passlib.context import CryptContext
+
+from config import get_settings
 from utils import jwt_codec as jwt
 from utils.jwt_codec import JWTError
-from passlib.context import CryptContext
-from config import get_settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 settings = get_settings()
@@ -38,8 +40,8 @@ def create_access_token(user_id: str, extra: dict | None = None,
     payload = {
         "sub": user_id,
         "type": token_type,
-        "exp": datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=exp_minutes),
-        "iat": datetime.now(timezone.utc).replace(tzinfo=None),
+        "exp": datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=exp_minutes),
+        "iat": datetime.now(UTC).replace(tzinfo=None),
     }
     if extra:
         payload.update(extra)
@@ -47,7 +49,7 @@ def create_access_token(user_id: str, extra: dict | None = None,
 
 
 def create_refresh_token(user_id: str, expires_at: datetime | None = None) -> str:
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     exp = expires_at if expires_at else now + timedelta(days=settings.refresh_token_expire_days)
     payload = {
         "sub": user_id,

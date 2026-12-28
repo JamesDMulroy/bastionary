@@ -40,14 +40,14 @@ class AwsSesAdapter(EmailProvider):
             body: dict = {"Html": {"Data": html, "Charset": "UTF-8"}}
             if text:
                 body["Text"] = {"Data": text, "Charset": "UTF-8"}
-            kwargs = dict(
-                Source=sender,
-                Destination={"ToAddresses": [to]},
-                Message={
+            kwargs = {
+                "Source": sender,
+                "Destination": {"ToAddresses": [to]},
+                "Message": {
                     "Subject": {"Data": subject, "Charset": "UTF-8"},
                     "Body": body,
                 },
-            )
+            }
             if reply_to:
                 kwargs["ReplyToAddresses"] = [reply_to]
             resp = await asyncio.to_thread(client.send_email, **kwargs)

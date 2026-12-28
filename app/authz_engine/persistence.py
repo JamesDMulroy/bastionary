@@ -17,6 +17,9 @@ import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+# Bastionary's declarative base: the engine stores tuples in the app's own
+# fga_tuples table, shared with services.fga_service.
+from database import Base
 from sqlalchemy import (
     Boolean,
     Column,
@@ -38,11 +41,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .model import AuthorizationModel
 from .types import Tuple
-
-
-# Bastionary's declarative base: the engine stores tuples in the app's own
-# fga_tuples table, shared with services.fga_service.
-from database import Base  # noqa: E402
 
 
 def _now() -> datetime:

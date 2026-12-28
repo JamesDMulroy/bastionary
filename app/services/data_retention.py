@@ -1,12 +1,11 @@
 """Data retention — automated purge of old audit logs, sessions, and expired data."""
 
-from datetime import datetime, timedelta, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import delete, select, func
+from datetime import UTC, datetime, timedelta
 
-from models.user import Session
 from models.audit import AuditLog
-
+from models.user import Session
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Default retention periods
 AUDIT_LOG_RETENTION_DAYS = 90
@@ -16,7 +15,7 @@ EXPIRED_LICENSE_RETENTION_DAYS = 365
 
 async def purge_old_audit_logs(db: AsyncSession, retention_days: int = AUDIT_LOG_RETENTION_DAYS) -> int:
     """Delete audit log entries older than retention period."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=retention_days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
     result = await db.execute(
         delete(AuditLog).where(AuditLog.created_at < cutoff)
     )
@@ -26,7 +25,7 @@ async def purge_old_audit_logs(db: AsyncSession, retention_days: int = AUDIT_LOG
 
 async def purge_old_sessions(db: AsyncSession, retention_days: int = SESSION_RETENTION_DAYS) -> int:
     """Delete revoked/expired sessions older than retention period."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=retention_days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=retention_days)
     result = await db.execute(
         delete(Session).where(
             Session.revoked == True,
@@ -39,7 +38,7 @@ async def purge_old_sessions(db: AsyncSession, retention_days: int = SESSION_RET
 
 async def get_retention_stats(db: AsyncSession) -> dict:
     """Get statistics about data eligible for retention purge."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     audit_cutoff = now - timedelta(days=AUDIT_LOG_RETENTION_DAYS)
     audit_result = await db.execute(

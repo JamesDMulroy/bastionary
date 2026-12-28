@@ -113,8 +113,8 @@ async def store_delta_in_version(
     patch_info: dict,
 ) -> None:
     """Persist delta patch metadata into AppVersion.metadata_json."""
-    from sqlalchemy import select
     from models.app_version import AppVersion
+    from sqlalchemy import select
 
     result = await db.execute(select(AppVersion).where(AppVersion.id == version_id))
     version = result.scalar_one_or_none()
@@ -145,8 +145,8 @@ async def get_delta_for_version(
     from_version: str,
 ) -> dict | None:
     """Retrieve stored delta patch for a version upgrade path."""
-    from sqlalchemy import select
     from models.app_version import AppVersion
+    from sqlalchemy import select
 
     result = await db.execute(select(AppVersion).where(AppVersion.id == version_id))
     version = result.scalar_one_or_none()

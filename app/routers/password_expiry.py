@@ -1,16 +1,17 @@
 """Password expiry router — configure and check password rotation enforcement."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
+from pydantic import BaseModel
 from services.password_expiry import (
-    configure, get_config, check_password_expiry,
+    check_password_expiry,
+    configure,
+    get_config,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/password-expiry", tags=["password-policy"])
 

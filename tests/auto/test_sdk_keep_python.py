@@ -14,19 +14,19 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sdk" / "python"))
 
-import models  # noqa: E402,F401
-from config import get_settings  # noqa: E402
-from database import Base, get_db  # noqa: E402
-from middleware.auth import require_user  # noqa: E402
-from models.user import User  # noqa: E402
-from routers.keep_realtime import router as realtime_router  # noqa: E402
-from routers.keep_search import router as search_router  # noqa: E402
-from routers.keep_shares import router as shares_router  # noqa: E402
-from routers.keep_storage import router as storage_router  # noqa: E402
-from routers.keep_sync import router as sync_router  # noqa: E402
-from services import keep_storage  # noqa: E402
+import models  # noqa: F401
+from bastionary_authz import BastionaryError, KeepClient
+from database import Base, get_db
+from middleware.auth import require_user
+from models.user import User
+from routers.keep_realtime import router as realtime_router
+from routers.keep_search import router as search_router
+from routers.keep_shares import router as shares_router
+from routers.keep_storage import router as storage_router
+from routers.keep_sync import router as sync_router
+from services import keep_storage
 
-from bastionary_authz import BastionaryError, KeepClient  # noqa: E402
+from config import get_settings
 
 
 def _app() -> FastAPI:

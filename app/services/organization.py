@@ -1,8 +1,9 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
 from models.organization import Organization, OrganizationDomain
 from models.user import User
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
 from utils.errors import NotFoundError
+
 
 async def create_org(name, slug, db: AsyncSession, parent_id=None, domain=None, owner_id=None):
     org = Organization(name=name, slug=slug, parent_id=parent_id, domain=domain, owner_id=owner_id)

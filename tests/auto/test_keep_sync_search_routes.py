@@ -1,17 +1,16 @@
+import models  # noqa: F401
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-import services.fga_service as fga_service
-from database import Base, get_db
 from middleware.auth import require_user
 from models import AuditLog
 from models.user import User
 from routers.keep_search import router as search_router
 from routers.keep_sync import router as sync_router
+from services import fga_service
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture

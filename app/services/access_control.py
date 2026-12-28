@@ -2,12 +2,11 @@
 
 import ipaddress
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, delete, func, desc
+from models.access_control import AccessBan, AccessLog, AccessRule
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.access_control import AccessRule, AccessBan, AccessLog
 
 logger = logging.getLogger("bastion.access_control")
 
@@ -39,7 +38,7 @@ RATE_LIMIT_TIERS: dict[str, tuple[int, int]] = {
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _ip_matches_cidr(ip: str, cidr: str) -> bool:

@@ -3,14 +3,13 @@
 Replaces previous zxcvbn dependency with a self-contained scorer.
 Also includes HaveIBeenPwned k-anonymity check.
 """
-
 import hashlib
+import logging
 import math
 import re
 from collections import Counter
 
 import httpx
-
 
 COMMON_PASSWORDS = {
     "password", "123456", "12345678", "qwerty", "abc123", "monkey", "1234567",
@@ -137,7 +136,7 @@ async def check_breach(password: str) -> dict:
                 if parts[0] == suffix:
                     return {"breached": True, "count": int(parts[1])}
     except Exception:
-        pass  # Fail open — don't block registration if API is down
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)  # Fail open — don't block registration if API is down
 
     return {"breached": False, "count": 0}
 

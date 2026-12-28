@@ -1,17 +1,16 @@
 """LDAP/Active Directory routes with persistent per-org config management."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.ldap_auth as ldap_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel, Field
 from schemas.enterprise import (
     LdapConfigCreateParams,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.ldap_auth as ldap_svc
 
 router = APIRouter(prefix="/auth/ldap", tags=["auth", "ldap"])
 

@@ -1,13 +1,13 @@
-from datetime import datetime, timedelta
-
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from datetime import UTC, datetime, timedelta
 
 from models.license import License
 from models.product import Product
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from tenancy import get_current_tenant
-from services.license import generate_license_key, hash_key
 from utils.errors import NotFoundError, ValidationError
+
+from services.license import generate_license_key, hash_key
 
 
 async def create_trial(db, *, app_id, user_id, tier="trial", days=14, max_activations=3) -> License:
@@ -18,7 +18,7 @@ async def create_trial(db, *, app_id, user_id, tier="trial", days=14, max_activa
         raise ValidationError("User already has a trial for this app")
 
     product = (await db.execute(select(Product).where(Product.app_id == app_id))).scalar_one_or_none()
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     key = generate_license_key(product.license_key_prefix if product else None)
     lic = License(
         user_id=user_id, app_id=app_id, key=key, key_hash=hash_key(key), tier=tier,
@@ -43,7 +43,7 @@ async def check_trial_status(db, *, user_id, app_id) -> dict:
     lic = result.scalars().first()
     if not lic:
         return {"has_trial": False, "eligible": True}
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     ends = lic.trial_ends_at
     return {
         "has_trial": True,
@@ -61,7 +61,7 @@ async def extend_trial(db, *, license_id, days) -> License:
     tenant = get_current_tenant()
     if not lic or (tenant and lic.tenant_id != tenant):  # another tenant's trial reads as missing
         raise NotFoundError("Trial", license_id)
-    end = max(lic.trial_ends_at or datetime.utcnow(), datetime.utcnow()) + timedelta(days=days)
+    end = max(lic.trial_ends_at or datetime.now(UTC).replace(tzinfo=None), datetime.now(UTC).replace(tzinfo=None)) + timedelta(days=days)
     lic.trial_ends_at = lic.expires_at = end
     lic.trial_extended_count += 1
     if lic.status == "expired":
@@ -75,7 +75,7 @@ async def expire_trials(db) -> int:
     result = await db.execute(
         select(License).where(License.is_trial.is_(True), License.status == "active")
     )
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     count = 0
     for lic in result.scalars():
         if lic.trial_ends_at is not None and lic.trial_ends_at < now:

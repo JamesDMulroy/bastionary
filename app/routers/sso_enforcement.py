@@ -1,14 +1,13 @@
 """SSO enforcement REST routes — enforce and query org-level SSO requirements."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.sso_enforcement as sso_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
-from utils.errors import error_response, success_response, BastionError
-import services.sso_enforcement as sso_svc
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/sso", tags=["sso"])
 

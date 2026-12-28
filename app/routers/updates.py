@@ -1,16 +1,16 @@
 """REST routes for auto-update checks, version management, staged rollouts, and rollback."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.updates as updates_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.user import User
 from schemas.updates import (
-    AppVersionOut, PublishVersionParams,
+    AppVersionOut,
+    PublishVersionParams,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.updates as updates_svc
 
 router = APIRouter(prefix="/updates", tags=["updates"])
 

@@ -7,10 +7,9 @@ policy. These tables back the SYS.* and AUDIT.* admin commands.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, Integer, BigInteger, Text, JSON, func
-from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class BackupRecord(Base):

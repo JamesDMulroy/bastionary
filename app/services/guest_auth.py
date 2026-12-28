@@ -1,11 +1,12 @@
 """Guest/anonymous authentication — temporary JWT tokens with limited scope."""
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from config import get_settings
 from utils.errors import AuthError
 from utils.security import create_access_token, decode_token
+
+from config import get_settings
 
 
 def create_guest_token() -> dict:
@@ -20,7 +21,7 @@ def create_guest_token() -> dict:
     settings = get_settings()
     guest_id = f"guest_{secrets.token_hex(16)}"
     expire_minutes = settings.guest_token_expire_hours * 60
-    expire = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=settings.guest_token_expire_hours)
+    expire = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=settings.guest_token_expire_hours)
 
     token = create_access_token(
         guest_id,

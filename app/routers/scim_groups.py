@@ -1,11 +1,8 @@
 """SCIM v2 group routes using the same scoped bearer auth as user provisioning."""
 
-from pydantic import BaseModel, Field
-from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from routers.scim import _scim_error, require_scim_context
+from fastapi import APIRouter, Depends, Query, Response, status
+from pydantic import BaseModel, Field
 from services.scim import ScimRequestContext
 from services.scim_groups import (
     ScimGroupPayload,
@@ -17,7 +14,10 @@ from services.scim_groups import (
     scim_patch_group,
     scim_replace_group,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError
+
+from routers.scim import _scim_error, require_scim_context
 
 router = APIRouter(prefix="/scim/v2", tags=["scim"])
 

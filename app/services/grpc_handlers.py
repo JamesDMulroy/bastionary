@@ -1,9 +1,9 @@
 """Bastionary gRPC handlers (scaffold). Pure-Python, no _pb2 dependency."""
 
 import asyncio
+import logging
 import time
 import uuid
-import logging
 
 logger = logging.getLogger('bastion.grpc.handlers')
 

@@ -1,14 +1,13 @@
 """REST routes for the built-in SAML IdP catalog."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
 from services import enterprise_portal as portal_svc
 from services import saml_catalog as catalog_svc
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/saml/catalog", tags=["saml-catalog"])

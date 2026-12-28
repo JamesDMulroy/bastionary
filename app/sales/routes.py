@@ -10,16 +10,15 @@ import logging
 import re
 import time
 
+from database import get_db
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from middleware.command_rate_limiter import _hit_shared
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.http_body import read_capped_body
-from sales import SalesError, product_config, sales_on
-from sales import stripe_api
+
+from sales import SalesError, product_config, sales_on, stripe_api
 from sales.checkout import hosted_return
 from sales.fulfilment import fulfil_checkout, is_settled
 from sales.refunds import revoke_refunded

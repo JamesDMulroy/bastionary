@@ -1,22 +1,24 @@
-import sys
 import os
+import sys
 from logging.config import fileConfig
-from sqlalchemy import inspect, text
-from sqlalchemy import pool
-from sqlalchemy.ext.asyncio import create_async_engine
+
 from alembic import context
 from alembic.script import ScriptDirectory
+from sqlalchemy import inspect, pool, text
+from sqlalchemy.ext.asyncio import create_async_engine
 
 # Add parent dir to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config import get_settings
-from database import Base
 # Import all models so they register with Base.metadata
 import models  # noqa: F401
+from database import Base
+
 # Three models live in service modules (not the models/ package); import them so
 # autogenerate + target_metadata see them (B5 — matches database.init_db).
-from services import config_audit, token_rotation, username_cooldown  # noqa: F401,E402
+from services import config_audit, token_rotation, username_cooldown  # noqa: F401
+
+from config import get_settings
 
 config = context.config
 if config.config_file_name is not None:

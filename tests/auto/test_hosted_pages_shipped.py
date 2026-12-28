@@ -1,8 +1,8 @@
 """Every UI route has its page in the repository, and no page sells anything."""
 import ast
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2] / "app"
 HOSTED = APP / "hosted"

@@ -8,11 +8,10 @@ required.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
-
-from sqlalchemy import String, DateTime, Text, Column
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import Column, DateTime, String, Text
 
 
 class ContactMessageDB(Base):
@@ -25,6 +24,6 @@ class ContactMessageDB(Base):
     message = Column(Text, nullable=False)
     created_at = Column(
         DateTime,
-        default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
+        default=lambda: datetime.now(UTC).replace(tzinfo=None),
     )
     read_at = Column(DateTime, nullable=True)

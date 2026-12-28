@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
-from sqlalchemy import select
+from datetime import UTC, datetime
+
 from models.entitlement import Entitlement, UserEntitlementOverride
 from models.license import License
+from sqlalchemy import select
+
 
 async def explain_entitlement(db, user_id, product_id, feature_key):
     steps = []
@@ -27,8 +29,8 @@ async def explain_entitlement(db, user_id, product_id, feature_key):
         if override.expires_at is not None:
             exp = override.expires_at
             if exp.tzinfo is None:
-                exp = exp.replace(tzinfo=timezone.utc)
-            expired = datetime.now(timezone.utc) > exp
+                exp = exp.replace(tzinfo=UTC)
+            expired = datetime.now(UTC) > exp
         if not expired:
             steps.append({"step": "user override lookup", "result": "found enabled=" + str(override.enabled)})
             out["entitled"] = bool(override.enabled)

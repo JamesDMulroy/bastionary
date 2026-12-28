@@ -3,16 +3,15 @@
 They keep their old signatures and result shapes, read through the caller's
 session without committing it, and agree with each other.
 """
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 from authz_engine.persistence import RelationTuple, SqlAlchemyStore
 from services import fga_explain, fga_service
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-ARGS = dict(object_type="doc", object_id="readme", relation="viewer",
-            subject_type="user", subject_id="al")
+ARGS = {"object_type": "doc", "object_id": "readme", "relation": "viewer",
+            "subject_type": "user", "subject_id": "al"}
 
 
 @pytest.fixture
@@ -53,7 +52,7 @@ async def test_subject_set_is_followed(db):
 
 async def test_expired_tuple_no_longer_allows(db):
     db.add(_row("doc:readme", "viewer", "user:al",
-                expires_at=datetime.utcnow() - timedelta(minutes=1)))
+                expires_at=datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=1)))
     await db.flush()
     assert not await fga_service.check(db, **ARGS)
     assert (await fga_explain.explain_check(db, **ARGS))["allowed"] is False

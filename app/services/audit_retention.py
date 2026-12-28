@@ -10,15 +10,13 @@ AUDIT.ARCHIVE copies rows older than the retention window into
 deletes permanently. Both default to dry_run=True for safety.
 """
 
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select, func, delete
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.audit import AuditLog
-from models.system_settings import AuditRetentionPolicy, AuditLogArchive
+from models.system_settings import AuditLogArchive, AuditRetentionPolicy
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import ValidationError
-
 
 DEFAULT_RETENTION_DAYS = 365
 
@@ -108,7 +106,7 @@ async def archive_audit(
     days = older_than_days
     if days is None:
         days = await _effective_retention_days(db, category)
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
 
     stmt = select(AuditLog).where(AuditLog.created_at < cutoff)
     if category:
@@ -166,7 +164,7 @@ async def purge_audit(
     days = older_than_days
     if days is None:
         days = await _effective_retention_days(db, category)
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
 
     # Count candidates
     count_stmt = select(func.count(AuditLog.id)).where(AuditLog.created_at < cutoff)

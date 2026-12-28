@@ -1,8 +1,8 @@
 """Pydantic v2 schemas for SYS.* administration commands."""
 
 from typing import Literal
-from pydantic import BaseModel, Field
 
+from pydantic import BaseModel, Field
 
 # ── Email / signing key ───────────────────────────────────────────────────────
 

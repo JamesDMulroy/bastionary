@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 logger = logging.getLogger("bastion.refusal")
@@ -43,7 +43,7 @@ def report_refusal(command: Any, reason_code: Any, *, monitor_source: Any = "err
     safe_command = _safe_command(command)
     safe_reason = _safe_reason(reason_code)
     safe_source = monitor_source if isinstance(monitor_source, str) and monitor_source in ("error_response", "device_token") else "declared_refusal"
-    timestamp = datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    timestamp = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
     request_id = None
     try:
         from services.security_audit import current_security_scope

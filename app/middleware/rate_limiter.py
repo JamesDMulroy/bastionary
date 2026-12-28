@@ -15,19 +15,17 @@ Enterprise/admin tier responses include X-RateLimit-Tier: unlimited.
 """
 
 import logging
-import time
 import threading
+import time
 from collections import defaultdict
-from typing import Optional
 
 from fastapi import Request
-from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
-
-from utils.security import decode_token
 from utils.client_ip import get_client_ip
+from utils.security import decode_token
 
 logger = logging.getLogger("bastion.rate_limiter")
 
@@ -119,7 +117,7 @@ _tier_cache_lock = threading.Lock()
 _TIER_CACHE_TTL = 300.0
 
 
-def _get_cached_tier(user_id: str, now: float) -> Optional[str]:
+def _get_cached_tier(user_id: str, now: float) -> str | None:
     with _tier_cache_lock:
         entry = _tier_cache.get(user_id)
         if entry and (now - entry[1]) < _TIER_CACHE_TTL:
@@ -144,7 +142,7 @@ def register_endpoint_limit(method: str, path: str, max_requests: int, window_se
     _endpoint_limits[key] = (max_requests, window_seconds)
 
 
-def get_endpoint_limit(method: str, path: str) -> Optional[tuple[int, int]]:
+def get_endpoint_limit(method: str, path: str) -> tuple[int, int] | None:
     """Look up endpoint-specific limit, returns (max_requests, window_seconds) or None."""
     return _endpoint_limits.get(f"{method.upper()} {path}")
 
@@ -176,12 +174,12 @@ def clear_tenant_rate_limit(tenant_id: str) -> None:
         _tenant_limits.pop(tenant_id, None)
 
 
-def get_tenant_rate_limit(tenant_id: str) -> Optional[tuple[int, int]]:
+def get_tenant_rate_limit(tenant_id: str) -> tuple[int, int] | None:
     with _tenant_lock:
         return _tenant_limits.get(tenant_id)
 
 
-def _extract_tenant_id(request: Request) -> Optional[str]:
+def _extract_tenant_id(request: Request) -> str | None:
     auth = request.headers.get("Authorization", "")
     if not auth.startswith("Bearer "):
         return None
@@ -191,7 +189,7 @@ def _extract_tenant_id(request: Request) -> Optional[str]:
         if payload:
             return payload.get("org_id") or payload.get("tenant_id")
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
     return None
 
 # ── Middleware ────────────────────────────────────────────────────────────────
@@ -229,7 +227,7 @@ def _install_route_gates(router, seen=None):
         router.default = _RouteLimitGate(router.default)
 
 
-def _matched_route_path(request: Request) -> Optional[str]:
+def _matched_route_path(request: Request) -> str | None:
     route = request.scope.get("route")
     if not isinstance(route, APIRoute) or request.method not in route.methods:
         return None
@@ -371,7 +369,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def _extract_user_id(request: Request) -> Optional[str]:
+def _extract_user_id(request: Request) -> str | None:
     """Try to extract user ID from the Authorization header JWT."""
     auth = request.headers.get("authorization", "")
     if not auth.startswith("Bearer "):
@@ -381,7 +379,7 @@ def _extract_user_id(request: Request) -> Optional[str]:
         if payload.get("type") == "access":
             return str(payload["sub"])
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
     return None
 
 
@@ -392,9 +390,9 @@ async def _lookup_user_tier(user_id: str) -> str:
     """
     try:
         from database import async_session
-        from sqlalchemy import select
         from models.license import License
         from models.user import User
+        from sqlalchemy import select
 
         async with async_session() as db:
             # Check superadmin
@@ -435,7 +433,7 @@ def _rate_limited_response(
     remaining: int,
     reset_at: float,
     now: float,
-    tier: Optional[str] = None,
+    tier: str | None = None,
 ) -> JSONResponse:
     """Build a 429 response with standard rate limit headers."""
     retry_after = max(1, int(reset_at - now))

@@ -1,9 +1,7 @@
 """Compliance routes — DPA management, SIEM streams, framework status."""
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Request
 from middleware.auth import require_superadmin
 from models.user import User
 from schemas.compliance import (
@@ -13,8 +11,9 @@ from schemas.compliance import (
     DpaCreateParams,
 )
 from services import compliance as svc
-from utils.errors import BastionError, error_response, success_response
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/compliance", tags=["compliance"])
 

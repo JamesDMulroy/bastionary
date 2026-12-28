@@ -1,10 +1,9 @@
 import uuid
 from datetime import datetime
 
+from database import Base
 from sqlalchemy import DateTime, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class ProcessedWebhookEvent(Base):

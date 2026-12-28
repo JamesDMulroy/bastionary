@@ -6,9 +6,9 @@ import json
 
 import pytest
 from cryptography.hazmat.primitives.serialization import load_pem_public_key
+from services import jwt_keys, license_file
 
 from config import get_settings
-from services import jwt_keys, license_file
 
 
 @pytest.fixture(autouse=True)

@@ -1,12 +1,11 @@
 """SMS authentication REST routes — send code, verify code, login via SMS."""
 
+import services.sms_auth as sms_svc
+from database import get_db
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from utils.errors import error_response, success_response, BastionError
-import services.sms_auth as sms_svc
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/auth/sms", tags=["sms-auth"])
 

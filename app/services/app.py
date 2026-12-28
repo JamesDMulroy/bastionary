@@ -1,12 +1,13 @@
 """App service — register, CRUD, install/uninstall, API key rotation."""
 
 import re
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
 
 from models.app import App, AppInstall
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ConflictError, ForbiddenError, NotFoundError
 from utils.security import generate_api_key
-from utils.errors import ForbiddenError, NotFoundError, ConflictError
+
 from services.team import _require_team_role
 
 
@@ -31,7 +32,7 @@ async def register_app(db: AsyncSession, name: str, slug: str | None = None,
     if result.scalar_one_or_none():
         raise ConflictError(f"App with slug '{slug}' already exists")
 
-    full_key, prefix, key_hash = generate_api_key()
+    full_key, _prefix, key_hash = generate_api_key()
     app = App(
         name=name, slug=slug, description=description or "",
         api_key_hash=key_hash, redirect_urls=redirect_urls or [],
@@ -87,7 +88,7 @@ async def list_apps(db: AsyncSession, page: int = 1, per_page: int = 50) -> dict
 
 async def rotate_api_key(db: AsyncSession, app_id: str) -> dict:
     app = await get_app(db, app_id=app_id)
-    full_key, prefix, key_hash = generate_api_key()
+    full_key, _prefix, key_hash = generate_api_key()
     app.api_key_hash = key_hash
     await db.flush()
     return {"app_id": app_id, "api_key": full_key}

@@ -1,6 +1,7 @@
 """Schemas for the auto-update check endpoint."""
-from pydantic import BaseModel
 from datetime import datetime
+
+from pydantic import BaseModel
 
 
 class UpdateCheckParams(BaseModel):

@@ -13,8 +13,8 @@ import pytest
 sa = pytest.importorskip("sqlalchemy")
 pytest.importorskip("alembic")
 
-from alembic.migration import MigrationContext  # noqa: E402
-from alembic.operations import Operations  # noqa: E402
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 
 _MIGRATION = (
     Path(__file__).resolve().parents[2]
@@ -22,18 +22,18 @@ _MIGRATION = (
 )
 
 _OLD_SCHEMA = (
-    "create table fga_tuples (id varchar(36) primary key, object_type varchar(128) not null,"
+    ("create table fga_tuples (id varchar(36) primary key, object_type varchar(128) not null,"
     " object_id varchar(256) not null, relation varchar(128) not null,"
     " subject_type varchar(128) not null, subject_id varchar(256) not null,"
     " subject_relation varchar(128), namespace varchar(128) not null,"
-    " created_at datetime, created_by varchar(36))",
-    "create index ix_fga_lookup on fga_tuples (namespace, object_type, object_id, relation,"
-    " subject_type, subject_id)",
+    " created_at datetime, created_by varchar(36))"),
+    ("create index ix_fga_lookup on fga_tuples (namespace, object_type, object_id, relation,"
+    " subject_type, subject_id)"),
     "create index ix_fga_tuples_object_type on fga_tuples (object_type)",
     "create index ix_fga_tuples_object_id on fga_tuples (object_id)",
     "create index ix_fga_tuples_relation on fga_tuples (relation)",
-    "insert into fga_tuples (id, object_type, object_id, relation, subject_type, subject_id,"
-    " namespace) values ('t1', 'doc', 'readme', 'viewer', 'user', 'u1', 'default')",
+    ("insert into fga_tuples (id, object_type, object_id, relation, subject_type, subject_id,"
+    " namespace) values ('t1', 'doc', 'readme', 'viewer', 'user', 'u1', 'default')"),
 )
 
 _ENGINE_COLUMNS = {"starts_at", "expires_at", "metadata_json"}
@@ -135,9 +135,8 @@ def test_upgrade_folds_duplicates_and_blocks_new_ones(tmp_path):
             _run(conn, migration.upgrade)
             ids = sorted(r[0] for r in conn.execute(sa.text("select id from fga_tuples")))
             assert ids == ["d1", "s1", "x1"]
-        with pytest.raises(sa.exc.IntegrityError):
-            with engine.begin() as conn:
-                _insert(conn, "d3")
+        with pytest.raises(sa.exc.IntegrityError), engine.begin() as conn:
+            _insert(conn, "d3")
     finally:
         engine.dispose()
 

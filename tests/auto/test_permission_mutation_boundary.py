@@ -6,31 +6,30 @@ JWT authentication, deployed middleware, concurrency or production parity.
 import ast
 import json
 import re
-from pathlib import Path
 import uuid
+from pathlib import Path
 
+import commands.definitions  # noqa: F401 -- register the real command handlers
+import models  # noqa: F401
 import pytest
+import services.permission as permission_service
+from commands.registry import registry
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import event, select, update
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-from database import Base, get_db
 from middleware.auth import get_current_user, require_user
-from models.permission import Permission, Role, RolePermission, UserRole
 from models.audit import AuditLog
+from models.permission import Permission, Role, RolePermission, UserRole
 from models.team import Team, TeamMember
 from models.user import User
-from routers.permissions import router
 from routers.delegated_admin import router as delegated_router
 from routers.execute import router as execute_router
 from routers.execute import router as retained_execute_router
-from commands.registry import registry
-import commands.definitions  # noqa: F401 -- register the real command handlers
+from routers.permissions import router
+from sqlalchemy import event, select, update
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import ForbiddenError
-import services.permission as permission_service
 
 
 # covers: BAS-022
@@ -139,7 +138,7 @@ async def database_state(db):
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("boundary", ["no-capability", "other-team", "global"])
 async def test_mutations_refuse_without_target_scope_capability_and_keep_rows(role_boundary, operation, boundary):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     scope = "a" if boundary == "no-capability" else "b" if boundary == "other-team" else "global"
     current["user"] = users["member"] if boundary == "no-capability" else users["manager"]
     role, assignment, target = targets[scope]
@@ -161,7 +160,7 @@ async def test_mutations_refuse_without_target_scope_capability_and_keep_rows(ro
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("principal,scope", [("manager", "a"), ("superadmin", "global")])
 async def test_mutations_allow_authorized_in_scope_principal(role_boundary, operation, principal, scope):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users[principal]
     role, assignment, target = targets[scope]
     if operation == "assign":
@@ -188,8 +187,8 @@ async def test_mutations_allow_authorized_in_scope_principal(role_boundary, oper
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("caller_kind", ["missing", "string"])
 async def test_mutation_service_rejects_trusted_caller_bypass(role_boundary, operation, caller_kind):
-    db, client, current, users, teams, targets = role_boundary
-    role, assignment, target = targets["a"]
+    db, _client, _current, users, _teams, targets = role_boundary
+    role, _assignment, target = targets["a"]
     caller = None if caller_kind == "missing" else users["superadmin"].id
     before = await database_state(db)
     with pytest.raises(ForbiddenError):
@@ -213,12 +212,12 @@ async def test_mutation_service_rejects_trusted_caller_bypass(role_boundary, ope
 # covers: BAS-022
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 async def test_inactive_caller_cannot_mutate_even_when_auth_dependency_is_bypassed(role_boundary, operation):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     manager = users["manager"]
     current["user"] = manager
     manager.is_active = False
     await db.commit()
-    role, assignment, target = targets["a"]
+    role, _assignment, target = targets["a"]
     before = await database_state(db)
     response = await mutate(client, operation, role, target, role.team_id)
     assert response.status_code == 200
@@ -270,7 +269,7 @@ async def test_superadmin_assignment_still_requires_consistent_role_and_member_s
 async def test_unavailable_role_probes_have_identical_envelopes_without_requesting_row_locks(
     role_boundary, operation, principal, scope,
 ):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users[principal]
     role = targets[scope][0]
     before = await database_state(db)
@@ -322,7 +321,7 @@ async def test_assignment_hides_nonmember_and_absent_user_identically(role_bound
 # covers: BAS-022
 @pytest.mark.parametrize("kind", ["missing", "string", "inactive", "nonmember"])
 async def test_caller_can_grant_is_false_for_unavailable_callers(role_boundary, kind):
-    db, client, current, users, teams, targets = role_boundary
+    db, _client, _current, users, teams, _targets = role_boundary
     caller = users["manager"]
     team_id = teams["a"].id
     if kind == "missing":
@@ -520,7 +519,7 @@ async def test_shared_role_code_is_grantable_only_in_its_assignment_team(role_bo
 
 # covers: BAS-022
 async def test_execute_integrity_error_keeps_actor_audit_and_rolls_back_mutation(role_boundary):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     actor_id = users["manager"].id
     role_id = targets["a"][0].id
@@ -591,7 +590,7 @@ async def test_membership_alone_does_not_transfer_another_teams_capability(role_
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("scope", ["a", "global"])
 async def test_team_role_misassigned_globally_does_not_authorize_mutations(role_boundary, operation, scope):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     manager_role = await fixture_manager_role(db)
     grant = (await db.execute(select(UserRole).where(
@@ -623,7 +622,7 @@ async def make_fixture_platform_grant(db, user):
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("scope", ["a", "b"])
 async def test_explicit_platform_grants_still_require_target_membership(role_boundary, operation, scope):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     await make_fixture_platform_grant(db, users["manager"])
     role, assignment, target = targets[scope]
@@ -644,7 +643,7 @@ async def test_explicit_platform_grants_still_require_target_membership(role_bou
 
 # covers: BAS-022
 async def test_explicit_platform_code_can_be_granted_only_inside_membership_scope(role_boundary):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, teams, _targets = role_boundary
     current["user"] = users["manager"]
     platform_role = await make_fixture_platform_grant(db, users["manager"])
     code = await add_fixture_code(db, platform_role)
@@ -659,7 +658,7 @@ async def test_explicit_platform_code_can_be_granted_only_inside_membership_scop
 
 # covers: BAS-022
 async def test_superadmin_cannot_assign_team_role_at_global_scope(role_boundary):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["superadmin"]
     before = await database_state(db)
     response = await client.post("/api/permissions/assign", json={
@@ -687,7 +686,7 @@ async def test_removal_refuses_inconsistent_assignment_scope(role_boundary):
 # covers: BAS-022
 @pytest.mark.parametrize("entry", ["patch", "delete", "delegated-delete"])
 async def test_system_role_invariant_covers_normal_and_delegated_routes(role_boundary, entry):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["superadmin"]
     role = targets["a"][0]
     role.is_system = True
@@ -724,7 +723,7 @@ async def execute_mutation(client, operation, role, target, team_id):
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("scope", ["a", "b"])
 async def test_real_command_entry_uses_same_target_scope_guard(role_boundary, operation, scope):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     actor_id = users["manager"].id
     role, assignment, target = targets[scope]
@@ -752,11 +751,11 @@ async def test_real_command_entry_uses_same_target_scope_guard(role_boundary, op
 @pytest.mark.parametrize("operation", ["create", "update", "delete", "assign", "remove"])
 @pytest.mark.parametrize("entry", ["rest", "execute"])
 async def test_inactive_platform_superadmin_cannot_mutate_through_either_entry(role_boundary, operation, entry):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["superadmin"]
     users["superadmin"].is_active = False
     await db.commit()
-    role, assignment, target = targets["a"]
+    role, _assignment, target = targets["a"]
     before = await database_state(db)
     response = await (mutate(client, operation, role, target, role.team_id) if entry == "rest"
                       else execute_mutation(client, operation, role, target, role.team_id))
@@ -773,7 +772,7 @@ async def test_inactive_platform_superadmin_cannot_mutate_through_either_entry(r
 async def test_generic_command_failure_is_private_bounded_and_rolls_back(
     role_boundary, monkeypatch, caplog, prefix, failure_kind, request_context,
 ):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     actor_id, role_id = users["manager"].id, targets["a"][0].id
     before = await database_state(db)
@@ -848,9 +847,9 @@ async def test_generic_command_failure_is_private_bounded_and_rolls_back(
 async def test_postlock_authority_is_rechecked_and_refusal_keeps_resources(
     role_boundary, monkeypatch, operation, entry, authority,
 ):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
-    role, assignment, target = targets["a"]
+    role, _assignment, target = targets["a"]
     original = permission_service._require_mutation_capability
     calls = []
 
@@ -883,7 +882,7 @@ async def test_postlock_authority_is_rechecked_and_refusal_keeps_resources(
 async def test_lock_query_remains_pinned_to_observed_role_scope(role_boundary, operation, entry):
     db, client, current, users, teams, targets = role_boundary
     current["user"] = users["manager"]
-    role, assignment, target = targets["a"]
+    role, _assignment, target = targets["a"]
     role_id, target_team_id, foreign_team_id = role.id, teams["a"].id, teams["b"].id
     # Give the caller both capabilities in B too: without the scope predicate,
     # the post-lock authorization alone would permit the moved resource.
@@ -930,7 +929,7 @@ async def test_lock_query_remains_pinned_to_observed_role_scope(role_boundary, o
 async def test_domain_failure_rolls_back_partial_mutation_and_keeps_actor_audit(
     role_boundary, monkeypatch, prefix,
 ):
-    db, client, current, users, teams, targets = role_boundary
+    db, client, current, users, _teams, targets = role_boundary
     current["user"] = users["manager"]
     actor_id, role_id = users["manager"].id, targets["a"][0].id
     before = await database_state(db)
@@ -957,7 +956,7 @@ async def test_domain_failure_rolls_back_partial_mutation_and_keeps_actor_audit(
 @pytest.mark.parametrize("service_copy", ["root", "retained"])
 @pytest.mark.parametrize("scope", ["global-query", "a", "b"])
 async def test_overlapping_role_grants_do_not_break_permission_boolean(role_boundary, service_copy, scope):
-    db, client, current, users, teams, targets = role_boundary
+    db, _client, _current, users, teams, targets = role_boundary
     # Real multiple role joins: a user may receive the same code in two teams.
     # This checks the existing boolean query contract, not canonical deny-wins.
     caller_id = users["manager"].id

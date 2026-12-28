@@ -1,6 +1,7 @@
 """Pydantic v2 schemas for AUDIT.* retention / archival / purge commands."""
 
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 

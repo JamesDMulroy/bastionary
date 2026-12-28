@@ -1,14 +1,13 @@
 """Home Realm Discovery routes — maps email domains to IdP configurations."""
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.home_realm as hrd_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.home_realm as hrd_svc
 
 router = APIRouter(prefix="/auth", tags=["auth", "sso"])
 

@@ -17,7 +17,7 @@ decision-only key.
 """
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 
 # Capabilities: what a route or command requires.
 CAP_DECISION = "decision:check"

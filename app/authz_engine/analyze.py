@@ -87,7 +87,7 @@ def _computed_targets(rw: Any) -> set[str]:
     targets: set[str] = set()
     if isinstance(rw, ComputedUserset):
         targets.add(rw.relation)
-    elif isinstance(rw, Union) or isinstance(rw, Intersection):
+    elif isinstance(rw, (Union, Intersection)):
         for c in rw.children:
             targets |= _computed_targets(c)
     elif isinstance(rw, Exclusion):
@@ -122,6 +122,7 @@ def _check_computed_cycles(model: AuthorizationModel) -> list[Finding]:
     """
     findings: list[Finding] = []
     seen_cycles: set[frozenset[str]] = set()
+    WHITE, GREY, BLACK = 0, 1, 2
 
     for type_name, tm in model.types.items():
         # Build the pure-computed adjacency for this type, and note which relations
@@ -135,13 +136,21 @@ def _check_computed_cycles(model: AuthorizationModel) -> list[Finding]:
             grounded[rel_name] = _has_grounding_edge(rw)
 
         # DFS detecting back-edges; reconstruct the cycle from the active path.
-        WHITE, GREY, BLACK = 0, 1, 2
         color = {r: WHITE for r in edges}
 
-        def dfs(start: str, path: list[str]) -> None:
+        # Bind this type's state as defaults so the closure never reads a later
+        # loop iteration's values.
+        def dfs(
+            start: str,
+            path: list[str],
+            color: dict[str, int] = color,
+            edges: dict[str, set[str]] = edges,
+            grounded: dict[str, bool] = grounded,
+            type_name: str = type_name,
+        ) -> None:
             color[start] = GREY
             path.append(start)
-            for nxt in edges.get(start, ()):  # noqa: B023 - per-type closure
+            for nxt in edges.get(start, ()):
                 if color.get(nxt) == GREY and nxt in path:
                     cycle = path[path.index(nxt):]
                     # Only flag a PROVABLE pure-computed cycle: no relation on it
@@ -162,11 +171,11 @@ def _check_computed_cycles(model: AuthorizationModel) -> list[Finding]:
                                 + ") with no direct or tuple-to-userset edge to "
                                 "ground it; this relation can never grant access"
                             ),
-                            location=f"{type_name}#{cycle[0]}",  # noqa: B023
+                            location=f"{type_name}#{cycle[0]}",
                         )
                     )
                 elif color.get(nxt) == WHITE:
-                    dfs(nxt, path)
+                    dfs(nxt, path, color, edges, grounded, type_name)
             path.pop()
             color[start] = BLACK
 
@@ -211,7 +220,7 @@ def _referenced_relations(rw: Any) -> set[str]:
     elif isinstance(rw, TupleToUserset):
         # `computed from tupleset`: the tupleset is a relation on THIS type.
         refs.add(rw.tupleset)
-    elif isinstance(rw, Union) or isinstance(rw, Intersection):
+    elif isinstance(rw, (Union, Intersection)):
         for c in rw.children:
             refs |= _referenced_relations(c)
     elif isinstance(rw, Exclusion):
@@ -241,9 +250,7 @@ def _resource_covers(broad: str, narrow: str) -> bool:
     if broad == narrow:
         return True
     # bare-type covers "type:id"
-    if ":" not in broad and narrow.split(":", 1)[0] == broad:
-        return True
-    return False
+    return bool(":" not in broad and narrow.split(":", 1)[0] == broad)
 
 
 def _actions_cover(broad: set[str], narrow: set[str]) -> bool:

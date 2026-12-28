@@ -1,7 +1,9 @@
+import logging
 import time
+
+from database import async_session
 from fastapi import APIRouter
 from sqlalchemy import text
-from database import async_session
 
 router = APIRouter(tags=["health"])
 _start_time = time.time()
@@ -15,7 +17,7 @@ async def health_check():
             await db.execute(text("SELECT 1"))
             db_connected = True
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
     uptime = round(time.time() - _start_time, 1)
     return {
         "status": "ok" if db_connected else "degraded",

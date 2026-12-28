@@ -1,8 +1,7 @@
 from fastapi.responses import JSONResponse
-
+from services import audit as audit_service
 from services.keep_names import KeepNameError, check_tenant_id
 from services.keep_storage import KeepError
-from services import audit as audit_service
 
 
 def resolve_tenant(user, tenant: str | None) -> str:

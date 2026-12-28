@@ -18,18 +18,19 @@ licence. The licence key is never returned to the provider.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+import logging
+from datetime import UTC, datetime
 
 from models.license import License
 from models.processed_webhook_event import ProcessedWebhookEvent
 from models.user import User
-from payments.base import EventType, LicenseUpdate, NormalizedEvent
 from services import license as license_svc
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from tenancy import tenant_scope
+
+from payments.base import EventType, LicenseUpdate, NormalizedEvent
 
 _CREATE = {EventType.PURCHASE, EventType.SUBSCRIPTION_CREATED}
 _REVOKE = {EventType.REFUND, EventType.SUBSCRIPTION_CANCELLED}
@@ -87,7 +88,7 @@ async def _apply(db: AsyncSession, event: NormalizedEvent, result: dict) -> None
         if lic is None:
             result.update(action="skipped", reason="no matching licence")
         else:
-            lic.last_payment_failed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            lic.last_payment_failed_at = datetime.now(UTC).replace(tzinfo=None)
             result.update(action="payment_failure_recorded", license_id=lic.id)
 
 
@@ -120,6 +121,6 @@ async def process_event(db: AsyncSession, event: NormalizedEvent) -> dict:
             await db.delete(claim)
             await db.flush()
         except Exception:
-            pass  # the request rollback drops the claim anyway
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)  # the request rollback drops the claim anyway
         raise
     return result

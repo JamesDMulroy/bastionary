@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import logging
-from sqlalchemy import select, desc, func
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.organization import OrgActivityLog, Organization
+from sqlalchemy import desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
 
 logger = logging.getLogger("bastion.org_activity")

@@ -5,9 +5,8 @@ import json
 import time
 from types import SimpleNamespace
 
-import pytest
-
 import payments  # noqa: F401 - registers the adapters
+import pytest
 from payments import paddle, registry
 from payments.base import EventType
 from utils.errors import ValidationError
@@ -220,7 +219,7 @@ async def test_portal_refund_cancel(calls):
     res = await P.create_portal(_settings(), provider_customer_id="ctm_1", return_url="https://a")
     assert res.portal_url == "https://customer-portal.paddle.com/x"
     await P.refund(_settings(), provider_payment_id="txn_1")
-    method, url, kw = calls[-1]
+    _method, url, kw = calls[-1]
     assert url.endswith("/adjustments") and kw["json"]["action"] == "refund"
     assert kw["json"]["transaction_id"] == "txn_1" and kw["json"]["type"] == "full"
     await P.cancel_subscription(_settings(), provider_subscription_id="sub_1")

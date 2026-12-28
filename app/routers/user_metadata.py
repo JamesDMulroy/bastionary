@@ -1,17 +1,20 @@
 """User metadata router — structured per-user custom data."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
+from pydantic import BaseModel
 from services.user_metadata import (
-    get_metadata, set_app_metadata, merge_app_metadata,
-    set_user_metadata, merge_user_metadata, delete_metadata,
+    delete_metadata,
+    get_metadata,
+    merge_app_metadata,
+    merge_user_metadata,
+    set_app_metadata,
+    set_user_metadata,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/metadata", tags=["user-metadata"])
 

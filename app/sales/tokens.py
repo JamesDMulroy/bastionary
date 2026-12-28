@@ -13,19 +13,19 @@ import binascii
 import hashlib
 import json
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from models.license import License
 from models.license_machine import LicenseMachine
 from models.product import Product
-from sales import SalesError, product_config
 from services.license import activate_license
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
+
+from sales import SalesError, product_config
 
 
 def load_signing_key(path: str) -> Ed25519PrivateKey:
@@ -93,7 +93,7 @@ async def activate_app(db: AsyncSession, *, license_key: str, product_slug: str,
     payload = {
         "product": product_slug,
         "tier": tier,
-        "expiry": int(expiry.replace(tzinfo=timezone.utc).timestamp()) if expiry else None,
+        "expiry": int(expiry.replace(tzinfo=UTC).timestamp()) if expiry else None,
         "issued_to_hash": hashlib.sha256(machine_fingerprint.encode("utf-8")).hexdigest(),
         "issued_at": int(time.time()),
         "license_id": str(lic.id),
@@ -104,7 +104,7 @@ async def activate_app(db: AsyncSession, *, license_key: str, product_slug: str,
 
 async def my_machines(db: AsyncSession, *, license_key: str) -> dict:
     """The key holder's own active devices. The secret key proves ownership."""
-    now = datetime.utcnow()
+    now = datetime.now(UTC).replace(tzinfo=None)
     lic = (await db.execute(select(License).where(
         License.key == license_key, License.status == "active", License.revoked_at.is_(None),
         (License.expires_at.is_(None) | (License.expires_at > now)),

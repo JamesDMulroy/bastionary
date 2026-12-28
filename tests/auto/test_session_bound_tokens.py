@@ -4,20 +4,22 @@ Session-bound tokens are the default (require_session_bound_tokens=True): a
 bearer token with no `sid` is refused. These tests cover the paths that used to
 mint unbound tokens: the device grant, the CLI MFA command, and agent JWTs.
 """
+from datetime import UTC
+
+import models  # noqa: F401  -- register every table
 import pytest
+import services.auth as auth_svc
+import services.custom_claims  # noqa: F401  -- user_claims table
+from commands import definitions
+from database import Base
 from fastapi.security import HTTPAuthorizationCredentials
+from middleware.auth import get_current_user
+from models.user import Session as UserSession
+from models.user import User
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.requests import Request
-
-import models  # noqa: F401  -- register every table
-import services.custom_claims  # noqa: F401  -- user_claims table
-import commands.definitions as definitions
-import services.auth as auth_svc
-from database import Base
-from middleware.auth import get_current_user
-from models.user import Session as UserSession, User
 from utils.security import decode_token
 
 
@@ -70,11 +72,12 @@ async def test_device_grant_issues_a_session_bound_token_once(db):
     refreshed = await auth_svc.refresh(db, result["refresh_token"])
     await _assert_bound(db, refreshed["access_token"], user)
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
+
     from models.device_auth import DeviceAuthGrant
     row = (await db.execute(select(DeviceAuthGrant))).scalar_one()
     assert row.status == "consumed"
-    row.last_polled_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=30)
+    row.last_polled_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=30)
     await db.flush()
     replay = await poll_device_token(db, grant["device_code"], "cli")
     assert replay["error"] == "invalid_grant"

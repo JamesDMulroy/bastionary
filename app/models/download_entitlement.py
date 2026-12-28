@@ -8,10 +8,9 @@ is never stored: only its SHA-256, so a database read cannot be replayed.
 import uuid
 from datetime import datetime
 
+from database import Base
 from sqlalchemy import DateTime, ForeignKey, Integer, String, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class DownloadEntitlement(Base):

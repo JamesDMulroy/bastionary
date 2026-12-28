@@ -3,24 +3,21 @@
 Each test pins one boundary: a token, webhook or licence action that used to
 reach further than it should.
 """
-from datetime import datetime, timedelta, timezone
-
-import pytest
-import pytest_asyncio
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from datetime import UTC, datetime, timedelta
 
 import models  # noqa: F401  Register every relationship target.
+import pytest
+import pytest_asyncio
 from database import Base
 from models.license import License
 from models.license_machine import LicenseMachine
 from models.oidc import OIDCClient
 from models.user import Session, User
+from services import captcha, license_transfer, oidc_provider
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import BastionError
 from utils.security import create_access_token, hash_token
-import services.captcha as captcha
-import services.license_transfer as license_transfer
-import services.oidc_provider as oidc_provider
 
 CLIENT_ID = "synthetic-client"
 CLIENT_SECRET = "synthetic-client-secret"
@@ -28,7 +25,7 @@ ACCESS = "urn:ietf:params:oauth:token-type:access_token"
 
 
 def _now():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 @pytest_asyncio.fixture

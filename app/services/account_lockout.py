@@ -1,11 +1,10 @@
 """Account lockout service — track failed login attempts and lock accounts."""
 
-from datetime import datetime, timedelta, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
+from datetime import UTC, datetime, timedelta
 
 from models.user import User
-
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Config
 MAX_FAILED_ATTEMPTS = 5
@@ -20,7 +19,7 @@ async def record_failed_attempt(db: AsyncSession, user_id: str) -> dict:
     if not user:
         return {"locked": False}
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     # Reset counter if last failure was long ago
     if user.failed_login_at:
@@ -79,7 +78,7 @@ async def check_lockout(db: AsyncSession, user_id: str) -> tuple[bool, str | Non
     if not user.locked_until:
         return False, None
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     locked_until = user.locked_until.replace(tzinfo=None)
 
     if now < locked_until:

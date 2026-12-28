@@ -6,12 +6,11 @@ Claims are stored in the DB and merged into JWT payloads at token creation time.
 
 import json
 import uuid
-from datetime import datetime, timezone
-
-from sqlalchemy import Column, String, DateTime, JSON, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import JSON, Column, DateTime, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class UserClaims(Base):
@@ -21,8 +20,8 @@ class UserClaims(Base):
     user_id = Column(String(36), nullable=False, index=True, unique=True)
     public_claims = Column(JSON, default=dict)   # included in access tokens
     private_claims = Column(JSON, default=dict)   # included only in ID tokens / userinfo
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 # Max total size of claims JSON (prevent abuse)
@@ -49,7 +48,7 @@ async def set_public_claims(db: AsyncSession, user_id: str, claims: dict) -> dic
 
     if row:
         row.public_claims = claims
-        row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     else:
         row = UserClaims(user_id=user_id, public_claims=claims)
         db.add(row)
@@ -66,7 +65,7 @@ async def set_private_claims(db: AsyncSession, user_id: str, claims: dict) -> di
 
     if row:
         row.private_claims = claims
-        row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     else:
         row = UserClaims(user_id=user_id, private_claims=claims)
         db.add(row)
@@ -86,7 +85,7 @@ async def merge_public_claims(db: AsyncSession, user_id: str, claims: dict) -> d
         existing.update(claims)
         _validate_claims(existing)
         row.public_claims = existing
-        row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     else:
         row = UserClaims(user_id=user_id, public_claims=claims)
         db.add(row)

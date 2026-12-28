@@ -15,18 +15,18 @@ Nothing is stored. Admin-only, like the other model routes.
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from authz_engine.analyze import analyze_model
 from authz_engine.dsl import DSLParseError, parse_model
 from authz_engine.model import AuthorizationModel, validate_references
 from database import get_db
-from routers.fga_model import _version, require_fga_admin
-import services.fga_impact as fga_impact
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from services import fga_impact
 from services.fga_service import store_for
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import success_response
+
+from routers.fga_model import _version, require_fga_admin
 
 router = APIRouter(prefix="/fga/model", tags=["fga"])
 

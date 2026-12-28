@@ -64,9 +64,10 @@ async def test_apple_callback_rejects_unverified_identity_before_account_lookup(
 def apple_keys(request,monkeypatch):
     # covers: BAS-001
     import threading
+
     import jwt
-    from cryptography.hazmat.primitives.asymmetric import rsa,padding
     from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
     service=importlib.import_module(request.param)
     private=rsa.generate_private_key(public_exponent=65537,key_size=2048)
     numbers=private.public_key().public_numbers()
@@ -154,7 +155,8 @@ async def test_apple_missing_flow_nonce_and_wrong_algorithm_do_not_fetch_keys(ap
 
 def test_apple_authorization_nonce_is_bound_to_one_use_state(apple_keys,monkeypatch):
     # covers: BAS-001
-    from urllib.parse import parse_qs,urlsplit
+    from urllib.parse import parse_qs, urlsplit
+
     from utils.errors import AuthError
     service,_,_=apple_keys
     monkeypatch.setattr(service,'_pending_states',{})

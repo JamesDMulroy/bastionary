@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import html as _html
 
+from database import get_db
 from fastapi import APIRouter, Depends, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from services import auth as auth_svc
 from services import managed_login as managed_login_svc
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, ValidationError
 
 router = APIRouter(tags=["managed-login"])

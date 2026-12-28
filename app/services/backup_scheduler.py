@@ -24,7 +24,7 @@ import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -118,7 +118,7 @@ def _run_pg_dump(database_url: str, out_path: Path) -> tuple[bool, str | None]:
         if proc.returncode != 0:
             return False, proc.stderr.decode("utf-8", errors="replace")[:500]
         return True, None
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return False, f"{type(exc).__name__}: {exc}"
 
 
@@ -135,10 +135,10 @@ def _upload_to_hetzner(path: Path, target: dict[str, str]) -> tuple[bool, str | 
             aws_access_key_id=target["access"],
             aws_secret_access_key=target["secret"],
         )
-        key = f"bastionary/{datetime.now(timezone.utc):%Y/%m/%d}/{path.name}"
+        key = f"bastionary/{datetime.now(UTC):%Y/%m/%d}/{path.name}"
         client.upload_file(str(path), target["bucket"], key)
         return True, f"s3://{target['bucket']}/{key}"
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return False, f"{type(exc).__name__}: {exc}"
 
 
@@ -157,7 +157,7 @@ def _rotate(backup_dir: Path, cfg: ScheduleConfig) -> int:
     seen_weeks: set[str] = set()
     seen_months: set[str] = set()
     for p in artifacts:
-        ts = datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc)
+        ts = datetime.fromtimestamp(p.stat().st_mtime, tz=UTC)
         wk = f"{ts.year}-W{ts.isocalendar().week}"
         mo = f"{ts.year}-{ts.month:02d}"
         if wk not in seen_weeks and len(seen_weeks) < cfg.keep_weekly:
@@ -247,7 +247,7 @@ async def _scheduler_loop() -> None:
     while _config.enabled:
         try:
             await run_once()
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("backup run crashed")
         await asyncio.sleep(_config.every_seconds)
 
@@ -276,6 +276,5 @@ def stop() -> None:
 
 
 def reset_for_tests() -> None:
-    global _loop_task
     stop()
     _history.clear()

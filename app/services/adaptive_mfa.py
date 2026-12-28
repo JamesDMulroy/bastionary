@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from models.user import User
 
-
 # Risk score threshold above which MFA is enforced
 MFA_TRIGGER_SCORE = 30
 

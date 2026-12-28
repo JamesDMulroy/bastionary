@@ -8,12 +8,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
-
-from commands.registry import registry
 from middleware.command_rate_limiter import register_command_limit
+from pydantic import BaseModel, Field
 from sales import checkout, downloads, launch_offer, recovery, tokens
 from services import feedback
+
+from commands.registry import registry
 
 
 class _Params(BaseModel):

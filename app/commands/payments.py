@@ -9,15 +9,15 @@ confirms it.
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field
-
-from commands.registry import registry
-from config import get_settings
 import services.app as app_svc
 from models.license import License
 from payments import registry as providers
+from pydantic import BaseModel, Field
 from tenancy import get_current_tenant
 from utils.errors import NotFoundError, ValidationError
+
+from commands.registry import registry
+from config import get_settings
 
 
 class CheckoutParams(BaseModel):

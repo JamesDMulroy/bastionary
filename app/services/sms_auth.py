@@ -9,14 +9,12 @@ import hmac
 import logging
 import random
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import String, Boolean, DateTime, func
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import select
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import Boolean, DateTime, String, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
 from utils.errors import AuthError, ValidationError
 
 logger = logging.getLogger("bastion.sms_auth")
@@ -79,7 +77,7 @@ async def send_sms_code(db: AsyncSession, phone: str) -> dict:
         raise ValidationError("Phone number is required")
 
     code = _generate_code()
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires = now + timedelta(minutes=_CODE_TTL_MINUTES)
 
     record = SMSCode(
@@ -99,7 +97,7 @@ async def send_sms_code(db: AsyncSession, phone: str) -> dict:
 async def verify_sms_code(db: AsyncSession, phone: str, code: str) -> bool:
     """Verify a code for the given phone. Marks it used. Raises AuthError on failure."""
     phone = phone.strip()
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     result = await db.execute(
         select(SMSCode).where(
@@ -125,6 +123,7 @@ async def sms_login(db: AsyncSession, phone: str, code: str) -> dict:
     await verify_sms_code(db, phone, code)
 
     from models.user import User
+
     import services.auth as auth_svc
 
     result = await db.execute(select(User).where(User.phone_number == phone))
@@ -147,14 +146,14 @@ async def sms_login(db: AsyncSession, phone: str, code: str) -> dict:
             display_name=phone,
             phone_number=phone,
             phone_verified=True,
-            phone_verified_at=datetime.now(timezone.utc).replace(tzinfo=None),
+            phone_verified_at=datetime.now(UTC).replace(tzinfo=None),
         )
         db.add(user)
         await db.flush()
         await db.refresh(user)
     elif not user.phone_verified:
         user.phone_verified = True
-        user.phone_verified_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        user.phone_verified_at = datetime.now(UTC).replace(tzinfo=None)
         await db.flush()
 
     return await auth_svc.create_login_session(db, user)

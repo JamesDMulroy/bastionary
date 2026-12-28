@@ -8,9 +8,7 @@ per the 100% coverage mandate.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-
-from middleware.auth import require_user, require_superadmin
+from middleware.auth import require_superadmin, require_user
 from middleware.rate_limit import (
     TIER_DEFAULTS,
     check_tenant_quota,
@@ -19,6 +17,7 @@ from middleware.rate_limit import (
     set_tenant_override,
 )
 from models.user import User
+from pydantic import BaseModel, Field
 from utils.errors import ValidationError, success_response
 
 router = APIRouter(prefix="/rate-limit/tenant", tags=["rate-limit", "tenant"])

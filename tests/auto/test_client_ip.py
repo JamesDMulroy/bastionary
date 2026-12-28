@@ -1,7 +1,6 @@
 from types import SimpleNamespace
 
 from starlette.datastructures import Headers
-
 from utils.client_ip import get_client_ip
 
 

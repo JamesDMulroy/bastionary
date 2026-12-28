@@ -1,20 +1,21 @@
 """License service — create, validate, activate, revoke, list."""
 
-import secrets
 import hashlib
-from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+import secrets
+from datetime import UTC, datetime
 
 from models.license import License
 from models.product import Product
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
+
 from services.license_machines import record_activation
 
 
 def _utc_naive_now() -> datetime:
     """Return current UTC time as a naive datetime (to match DB schema)."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _to_naive_utc(dt: datetime | None) -> datetime | None:
@@ -22,7 +23,7 @@ def _to_naive_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
     if dt.tzinfo is not None:
-        return dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return dt.astimezone(UTC).replace(tzinfo=None)
     return dt
 
 
@@ -171,8 +172,8 @@ async def activate_license(
     # This is the authoritative idempotency check (handles multi-machine licenses
     # correctly, unlike the legacy single machine_fingerprint column which only
     # stores the last-activated machine).
-    from sqlalchemy import and_
     from models.license_machine import LicenseMachine
+    from sqlalchemy import and_
     existing_machine_result = await db.execute(
         select(LicenseMachine).where(
             and_(
@@ -235,7 +236,8 @@ async def deactivate_license(
     tracking. Falls back to legacy single-fingerprint deactivation for licenses that
     predate the license_machines table.
     """
-    from services.license_machines import deactivate_machine as machines_deactivate, ensure_can_manage
+    from services.license_machines import deactivate_machine as machines_deactivate
+    from services.license_machines import ensure_can_manage
 
     # Prefer the per-machine table which validates fingerprint ownership.
     try:
@@ -244,7 +246,7 @@ async def deactivate_license(
             "deactivated": True,
             "license_id": result["license_id"],
             "tier": None,  # not tracked in machines service result
-            "activation_count": result["activations_remaining"] if "activations_remaining" in result else 0,
+            "activation_count": result.get("activations_remaining", 0),
             "activations_remaining": result["activations_remaining"],
         }
     except ValidationError:

@@ -11,8 +11,9 @@ import base64
 import json
 from urllib.parse import urlparse
 
-from config import get_settings
 from utils.errors import AuthError, BastionError
+
+from config import get_settings
 
 
 def server_rp_id() -> str:

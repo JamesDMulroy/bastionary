@@ -1,5 +1,7 @@
 import inspect
+
 import database
+
 
 def test_database_attributes():
     assert hasattr(database, 'Base')

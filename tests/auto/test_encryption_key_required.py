@@ -5,11 +5,11 @@ import config
 
 
 def _prod(**kw):
-    base = dict(
-        debug=False,
-        jwt_secret="j" * 40,
-        superadmin_password="a-long-unique-admin-password",
-    )
+    base = {
+        "debug": False,
+        "jwt_secret": "j" * 40,
+        "superadmin_password": "a-long-unique-admin-password",
+    }
     base.update(kw)
     return config.Settings(**base)
 

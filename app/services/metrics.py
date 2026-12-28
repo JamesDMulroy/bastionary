@@ -1,14 +1,14 @@
 """System metrics service."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-
-from models.user import User
+from models.app import App
+from models.audit import AuditLog
 from models.license import License
 from models.product import Product
-from models.audit import AuditLog
-from models.app import App
 from models.team import Team
+from models.user import User
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from config import get_settings
 
 

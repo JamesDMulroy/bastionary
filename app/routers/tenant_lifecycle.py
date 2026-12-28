@@ -6,10 +6,9 @@ Implements [PLANNED] Tenant lifecycle / data purge.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
 from services import tenant_lifecycle as svc
 from utils.errors import ConflictError, NotFoundError, success_response
 

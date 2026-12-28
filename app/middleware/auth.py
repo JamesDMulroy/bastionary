@@ -1,18 +1,18 @@
 import logging
-from datetime import datetime, timezone
-
-from fastapi import Depends, Request, HTTPException
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
 
 from database import get_db
-from utils.security import decode_token
-from services.audit import validate_api_key
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from models.user import Session, User
 from services import api_key_scopes
-from models.user import User, Session
-from config import get_settings
+from services.audit import validate_api_key
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
+from utils.security import decode_token
+
+from config import get_settings
 
 logger = logging.getLogger("bastion.auth")
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -31,9 +31,7 @@ def _is_impersonation_payload(payload: dict) -> bool:
         return True
     if payload.get("impersonation_id"):
         return True
-    if payload.get("original_user_id") or payload.get("impersonated_by"):
-        return True
-    return False
+    return bool(payload.get("original_user_id") or payload.get("impersonated_by"))
 
 
 async def _enforce_impersonation_validity(payload: dict, db: AsyncSession, request: Request) -> None:
@@ -80,7 +78,7 @@ async def _enforce_impersonation_validity(payload: dict, db: AsyncSession, reque
                     "message": "Impersonation session has been ended"},
         )
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     if record.expires_at is not None and record.expires_at < now:
         logger.info("impersonation_token_rejected_expired id=%s expires_at=%s",
                     impersonation_id, record.expires_at.isoformat())
@@ -167,7 +165,7 @@ async def _enforce_session_binding(payload: dict, db: AsyncSession, request: Req
                     "message": "Session has been revoked."},
         )
     # Session.expires_at is a naive UTC datetime (see models/user.py).
-    now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_naive = datetime.now(UTC).replace(tzinfo=None)
     if session.expires_at and session.expires_at < now_naive:
         logger.warning(
             "session_expired sid=%s sub=%s ip=%s",

@@ -1,23 +1,22 @@
 """FGA decision log and its JSONL / CEF export (merge plan W10)."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
 import commands.definitions  # noqa: F401 -- register the real command handlers
+import models  # noqa: F401
+import pytest
 from authz_engine.persistence import DecisionLog
 from database import Base, get_db
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from models.user import User
 from routers import authz_v1, execute, fga
 from services import audit as audit_svc
 from services import fga_decisions as fd
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 TUPLE = {"object_type": "doc", "object_id": "readme", "relation": "viewer",
          "subject_type": "user", "subject_id": "al"}
@@ -141,7 +140,7 @@ async def test_only_log_readers_see_the_log(env):
 async def test_retention_prune_and_off_switch(env, monkeypatch):
     client, keys, factory = env
     async with factory() as db:
-        old = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=40)
+        old = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=40)
         db.add(DecisionLog(ts=old, namespace="default", subject="user:x", action="viewer",
                            resource="doc:1", allowed=False))
         await fd.record(db, namespace="default", subject="user:y", action="viewer",

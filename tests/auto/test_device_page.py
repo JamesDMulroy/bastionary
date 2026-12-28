@@ -57,8 +57,9 @@ def test_login_next_accepts_only_same_origin_paths():
 
 
 async def test_verification_uri_points_at_this_app(monkeypatch):
-    import config
     from services import device_auth
+
+    import config
 
     settings = SimpleNamespace(app_url="https://app.example.test/",
                                cors_origins=["https://marketing.example.test"])

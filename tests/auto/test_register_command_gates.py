@@ -3,12 +3,11 @@
 An instance that turns public registration off, or requires a CAPTCHA, must not
 accept a sign-up through the command API instead.
 """
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-from database import Base
 import models.user  # noqa: F401
+import pytest
 from commands import definitions
+from database import Base
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import BastionError
 
 PARAMS = {"email": "new@example.com", "username": "newuser", "password": "CorrectHorseBatteryStaple!9"}
@@ -61,6 +60,7 @@ def test_developer_page_names_only_real_commands():
     """Every command the developer page shows can actually be called."""
     import re
     from pathlib import Path
+
     from commands.registry import registry
 
     page = (Path(__file__).resolve().parents[2] / "app" / "hosted" / "developers.html").read_text(encoding="utf-8")

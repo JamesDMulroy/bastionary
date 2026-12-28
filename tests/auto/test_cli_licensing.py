@@ -8,11 +8,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "cli"))
 
-from typer.testing import CliRunner  # noqa: E402
-
-from bastionary_cli import licensing  # noqa: E402
-from bastionary_cli.client import BastionaryError  # noqa: E402
-from bastionary_cli.main import app  # noqa: E402
+from bastionary_cli import licensing
+from bastionary_cli.client import BastionaryError
+from bastionary_cli.main import app
+from typer.testing import CliRunner
 
 runner = CliRunner()
 

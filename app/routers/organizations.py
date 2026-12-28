@@ -1,19 +1,24 @@
-from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel, Field
-from typing import Optional
+
+import services.org_activity as org_activity_svc
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends, Query, Request
+from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from services.organization import add_domain as svc_add_domain
+from services.organization import (
+    create_org,
+    delete_org,
+    list_orgs,
+    require_org_owner,
+    update_org,
+)
+from services.organization import get_ancestors as svc_get_ancestors
+from services.organization import get_children as svc_get_children
+from services.organization import verify_domain as svc_verify_domain
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, api_error, error_response, success_response
-from services.organization import (
-    create_org, update_org, delete_org, list_orgs,
-    get_children as svc_get_children, get_ancestors as svc_get_ancestors,
-    add_domain as svc_add_domain, verify_domain as svc_verify_domain,
-    require_org_owner,
-)
-import services.org_activity as org_activity_svc
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
@@ -21,18 +26,18 @@ router = APIRouter(prefix="/organizations", tags=["organizations"])
 class OrganizationCreate(BaseModel):
     name: str = Field(..., min_length=1)
     slug: str = Field(..., min_length=1)
-    parent_id: Optional[str] = None
+    parent_id: str | None = None
 
 class OrganizationUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1)
-    slug: Optional[str] = Field(None, min_length=1)
-    parent_id: Optional[str] = None
+    name: str | None = Field(None, min_length=1)
+    slug: str | None = Field(None, min_length=1)
+    parent_id: str | None = None
 
 class OrganizationResponse(BaseModel):
     id: str
     name: str
     slug: str
-    parent_id: Optional[str] = None
+    parent_id: str | None = None
     children_count: int = 0
 
 class DomainResponse(BaseModel):
@@ -54,7 +59,7 @@ async def create_organization(
 
 @router.get("/")
 async def list_organizations(
-    parent_id: Optional[int] = None,
+    parent_id: int | None = None,
     db: AsyncSession = Depends(get_db),
     user: User = Depends(require_user),
 ):
@@ -158,7 +163,7 @@ async def verify_domain_route(
 @router.get("/{id}/activity")
 async def get_org_activity(
     id: str,
-    event: Optional[str] = Query(None),
+    event: str | None = Query(None),
     page: int = Query(1, ge=1),
     per_page: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
@@ -177,9 +182,9 @@ async def get_org_activity(
 
 class OrgEventBody(BaseModel):
     event: str = Field(..., min_length=1, max_length=64)
-    target_type: Optional[str] = None
-    target_id: Optional[str] = None
-    metadata: Optional[dict] = None
+    target_type: str | None = None
+    target_id: str | None = None
+    metadata: dict | None = None
 
 
 @router.post("/{id}/activity")

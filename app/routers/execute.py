@@ -1,25 +1,24 @@
 """Command execution router — the core API endpoint."""
 
-import logging
 import json
+import logging
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import ValidationError as PydanticValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-
-from database import get_db
-from middleware.auth import get_current_user, _is_impersonation_payload, require_user
-from models.user import User
 from commands.registry import registry
+from database import get_db
+from fastapi import APIRouter, Depends, Request
+from middleware.auth import _is_impersonation_payload, get_current_user, require_user
+from models.user import User
+from pydantic import ValidationError as PydanticValidationError
 from schemas.common import CommandRequest, CommandResponse
+from services.audit import log_command
+from services.permission import check_permission
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response, success_response
 from utils.rate_limit_decorator import rate_limit
 from utils.security import decode_token
-from services.audit import log_command
-from services.permission import check_permission
 
 router = APIRouter()
 
@@ -61,7 +60,7 @@ def _bump(cmd: str, outcome: str) -> None:
 # are re-exported here so existing call sites + tests resolve them via this module.
 # ---------------------------------------------------------------------------
 
-from services.idempotency_store import (  # noqa: E402
+from services.idempotency_store import (
     idempotency_get,
     idempotency_store,
 )
@@ -123,7 +122,7 @@ async def execute_command(
     from middleware.command_rate_limiter import check_command_rate_limit, get_command_limit
     if get_command_limit(body.command) is not None:
         identity = user.id if user is not None else ("ip:" + (get_client_ip(request, default=None) or "unknown"))
-        allowed, remaining, reset_at = await check_command_rate_limit(identity, None, body.command)
+        allowed, _remaining, _reset_at = await check_command_rate_limit(identity, None, body.command)
         if not allowed:
             _bump(body.command, "err")
             return error_response(body.command, "RATE_LIMITED", "Too many requests for this command. Try again later.")
@@ -161,7 +160,7 @@ async def execute_command(
                               params=body.params,
                               error_message="impersonation_forbidden")
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         return error_response(
             body.command,
             "IMPERSONATION_FORBIDDEN",
@@ -182,7 +181,7 @@ async def execute_command(
                                       user_id=user.id if user else None,
                                       params=body.params)
                 except Exception:
-                    pass
+                    logger.debug("ignored error", exc_info=True)
                 return error_response(body.command, "FORBIDDEN", f"Permission required: {perm}")
 
     params = body.params
@@ -229,13 +228,13 @@ async def execute_command(
         try:
             await db.rollback()
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         try:
             await log_command(db, body.command, "error",
                               user_id=actor_user_id,
                               params=body.params, error_message=e.message)
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         return error_response(body.command, e.code, e.message)
     except Exception as e:
         _bump(body.command, "err")
@@ -257,14 +256,14 @@ async def execute_command(
         try:
             await db.rollback()
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         try:
             await log_command(db, body.command, "error",
                               user_id=actor_user_id,
                               params=body.params,
                               error_message="Internal command failure; reference " + error_reference)
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
         return error_response(body.command, "INTERNAL_ERROR", "An internal error occurred")
 
     _bump(body.command, "ok")

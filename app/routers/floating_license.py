@@ -2,15 +2,14 @@
 
 from datetime import datetime
 
+import services.floating_license as floating_svc
+from database import get_db
 from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
+from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin
-from models.user import User
 from utils.errors import BastionError, error_response, success_response
-import services.floating_license as floating_svc
 
 router = APIRouter(prefix="/licenses/floating", tags=["license", "floating"])
 

@@ -1,4 +1,5 @@
-from utils.errors import api_error, ForbiddenError
+from utils.errors import ForbiddenError, api_error
+
 """CA04 contracts for declared refusal monitoring."""
 # covers: BAS-036
 import asyncio
@@ -6,24 +7,21 @@ import json
 import uuid
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import httpx
 import pytest
 import pytest_asyncio
+from database import Base
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
-
-from database import Base
 from middleware.security_audit import SecurityAuditMiddleware
 from models.security_audit import SecurityAuditEntry, SecurityAuditHead
 from services import security_audit as audit
 from services.security_audit import AuditPersistenceError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 from utils.errors import error_response, success_response
-from utils.errors import ForbiddenError, api_error
 
 
 @pytest_asyncio.fixture
@@ -59,7 +57,7 @@ def test_error_response_preserves_legacy_shape_and_logs_only_safe_fields(caplog,
     payload = json.loads(record.message)
     assert payload["event_kind"] == "api.refusal.reported"
     assert payload["command"] == command and payload["reason_code"] == "FORBIDDEN"
-    assert datetime.fromisoformat(payload["timestamp"].replace("Z", "+00:00")).tzinfo is not None
+    assert datetime.fromisoformat(payload["timestamp"]).tzinfo is not None
     assert all(secret not in record.message for secret in (raw_message, "private@example.invalid", "synthetic-token", "/secret/path"))
 
     error_response("ATTACKER.CMD", "ATTACKER_CODE", raw_message)
@@ -131,7 +129,6 @@ async def test_middleware_propagates_cancellation_and_resets_context():
 @pytest.mark.asyncio
 async def test_http_200_error_envelope_is_durably_audited_before_headers(refusal_sessions, monkeypatch):
     # covers: BAS-036
-    from commands.registry import registry
     command = _register_test_command(monkeypatch)
     monkeypatch.setattr(audit, "async_session", refusal_sessions)
     app = FastAPI()
@@ -260,7 +257,6 @@ async def test_multiple_declarations_are_retained_and_drained_once(monkeypatch):
 @pytest.mark.asyncio
 async def test_refusal_audit_failure_preserves_200_response_and_sanitizes_log(monkeypatch, caplog):
     # covers: BAS-036
-    from commands.registry import registry
     from middleware import security_audit as middleware
     command = _register_test_command(monkeypatch)
     calls = []

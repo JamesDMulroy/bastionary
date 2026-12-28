@@ -7,15 +7,15 @@ Ed25519 key, bound to that machine, with a grace period past expiry. The
 install checks the file offline with the public key alone.
 """
 
-from sqlalchemy import select
-
-from config import get_settings
 from models.license import License
 from models.user import User
-from services import license as license_svc
-from services.license_file import MAX_GRACE_DAYS, generate_license_file, verify_license_file
+from sqlalchemy import select
 from tenancy import get_current_tenant
 from utils.errors import NotFoundError
+
+from config import get_settings
+from services import license as license_svc
+from services.license_file import MAX_GRACE_DAYS, generate_license_file, verify_license_file
 
 
 async def _owned_by_key(db, key: str, requester) -> License:

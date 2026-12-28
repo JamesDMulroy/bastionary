@@ -1,19 +1,18 @@
 """A successful logout must be visible to an independent database reader.
 covers: BAS-001
 """
-from types import SimpleNamespace
 import importlib
+from datetime import UTC
+from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker,create_async_engine
-
-import models  # Register relationship targets without opening an application DB.
-from database import Base
-from models.user import User,Session
-from utils.security import hash_token
 import services.auth as auth_service
-import services.revocation_hub as revocation_hub
+from database import Base
+from models.user import Session, User
+from services import revocation_hub
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from utils.security import hash_token
 
 
 @pytest.mark.asyncio
@@ -35,8 +34,8 @@ async def test_logout_success_is_already_committed_for_next_request(tmp_path,mon
         async with engine.begin() as connection:
             await connection.run_sync(lambda c:Base.metadata.create_all(c,tables=[User.__table__,Session.__table__]))
             await connection.execute(User.__table__.insert().values(id=uid,email='synthetic@example.invalid',username=uid,password_hash='!',is_active=True))
-            from datetime import datetime,timedelta,timezone
-            await connection.execute(Session.__table__.insert().values(id=sid,user_id=uid,refresh_token_hash=hash_token(refresh),expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(days=1),revoked=False))
+            from datetime import datetime, timedelta
+            await connection.execute(Session.__table__.insert().values(id=sid,user_id=uid,refresh_token_hash=hash_token(refresh),expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(days=1),revoked=False))
         async with sessions() as request_session:
             result=await router.logout(body=router.LogoutParams(refresh_token=refresh),request=None,user=SimpleNamespace(id=uid),db=request_session)
             assert result['data']['logged_out'] is True

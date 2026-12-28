@@ -13,10 +13,9 @@ from __future__ import annotations
 
 import logging
 
+from models.user import User
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.user import User
 
 logger = logging.getLogger("bastion.domain_auto_join")
 

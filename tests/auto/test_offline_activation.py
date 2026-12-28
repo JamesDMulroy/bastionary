@@ -1,19 +1,18 @@
 """Offline activation (merge plan K4): machine-bound Ed25519 files with a grace period."""
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
+import commands.offline  # noqa: F401 - registers the commands
 import models  # noqa: F401 - registers every table
+import pytest
+from commands.registry import registry
 from database import Base
 from models.app import App
 from models.user import User
-import commands.offline  # noqa: F401 - registers the commands
-from commands.registry import registry
 from services import jwt_keys, license_file
 from services import license as license_svc
 from services import offline_activation as offline
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from tenancy import tenant_scope
 from utils.errors import NotFoundError, ValidationError
 
@@ -95,9 +94,8 @@ async def test_other_tenant_key_is_not_found(db):
     lic = await _lic(db)
     lic.tenant_id = "seller-a"
     await db.flush()
-    with tenant_scope("seller-b"):
-        with pytest.raises(NotFoundError):
-            await offline.activate_offline(db, key=lic.key, machine_fingerprint="m1", requester=_user("u1"))
+    with tenant_scope("seller-b"), pytest.raises(NotFoundError):
+        await offline.activate_offline(db, key=lic.key, machine_fingerprint="m1", requester=_user("u1"))
 
 
 async def test_seat_limit_and_deactivate_frees_it(db):
@@ -118,7 +116,7 @@ def _file(expires_at, grace_days):
 
 
 def test_grace_window_then_expired():
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     in_grace = offline.verify_offline(_file((now - timedelta(days=2)).isoformat(), 5), "m1")
     assert in_grace["valid"] and in_grace["status"] == "grace" and in_grace["payload"]["grace_until"]
     gone = offline.verify_offline(_file((now - timedelta(days=6)).isoformat(), 5), "m1")

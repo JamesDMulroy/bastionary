@@ -6,11 +6,11 @@ Uses `_service` suffix to avoid collision with the existing `apps` router.
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
-from routers._service_status import build_service_status_payload
 from utils.errors import success_response
+
+from routers._service_status import build_service_status_payload
 
 router = APIRouter(prefix="/app-service", tags=["app_service"])
 

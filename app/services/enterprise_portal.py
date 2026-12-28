@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+from models.organization import Organization, OrganizationDomain
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import NotFoundError
 
-from models.organization import Organization, OrganizationDomain
 from services import enterprise_connections as connection_svc
 from services import managed_login as managed_login_svc
 from services.branding import branding_to_dict, get_or_create_branding, update_branding
 from services.saml_catalog import build_preset_config, list_presets
-from utils.errors import NotFoundError
 
 
 async def _get_org(db: AsyncSession, org_id: str) -> Organization:

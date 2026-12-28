@@ -25,6 +25,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import logging
 import os
 from functools import lru_cache
 
@@ -40,7 +41,7 @@ except ImportError:
 
 
 @lru_cache(maxsize=1)
-def _get_fernet() -> "Fernet | None":
+def _get_fernet() -> Fernet | None:
     """Return a Fernet instance derived from BASTION_ENCRYPTION_KEY, or None."""
     if not _HAS_CRYPTOGRAPHY:
         return None
@@ -53,7 +54,7 @@ def _get_fernet() -> "Fernet | None":
         try:
             return Fernet(raw_bytes)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
     # Derive a proper 32-byte key from the secret via HKDF-lite (SHA-256)
     key_bytes = hashlib.sha256(raw_bytes).digest()
     fernet_key = base64.urlsafe_b64encode(key_bytes)

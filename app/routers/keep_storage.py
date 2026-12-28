@@ -1,9 +1,7 @@
+from database import get_db
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
-
-from config import get_settings
-from database import get_db
-from middleware.auth import require_user, get_current_user
+from middleware.auth import require_user
 from services import keep_storage
 from services.keep_names import KeepNameError, check_name
 from services.keep_storage import (
@@ -12,8 +10,8 @@ from services.keep_storage import (
     KeepTooLarge,
 )
 
+from config import get_settings
 from routers.keep_common import audit, keep_error, resolve_tenant
-
 
 router = APIRouter(prefix="/storage", tags=["keep"])
 

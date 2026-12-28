@@ -1,23 +1,21 @@
 """MFA service — TOTP setup, verification, validation, and disable."""
 
-import io
 import base64
+import io
 import logging
 import threading
 import time
 
 import pyotp
 import qrcode
-from qrcode.image.pure import PyPNGImage
-
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from models.user import User
-from utils.security import create_access_token, decode_token
+from qrcode.image.pure import PyPNGImage
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError, ValidationError
-from services.encryption import encrypt_field, decrypt_field
+from utils.security import create_access_token, decode_token
 
+from services.encryption import decrypt_field, encrypt_field
 
 ISSUER_NAME = "Bastionary"
 MFA_TOKEN_EXPIRE_MINUTES = 10
@@ -150,7 +148,9 @@ async def validate_mfa(db: AsyncSession, mfa_token: str, code: str) -> User:
     # Wrong codes count toward the same lockout as wrong passwords, so one
     # mfa_token cannot be used to try every six-digit code.
     from services.account_lockout import (
-        check_lockout, clear_lockout, record_failed_attempt_committed,
+        check_lockout,
+        clear_lockout,
+        record_failed_attempt_committed,
     )
     is_locked, reason = await check_lockout(db, user.id)
     if is_locked:

@@ -5,11 +5,9 @@ import json
 import time
 from types import SimpleNamespace
 
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401 - registers every table
 import payments  # noqa: F401 - registers the adapters
+import pytest
 from database import Base
 from models.app import App
 from models.license import License
@@ -18,6 +16,7 @@ from payments import processor, registry
 from payments.base import EventType, LicenseUpdate, NormalizedEvent
 from payments.stripe import StripeProvider
 from sales import stripe_api
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import NotFoundError, ValidationError
 
 WHSEC = "whsec_test_provider"

@@ -1,10 +1,7 @@
 """Tests for the Keep storage service."""
 
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401
-from config import get_settings
+import pytest
 from database import Base
 from services import fga_service
 from services.keep_names import KeepNameError
@@ -22,6 +19,9 @@ from services.keep_storage import (
     storage_path,
     tenant_usage,
 )
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from config import get_settings
 
 
 @pytest.fixture

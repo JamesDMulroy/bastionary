@@ -4,23 +4,22 @@ Unscoped and legacy-scoped keys keep their owner's full access. A key with an
 authorization scope reaches only the authz/FGA routes and commands its scopes
 grant, and is refused everywhere else. Keys go through the real X-API-Key path.
 """
+import commands.definitions  # noqa: F401 -- register the real command handlers
+import models  # noqa: F401
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-import commands.definitions  # noqa: F401 -- register the real command handlers
-from database import Base, get_db
 from models.user import User
+from pydantic import ValidationError
 from routers import apps, authz_v1, execute, fga, fga_model
 from schemas.app import ApiKeyCreateParams
 from services import api_key_scopes as sc
 from services import audit as audit_svc
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-TUPLE = dict(object_type="doc", object_id="readme", relation="viewer",
-             subject_type="user", subject_id="al")
+TUPLE = {"object_type": "doc", "object_id": "readme", "relation": "viewer",
+             "subject_type": "user", "subject_id": "al"}
 
 
 def test_scope_map():

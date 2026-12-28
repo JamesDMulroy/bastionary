@@ -4,16 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from models.enterprise import ScimGroup
+from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-
-from models.enterprise import ScimGroup
-from models.user import User
-from services.scim import LIST_SCHEMA, ScimRequestContext
 from utils.errors import ConflictError, NotFoundError, ValidationError
 
+from services.scim import LIST_SCHEMA, ScimRequestContext
 
 GROUP_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:Group"
 

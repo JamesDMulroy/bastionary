@@ -12,18 +12,17 @@ Authentication is enforced upstream by the GraphQL router's context_getter.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
-from typing import AsyncGenerator, List, Optional
+from collections.abc import AsyncGenerator
+from datetime import UTC, datetime
 
 import strawberry
-
 
 # Module-level pubsub broker for Subscription.events.
 # Keyed by tenant_id -> list of asyncio.Queue subscribers.
 _SUBSCRIBERS: dict[str, list[asyncio.Queue]] = {}
 
 
-async def publish_event(tenant_id: str, event: "AuditEvent") -> None:
+async def publish_event(tenant_id: str, event: AuditEvent) -> None:
     """Fan out an AuditEvent to all subscribers for a tenant."""
     queues = _SUBSCRIBERS.get(tenant_id, [])
     for q in queues:
@@ -47,7 +46,7 @@ class User:
     email: str
     tenantId: strawberry.ID
     createdAt: str
-    roles: List[str]
+    roles: list[str]
 
 
 @strawberry.type
@@ -63,14 +62,14 @@ class AuditEvent:
 @strawberry.type
 class InviteResult:
     ok: bool
-    inviteId: Optional[strawberry.ID] = None
-    error: Optional[str] = None
+    inviteId: strawberry.ID | None = None
+    error: str | None = None
 
 
 @strawberry.type
 class RevokeResult:
     ok: bool
-    error: Optional[str] = None
+    error: str | None = None
 
 
 def _to_iso(dt) -> str:
@@ -79,17 +78,17 @@ def _to_iso(dt) -> str:
     if isinstance(dt, str):
         return dt
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     return dt.isoformat()
 
 
 @strawberry.type
 class Query:
     @strawberry.field
-    async def tenant(self, id: strawberry.ID) -> Optional[Tenant]:
+    async def tenant(self, id: strawberry.ID) -> Tenant | None:
         try:
-            from app.models.tenant import Tenant as TenantRow  # type: ignore
             from app.db import get_session  # type: ignore
+            from app.models.tenant import Tenant as TenantRow  # type: ignore
             async with get_session() as session:
                 row = await session.get(TenantRow, str(id))
                 if row is None:
@@ -104,10 +103,11 @@ class Query:
             return None
 
     @strawberry.field
-    async def user(self, id: strawberry.ID) -> Optional[User]:
+    async def user(self, id: strawberry.ID) -> User | None:
         try:
-            from app.models.user import User as UserRow  # type: ignore
             from app.db import get_session  # type: ignore
+
+            from app.models.user import User as UserRow  # type: ignore
             async with get_session() as session:
                 row = await session.get(UserRow, str(id))
                 if row is None:
@@ -129,19 +129,20 @@ class Query:
     async def audit(
         self,
         tenantId: strawberry.ID,
-        sinceISO: Optional[str] = None,
+        sinceISO: str | None = None,
         limit: int = 100,
-    ) -> List[AuditEvent]:
+    ) -> list[AuditEvent]:
         try:
-            from sqlalchemy import select
-            from app.models.audit import AuditEvent as AuditRow  # type: ignore
             from app.db import get_session  # type: ignore
+            from sqlalchemy import select
+
+            from app.models.audit import AuditEvent as AuditRow  # type: ignore
             limit = max(1, min(int(limit), 1000))
             async with get_session() as session:
                 stmt = select(AuditRow).where(AuditRow.tenant_id == str(tenantId))
                 if sinceISO:
                     try:
-                        since_dt = datetime.fromisoformat(sinceISO.replace("Z", "+00:00"))
+                        since_dt = datetime.fromisoformat(sinceISO)
                         stmt = stmt.where(AuditRow.created_at >= since_dt)
                     except ValueError:
                         pass

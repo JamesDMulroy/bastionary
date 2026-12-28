@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Boolean, Text, DateTime, JSON, ForeignKey, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
 class SAMLConfiguration(Base):

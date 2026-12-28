@@ -7,8 +7,9 @@ written in code.
 
 from __future__ import annotations
 
-from config import get_settings
 from utils.errors import BastionError
+
+from config import get_settings
 
 
 class SalesError(BastionError):

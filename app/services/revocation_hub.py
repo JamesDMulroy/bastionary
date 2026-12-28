@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +61,7 @@ async def publish_session_revoked(session_id: str, user_id: str) -> None:
             "type": "revoked",
             "session_id": str(session_id),
             "user_id": str(user_id),
-            "at": datetime.now(timezone.utc).isoformat(),
+            "at": datetime.now(UTC).isoformat(),
         })
     except Exception:
         logger.exception("publish_session_revoked_failed")

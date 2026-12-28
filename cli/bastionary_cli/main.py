@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import sys
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -44,7 +43,7 @@ def version():
 
 @app.command()
 def init(
-    api_url: Optional[str] = typer.Option(None, "--api-url", help="Bastionary API base URL"),
+    api_url: str | None = typer.Option(None, "--api-url", help="Bastionary API base URL"),
     skip_login: bool = typer.Option(False, "--skip-login"),
 ):
     """Interactive onboarding wizard — set API URL, log in, save profile."""
@@ -66,9 +65,8 @@ def init(
     else:
         console.print(f"[yellow]![/] Could not reach {cfg.api_url}: {h}")
 
-    if not skip_login:
-        if Prompt.ask("Log in now?", choices=["y", "n"], default="y") == "y":
-            login()
+    if not skip_login and Prompt.ask("Log in now?", choices=["y", "n"], default="y") == "y":
+        login()
 
     console.print(Panel.fit(
         "[bold green]All set.[/]\n"
@@ -79,8 +77,8 @@ def init(
 
 @app.command()
 def login(
-    email: Optional[str] = typer.Option(None, "--email", "-e"),
-    password: Optional[str] = typer.Option(None, "--password", "-p"),
+    email: str | None = typer.Option(None, "--email", "-e"),
+    password: str | None = typer.Option(None, "--password", "-p"),
 ):
     """Log in to the configured Bastionary instance."""
     cfg = CliConfig.load()
@@ -127,7 +125,7 @@ def status():
 @app.command(name="exec")
 def exec_cmd(
     command: str = typer.Argument(..., help="Command name, e.g. EMAIL.LIST_PROVIDERS"),
-    params: Optional[str] = typer.Option(None, "--params", "-p", help="JSON params"),
+    params: str | None = typer.Option(None, "--params", "-p", help="JSON params"),
 ):
     """Execute any Command-Code API command."""
     parsed: dict = {}
@@ -146,7 +144,7 @@ def exec_cmd(
 
 
 @app.command()
-def commands(prefix: Optional[str] = typer.Argument(None, help="Optional prefix filter (e.g. EMAIL.)")):
+def commands(prefix: str | None = typer.Argument(None, help="Optional prefix filter (e.g. EMAIL.)")):
     """List every command exposed by the server."""
     try:
         result = _client().execute("META.LIST_COMMANDS", {})

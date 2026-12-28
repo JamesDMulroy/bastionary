@@ -1,12 +1,11 @@
 """GDPR routes — data export, anonymization, retention policy, purge."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
 from models.user import User
-from services.gdpr import export_user_data, anonymize_user, get_data_retention_policy, purge_expired_data
+from services.gdpr import anonymize_user, export_user_data, get_data_retention_policy, purge_expired_data
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/gdpr", tags=["gdpr"])

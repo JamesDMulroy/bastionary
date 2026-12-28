@@ -1,14 +1,13 @@
 """Data retention management routes (admin only)."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.data_retention as retention_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.data_retention as retention_svc
 
 router = APIRouter(prefix="/admin/retention", tags=["admin"])
 

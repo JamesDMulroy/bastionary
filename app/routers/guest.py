@@ -1,8 +1,8 @@
+import services.guest_auth as guest_svc
 from fastapi import APIRouter, Request
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from utils.errors import BastionError, error_response, success_response
-import services.guest_auth as guest_svc
 
 router = APIRouter(prefix="/auth/guest", tags=["auth", "guest"])
 limiter = Limiter(key_func=get_remote_address)

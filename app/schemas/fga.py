@@ -1,5 +1,5 @@
 """Request shapes for relation tuples, shared by the /fga routes and the FGA.* commands."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -35,7 +35,7 @@ class TupleWrite(TupleDelete):
     @classmethod
     def _naive_utc(cls, value: datetime | None) -> datetime | None:
         if value is not None and value.tzinfo is not None:
-            value = value.astimezone(timezone.utc).replace(tzinfo=None)
+            value = value.astimezone(UTC).replace(tzinfo=None)
         return value
 
 

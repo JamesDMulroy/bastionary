@@ -14,12 +14,11 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthenticationError, NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.sms_mfa")
@@ -67,7 +66,7 @@ async def send_code(
         raise ValidationError("No phone number registered for SMS MFA")
 
     code = _generate_code()
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires_at = now + timedelta(minutes=_CODE_TTL_MINUTES)
 
     # Store hashed code and metadata
@@ -126,7 +125,7 @@ async def verify_code(
     except ValueError:
         raise AuthenticationError("Invalid verification state")
 
-    if datetime.now(timezone.utc).replace(tzinfo=None) > expires_at:
+    if datetime.now(UTC).replace(tzinfo=None) > expires_at:
         raise AuthenticationError("Verification code has expired")
 
     # Check attempt limit
@@ -145,7 +144,7 @@ async def verify_code(
     sms_meta.pop("code_hash", None)
     sms_meta.pop("expires_at", None)
     sms_meta.pop("attempts", None)
-    sms_meta["verified_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    sms_meta["verified_at"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
     meta[_META_KEY] = sms_meta
     user.metadata_json = meta
     await db.flush()
@@ -246,8 +245,9 @@ async def _dispatch_sms(phone: str, message: str) -> bool:
 
 async def _send_twilio(sid: str, token: str, from_num: str, to: str, body: str) -> bool:
     """Send SMS via Twilio REST API using httpx."""
-    import httpx
     import base64
+
+    import httpx
 
     creds = base64.b64encode(f"{sid}:{token}".encode()).decode()
     url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"

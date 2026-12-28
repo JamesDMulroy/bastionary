@@ -6,18 +6,17 @@ decisions that would flip. Nothing is stored by any of them.
 
 Authentication is overridden with synthetic principals.
 """
+import models  # noqa: F401
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-from database import Base, get_db
 from middleware.auth import get_current_user
 from models.user import User
 from routers.fga_model import router as model_router
 from routers.fga_review import router as review_router
 from services import fga_service
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 DSL_V1 = """model
   schema 1.1

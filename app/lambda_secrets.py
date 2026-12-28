@@ -1,8 +1,8 @@
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+
 import hashlib
 import hmac
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -20,7 +20,7 @@ class SecretEntry:
 
 @dataclass
 class SecretsRegistry:
-    entries: Dict[str, SecretEntry] = field(default_factory=dict)
+    entries: dict[str, SecretEntry] = field(default_factory=dict)
 
 
 def create_registry() -> SecretsRegistry:
@@ -38,7 +38,7 @@ def remove_secret(registry: SecretsRegistry, key: str) -> SecretsRegistry:
     return registry
 
 
-def get_secret(registry: SecretsRegistry, key: str, now_ms: int) -> Optional[str]:
+def get_secret(registry: SecretsRegistry, key: str, now_ms: int) -> str | None:
     entry = registry.entries.get(key)
     if entry is None:
         return None
@@ -66,7 +66,7 @@ def set_enabled(registry: SecretsRegistry, key: str, enabled: bool) -> bool:
     return True
 
 
-def secrets_by_scope(registry: SecretsRegistry, scope: str) -> List[SecretEntry]:
+def secrets_by_scope(registry: SecretsRegistry, scope: str) -> list[SecretEntry]:
     return [e for e in registry.entries.values() if e.scope == scope]
 
 
@@ -74,8 +74,8 @@ def age_ms(entry: SecretEntry, now_ms: int) -> int:
     return max(0, now_ms - entry.last_rotated_at_ms)
 
 
-def expired_secrets(registry: SecretsRegistry, now_ms: int) -> List[SecretEntry]:
-    out: List[SecretEntry] = []
+def expired_secrets(registry: SecretsRegistry, now_ms: int) -> list[SecretEntry]:
+    out: list[SecretEntry] = []
     for e in registry.entries.values():
         if e.max_age_ms <= 0:
             continue
@@ -84,7 +84,7 @@ def expired_secrets(registry: SecretsRegistry, now_ms: int) -> List[SecretEntry]
     return out
 
 
-def unused_secrets(registry: SecretsRegistry, cutoff_ms: int) -> List[SecretEntry]:
+def unused_secrets(registry: SecretsRegistry, cutoff_ms: int) -> list[SecretEntry]:
     return [e for e in registry.entries.values() if e.last_accessed_at_ms < cutoff_ms]
 
 
@@ -111,12 +111,12 @@ def enabled_count(registry: SecretsRegistry) -> int:
     return sum(1 for e in registry.entries.values() if e.enabled)
 
 
-def list_keys(registry: SecretsRegistry) -> List[str]:
+def list_keys(registry: SecretsRegistry) -> list[str]:
     return sorted(registry.entries.keys())
 
 
-def to_safe_dict(registry: SecretsRegistry) -> Dict[str, Dict[str, object]]:
-    out: Dict[str, Dict[str, object]] = {}
+def to_safe_dict(registry: SecretsRegistry) -> dict[str, dict[str, object]]:
+    out: dict[str, dict[str, object]] = {}
     for key, e in registry.entries.items():
         out[key] = {
             'scope': e.scope,

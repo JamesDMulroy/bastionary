@@ -1,19 +1,19 @@
 """Owner self-service sharing for Keep: /api/keep/v1/shares."""
+import models  # noqa: F401
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-from config import get_settings
-from database import Base, get_db
 from middleware.auth import require_user
 from models import AuditLog
 from models.user import User
 from routers.keep_shares import router as shares_router
 from routers.keep_storage import router as storage_router
 from services import keep_storage
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from config import get_settings
 
 BASE = "/api/keep/v1"
 

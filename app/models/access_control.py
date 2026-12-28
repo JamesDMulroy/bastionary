@@ -1,6 +1,7 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey, JSON, func
-from sqlalchemy.orm import relationship
 from database import Base
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.orm import relationship
+
 
 class AccessPolicy(Base):
     __tablename__ = "access_policies"

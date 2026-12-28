@@ -3,9 +3,9 @@ that survive process restarts and are shared across all gunicorn workers."""
 
 from datetime import datetime
 
-from sqlalchemy import String, DateTime, func
-from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
+from sqlalchemy import DateTime, String, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class RuntimeConfig(Base):

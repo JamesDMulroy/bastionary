@@ -1,15 +1,17 @@
 """Public SAML 2.0 endpoints at /saml/* mapping to existing SAML service."""
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import Response, RedirectResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse, Response
 from schemas.user import UserOut
+from services.saml_auth import get_saml_config_for_app
+from services.saml_service import SAMLError
+from services.saml_service import get_metadata as svc_get_metadata
+from services.saml_service import initiate_login as svc_initiate_login
+from services.saml_service import process_acs as svc_process_acs
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 from utils.redirect_safety import is_safe_return_url, saml_return_url_allowlist
-from services.saml_auth import get_saml_config_for_app
-from services.saml_service import get_metadata as svc_get_metadata, initiate_login as svc_initiate_login, process_acs as svc_process_acs, SAMLError
 
 router = APIRouter(prefix="/saml", tags=["saml"])
 

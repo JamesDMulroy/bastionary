@@ -14,19 +14,18 @@ and an audit entry in the same transaction as the model itself.
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from authz_engine.dsl import DSLParseError, parse_model, to_dsl
 from authz_engine.model import AuthorizationModel, validate_references
 from authz_engine.persistence import ModelVersion
 from database import get_db
+from fastapi import APIRouter, Depends, HTTPException, Query
 from middleware.auth import require_permission
+from pydantic import BaseModel, Field
+from services import fga_changes
 from services.audit import log_command
-import services.fga_changes as fga_changes
 from services.fga_service import store_for
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import success_response
 
 router = APIRouter(prefix="/fga/model", tags=["fga"])

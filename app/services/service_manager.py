@@ -13,18 +13,22 @@ import shlex
 import signal
 import subprocess
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
 from cryptography.fernet import Fernet, InvalidToken
+from models.service import (
+    SecretAuditLog,
+    SecretLease,
+    ServiceBackupRecord,
+    ServiceConfig,
+    ServiceDiscoveryEntry,
+    ServiceRegistration,
+    ServiceStack,
+)
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.service import (
-    ServiceConfig, ServiceRegistration, ServiceStack,
-    ServiceDiscoveryEntry, SecretAuditLog, SecretLease, ServiceBackupRecord,
-)
 from utils.errors import BastionError, ConflictError, NotFoundError
 
 logger = logging.getLogger("bastion.service_manager")
@@ -155,14 +159,16 @@ async def start_service(db: AsyncSession, name: str) -> dict:
         _apply_resource_limits(limits)
 
     try:
-        proc = subprocess.Popen(
+        # Popen returns as soon as the child is forked; output is read on a thread.
+        proc = subprocess.Popen(  # noqa: ASYNC220
             argv,
             shell=False,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             bufsize=1,
-            preexec_fn=_preexec if os.name != "nt" else None,
+            # Only setrlimit runs in the child before exec; no locks are taken.
+            preexec_fn=_preexec if os.name != "nt" else None,  # noqa: PLW1509
         )
     except Exception as e:
         raise BastionError("START_FAILED", f"Failed to start '{name}': {e}")
@@ -247,7 +253,7 @@ async def health_check(db: AsyncSession, name: str) -> dict:
     if not svc.health_endpoint:
         raise BastionError("NO_HEALTH_ENDPOINT", f"Service '{name}' has no health_endpoint defined")
     result = await _do_health_check(svc.health_endpoint)
-    svc.last_health_at = datetime.now(timezone.utc)
+    svc.last_health_at = datetime.now(UTC)
     svc.health_status = "running" if result["ok"] else "error"
     await db.flush()
     return {"name": name, **result}
@@ -260,7 +266,7 @@ async def health_check_all(db: AsyncSession) -> list[dict]:
     for svc in services:
         if svc.health_endpoint:
             check = await _do_health_check(svc.health_endpoint)
-            svc.last_health_at = datetime.now(timezone.utc)
+            svc.last_health_at = datetime.now(UTC)
             svc.health_status = "running" if check["ok"] else "error"
             results.append({"name": svc.name, **check})
         else:
@@ -285,9 +291,11 @@ async def _do_health_check(url: str) -> dict:
         except ValueError:
             pass
         timeout = aiohttp.ClientTimeout(total=5)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get(url, allow_redirects=False) as resp:
-                return {"ok": resp.status < 400, "status_code": resp.status}
+        async with (
+            aiohttp.ClientSession(timeout=timeout) as session,
+            session.get(url, allow_redirects=False) as resp,
+        ):
+            return {"ok": resp.status < 400, "status_code": resp.status}
     except Exception as e:
         return {"ok": False, "status_code": None, "error": str(e)}
 
@@ -750,7 +758,7 @@ async def secret_lease(
     actor_user_id: str | None = None,
 ) -> dict:
     """Set or extend a TTL lease on a config key."""
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+    expires_at = datetime.now(UTC) + timedelta(seconds=ttl_seconds)
     result = await db.execute(
         select(SecretLease).where(
             SecretLease.service_name == service_name,
@@ -785,7 +793,7 @@ async def _check_lease(db: AsyncSession, service_name: str, key: str) -> None:
         )
     )
     lease = result.scalars().first()
-    if lease and lease.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+    if lease and lease.expires_at.replace(tzinfo=UTC) < datetime.now(UTC):
         raise BastionError("LEASE_EXPIRED", f"Secret lease for {service_name}/{key} has expired")
 
 
@@ -882,7 +890,7 @@ async def config_template_render(
 ) -> dict:
     """Render a Jinja2 template with service config + env substitution."""
     try:
-        from jinja2 import Environment, Undefined
+        from jinja2 import Undefined
     except ImportError:
         raise BastionError("MISSING_DEP", "jinja2 is required for CONFIG.TEMPLATE — pip install jinja2")
 
@@ -952,7 +960,7 @@ async def backup_service(db: AsyncSession, service_name: str, backup_name: str) 
         "service": _svc_dict(svc),
         "configs": configs,
         "stacks": stacks,
-        "backed_up_at": datetime.now(timezone.utc).isoformat(),
+        "backed_up_at": datetime.now(UTC).isoformat(),
     }
     record = ServiceBackupRecord(name=backup_name, service_name=service_name, snapshot=snapshot)
     db.add(record)

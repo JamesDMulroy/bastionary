@@ -1,12 +1,12 @@
 """Outbound webhook dispatch — sends POST notifications for platform events."""
 
-import json
+import asyncio
 import hashlib
 import hmac
-import asyncio
+import json
 import uuid
-from datetime import datetime, timezone
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from utils.ssrf import pinned_async_client, validate_outbound_url
 
@@ -18,7 +18,7 @@ class WebhookEndpoint:
     events: list[str]
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     active: bool = True
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).replace(tzinfo=None).isoformat())
 
 
 @dataclass
@@ -31,7 +31,7 @@ class WebhookDelivery:
     response_body: str | None = None
     success: bool = False
     attempts: int = 0
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).replace(tzinfo=None).isoformat())
 
 
 _endpoints: dict[str, WebhookEndpoint] = {}

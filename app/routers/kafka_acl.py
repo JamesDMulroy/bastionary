@@ -20,9 +20,8 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-
 from middleware.auth import require_superadmin
+from pydantic import BaseModel, Field
 from utils.errors import ConflictError, NotFoundError, success_response
 
 router = APIRouter(prefix="/kafka-acl", tags=["kafka_acl"])

@@ -1,16 +1,18 @@
 """Role hierarchy router — manage role inheritance."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
+from pydantic import BaseModel
 from services.role_hierarchy import (
-    set_parent_role, get_role_hierarchy, get_effective_permissions, get_full_tree,
+    get_effective_permissions,
+    get_full_tree,
+    get_role_hierarchy,
+    set_parent_role,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/roles/hierarchy", tags=["roles", "hierarchy"])
 

@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter
 from pydantic import BaseModel
-
 from services.password_strength import score_password, validate_password
 from utils.errors import error_response, success_response
 

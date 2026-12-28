@@ -36,7 +36,7 @@ async def _setup_model(engine):
 
 @pytest.mark.asyncio
 async def test_null_bounds_is_legacy_always_active():
-    engine, store, holder = _engine_with_clock()
+    engine, _store, holder = _engine_with_clock()
     await _setup_model(engine)
     await engine.write_tuple(object="document:a", relation="viewer", subject="user:anne")
     # NULL/NULL → active now and far in the future.
@@ -47,7 +47,7 @@ async def test_null_bounds_is_legacy_always_active():
 
 @pytest.mark.asyncio
 async def test_expires_at_hides_after_expiry():
-    engine, store, holder = _engine_with_clock()
+    engine, _store, holder = _engine_with_clock()
     await _setup_model(engine)
     await engine.write_tuple(
         object="document:a", relation="viewer", subject="user:anne",
@@ -64,7 +64,7 @@ async def test_expires_at_hides_after_expiry():
 
 @pytest.mark.asyncio
 async def test_starts_at_not_yet_active_then_becomes_active():
-    engine, store, holder = _engine_with_clock()
+    engine, _store, holder = _engine_with_clock()
     await _setup_model(engine)
     await engine.write_tuple(
         object="document:a", relation="viewer", subject="user:anne",
@@ -99,7 +99,7 @@ async def test_expiry_excluded_from_identity_rewrite_updates_in_place():
 
 @pytest.mark.asyncio
 async def test_list_objects_and_subjects_respect_expiry():
-    engine, store, holder = _engine_with_clock()
+    engine, _store, holder = _engine_with_clock()
     await _setup_model(engine)
     await engine.write_tuple(object="document:live", relation="viewer", subject="user:anne")
     await engine.write_tuple(

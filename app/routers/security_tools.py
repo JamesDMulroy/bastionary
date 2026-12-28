@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
 from pydantic import BaseModel, Field
-
-from services.haveibeenpwned import check_password
 from services.geographic_session import GeographicSession, GeoLocation
+from services.haveibeenpwned import check_password
 
 router = APIRouter(prefix="/security", tags=["security"])
 

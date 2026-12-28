@@ -3,16 +3,15 @@
 import asyncio
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
 from models.mail_delivery import MailDeliveryAttempt, MailDeliveryJob
 from models.user import User
 from services.mail_delivery import DeliveryOutcome, PreparedDelivery, enqueue_welcome, process_one
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 
 @pytest_asyncio.fixture
@@ -55,7 +54,7 @@ async def pg_core():
 class Clock:
     def __init__(self):
         # covers: BAS-035
-        self.value = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        self.value = datetime(2026, 1, 1, tzinfo=UTC)
 
     def __call__(self):
         # covers: BAS-035
@@ -99,7 +98,7 @@ async def _enqueue(factory, *, active=True, now=None):
     # covers: BAS-035
     async with factory() as session:
         user = await _user(session, active=active)
-        job = await enqueue_welcome(session, user.id, "resend", now=now or (lambda: datetime(2026, 1, 1, tzinfo=timezone.utc)))
+        job = await enqueue_welcome(session, user.id, "resend", now=now or (lambda: datetime(2026, 1, 1, tzinfo=UTC)))
         await session.commit()
         return job.id, user.id
 
@@ -216,7 +215,7 @@ async def test_retry_uses_same_key_payload_and_retry_after_schedule(pg_core):
     assert await process_one(pg_core, _prepare, retry, now=clock)
     first = await _job(pg_core, job_id)
     assert first.status == "retry"
-    assert datetime.fromisoformat(first.next_attempt_at_utc.replace("Z", "+00:00")) == clock.value + timedelta(seconds=37)
+    assert datetime.fromisoformat(first.next_attempt_at_utc) == clock.value + timedelta(seconds=37)
     clock.advance(37)
     assert await process_one(pg_core, _prepare, provider.send, now=clock)
     assert provider.keys[0] == provider.keys[1] == f"welcome/{first.user_id}"

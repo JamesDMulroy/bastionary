@@ -3,12 +3,11 @@
 import re
 import time
 from collections import defaultdict
+
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-
 from utils.client_ip import get_client_ip
-from fastapi.responses import JSONResponse
-
 
 # Known bot/scanner user agents
 # NOTE: python-requests, curl/, Go-http-client, Java/ are NOT blocked because

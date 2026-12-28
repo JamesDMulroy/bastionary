@@ -1,13 +1,12 @@
 """Social account unlinking routes."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.social_unlink as unlink_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.social_unlink as unlink_svc
 
 router = APIRouter(prefix="/auth/social", tags=["auth", "social"])
 

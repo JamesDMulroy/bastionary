@@ -1,19 +1,19 @@
 """LDAP/Active Directory federation service — multi-tenant per-org directory management."""
 from __future__ import annotations
+
 import logging
-from typing import Optional
-from datetime import datetime
 import uuid
+from datetime import UTC, datetime
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
-from config import get_settings
 from models.enterprise import LdapDirectoryConfig
 from models.organization import Organization
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError
-from services.encryption import encrypt_field, decrypt_field
+
+from config import get_settings
+from services.encryption import decrypt_field, encrypt_field
 
 logger = logging.getLogger("bastion.ldap")
 
@@ -23,16 +23,16 @@ async def create_config(
     org_id: str,
     name: str,
     vendor: str = "ldap",
-    host: str = None,
+    host: str | None = None,
     port: int = 389,
     use_ssl: bool = False,
     start_tls: bool = False,
-    bind_dn: Optional[str] = None,
-    bind_password: Optional[str] = None,
-    base_dn: str = None,
-    user_search_base: Optional[str] = None,
+    bind_dn: str | None = None,
+    bind_password: str | None = None,
+    base_dn: str | None = None,
+    user_search_base: str | None = None,
     user_filter: str = "(uid={username})",
-    attributes: Optional[dict] = None,
+    attributes: dict | None = None,
     enabled: bool = True,
     **kwargs
 ) -> dict:
@@ -92,7 +92,7 @@ async def create_config(
         raise
     except Exception as e:
         logger.exception("Failed to create LDAP config")
-        raise BastionError("LDAP_CONFIG_CREATE_ERROR", f"Failed to create config: {str(e)}")
+        raise BastionError("LDAP_CONFIG_CREATE_ERROR", f"Failed to create config: {e!s}")
 
 
 async def list_configs(db: AsyncSession, org_id: str) -> list[dict]:
@@ -128,7 +128,7 @@ async def list_configs(db: AsyncSession, org_id: str) -> list[dict]:
         ]
     except Exception as e:
         logger.exception("Failed to list LDAP configs")
-        raise BastionError("LDAP_CONFIG_LIST_ERROR", f"Failed to list configs: {str(e)}")
+        raise BastionError("LDAP_CONFIG_LIST_ERROR", f"Failed to list configs: {e!s}")
 
 
 async def get_config(db: AsyncSession, config_id: str) -> dict:
@@ -160,7 +160,7 @@ async def get_config(db: AsyncSession, config_id: str) -> dict:
         raise
     except Exception as e:
         logger.exception("Failed to get LDAP config")
-        raise BastionError("LDAP_CONFIG_GET_ERROR", f"Failed to get config: {str(e)}")
+        raise BastionError("LDAP_CONFIG_GET_ERROR", f"Failed to get config: {e!s}")
 
 
 async def update_config(db: AsyncSession, config_id: str, params: dict) -> dict:
@@ -171,7 +171,7 @@ async def update_config(db: AsyncSession, config_id: str, params: dict) -> dict:
             raise BastionError("LDAP_CONFIG_NOT_FOUND", "Configuration not found")
 
         # Handle password encryption if provided
-        if "bind_password" in params and params["bind_password"]:
+        if params.get("bind_password"):
             params["encrypted_bind_password"] = encrypt_field(params["bind_password"])
             del params["bind_password"]
 
@@ -184,7 +184,7 @@ async def update_config(db: AsyncSession, config_id: str, params: dict) -> dict:
             if key not in ["config_id", "org_id"] and hasattr(config, key):
                 setattr(config, key, value)
 
-        config.updated_at = datetime.utcnow()
+        config.updated_at = datetime.now(UTC).replace(tzinfo=None)
         await db.commit()
         await db.refresh(config)
 
@@ -210,7 +210,7 @@ async def update_config(db: AsyncSession, config_id: str, params: dict) -> dict:
         raise
     except Exception as e:
         logger.exception("Failed to update LDAP config")
-        raise BastionError("LDAP_CONFIG_UPDATE_ERROR", f"Failed to update config: {str(e)}")
+        raise BastionError("LDAP_CONFIG_UPDATE_ERROR", f"Failed to update config: {e!s}")
 
 
 async def delete_config(db: AsyncSession, config_id: str) -> dict:
@@ -233,7 +233,7 @@ async def delete_config(db: AsyncSession, config_id: str) -> dict:
         raise
     except Exception as e:
         logger.exception("Failed to delete LDAP config")
-        raise BastionError("LDAP_CONFIG_DELETE_ERROR", f"Failed to delete config: {str(e)}")
+        raise BastionError("LDAP_CONFIG_DELETE_ERROR", f"Failed to delete config: {e!s}")
 
 
 async def test_connection(db: AsyncSession, config_id: str) -> dict:
@@ -286,22 +286,22 @@ async def test_connection(db: AsyncSession, config_id: str) -> dict:
                 "host": config.host,
             }
         except ldap3.core.exceptions.LDAPBindError as e:
-            logger.warning(f"LDAP bind error for config {config_id}: {str(e)}")
+            logger.warning(f"LDAP bind error for config {config_id}: {e!s}")
             return {
                 "status": "failed",
-                "error": f"LDAP bind failed: {str(e)}",
+                "error": f"LDAP bind failed: {e!s}",
             }
         except Exception as e:
             logger.exception(f"LDAP connection test failed for config {config_id}")
             return {
                 "status": "failed",
-                "error": f"Connection test error: {str(e)}",
+                "error": f"Connection test error: {e!s}",
             }
     except BastionError:
         raise
     except Exception as e:
         logger.exception("Failed to test LDAP connection")
-        raise BastionError("LDAP_TEST_ERROR", f"Failed to test connection: {str(e)}")
+        raise BastionError("LDAP_TEST_ERROR", f"Failed to test connection: {e!s}")
 
 
 async def sync_directory_users(
@@ -414,7 +414,7 @@ async def sync_directory_users(
                         })
 
                 except Exception as e:
-                    logger.warning(f"Error processing LDAP entry {dn}: {str(e)}")
+                    logger.warning(f"Error processing LDAP entry {dn}: {e!s}")
                     errors.append({
                         "dn": dn,
                         "error": str(e),
@@ -439,16 +439,16 @@ async def sync_directory_users(
 
         except ldap3.core.exceptions.LDAPBindError as e:
             logger.exception("LDAP bind error during sync")
-            raise BastionError("LDAP_BIND_ERROR", f"Failed to bind during sync: {str(e)}")
+            raise BastionError("LDAP_BIND_ERROR", f"Failed to bind during sync: {e!s}")
         except Exception as e:
             logger.exception("LDAP sync error")
-            raise BastionError("LDAP_SYNC_ERROR", f"Sync failed: {str(e)}")
+            raise BastionError("LDAP_SYNC_ERROR", f"Sync failed: {e!s}")
 
     except BastionError:
         raise
     except Exception as e:
         logger.exception("Failed to sync LDAP users")
-        raise BastionError("LDAP_SYNC_ERROR", f"Failed to sync users: {str(e)}")
+        raise BastionError("LDAP_SYNC_ERROR", f"Failed to sync users: {e!s}")
 
 
 # Legacy single-tenant functions (kept for backward compatibility)
@@ -554,7 +554,7 @@ async def authenticate(
         }
 
     except ldap3.core.exceptions.LDAPBindError as e:
-        logger.warning(f"LDAP bind error for user {username}: {str(e)}")
+        logger.warning(f"LDAP bind error for user {username}: {e!s}")
         return {"status": "failed", "error": "Invalid LDAP credentials"}
     except Exception:
         logger.exception("LDAP authentication error")

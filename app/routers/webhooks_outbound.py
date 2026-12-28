@@ -11,10 +11,9 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
-
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, Field
 from services import webhooks_outbound as svc
 from utils.errors import success_response
 

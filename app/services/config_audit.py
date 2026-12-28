@@ -6,12 +6,11 @@ Provides auditors an immutable record of who changed what setting and when.
 
 import hashlib
 import uuid
-from datetime import datetime, timezone
-
-from sqlalchemy import Column, String, DateTime, Text
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import Column, DateTime, String, Text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ConfigAuditLog(Base):
@@ -26,7 +25,7 @@ class ConfigAuditLog(Base):
     after_value = Column(Text, nullable=True)                   # redacted if sensitive
     ip_address = Column(String(45), nullable=True)
     user_agent = Column(String(512), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), index=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None), index=True)
 
 
 _SENSITIVE_KEYS = frozenset({

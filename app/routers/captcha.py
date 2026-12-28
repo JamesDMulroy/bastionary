@@ -5,7 +5,6 @@ site key (NEVER the secret key). Backed by `services.captcha`.
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
 from services import captcha as _captcha

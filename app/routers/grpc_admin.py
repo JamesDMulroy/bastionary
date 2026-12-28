@@ -9,18 +9,18 @@ aren't installed.
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
-from typing import Any, Optional
+import logging
+from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
-
 router = APIRouter(prefix="/grpc", tags=["grpc"])
 
 
-_grpc_task: Optional[asyncio.Task] = None
-_grpc_started_at: Optional[datetime] = None
+_grpc_task: asyncio.Task | None = None
+_grpc_started_at: datetime | None = None
 _grpc_port: int = 50051
 
 
@@ -34,7 +34,10 @@ def _user_dependency():
         return _stub
 
 
-async def _admin_only(user: Any = Depends(_user_dependency())) -> Any:
+_USER_DEPENDENCY = _user_dependency()
+
+
+async def _admin_only(user: Any = Depends(_USER_DEPENDENCY)) -> Any:
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="unauthenticated"
@@ -92,7 +95,7 @@ async def grpc_start(body: StartBody, _user: Any = Depends(_admin_only)) -> dict
         )
     from services.grpc_server import serve_grpc
     _grpc_port = body.port
-    _grpc_started_at = datetime.now(timezone.utc)
+    _grpc_started_at = datetime.now(UTC)
     _grpc_task = asyncio.create_task(serve_grpc(body.host, body.port))
     return {"running": True, "port": body.port, "started_at": _grpc_started_at.isoformat()}
 
@@ -106,7 +109,7 @@ async def grpc_stop(_user: Any = Depends(_admin_only)) -> dict:
     try:
         await _grpc_task
     except (asyncio.CancelledError, Exception):
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
     _grpc_task = None
     _grpc_started_at = None
     return {"running": False, "stopped": True}
@@ -131,10 +134,10 @@ async def grpc_publish_test(body: PublishBody, _user: Any = Depends(_admin_only)
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="grpc_module_unavailable"
         ) from e
     event = {
-        "event_id": "test-" + datetime.now(timezone.utc).isoformat(),
+        "event_id": "test-" + datetime.now(UTC).isoformat(),
         "tenant_id": body.tenant_id,
         "action": body.action,
-        "timestamp": int(datetime.now(timezone.utc).timestamp()),
+        "timestamp": int(datetime.now(UTC).timestamp()),
         "metadata": body.metadata,
     }
     await publish_event(body.tenant_id, event)

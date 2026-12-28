@@ -4,12 +4,10 @@ import csv
 import io
 from datetime import datetime
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.security import hash_password
-
 
 EXPORT_FIELDS = [
     "id", "email", "username", "display_name", "is_active",

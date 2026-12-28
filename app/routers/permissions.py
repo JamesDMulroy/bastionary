@@ -1,16 +1,18 @@
 """REST permission and role routes."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.permission as perm_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_user
 from models.user import User
-import services.permission as perm_svc
 from schemas.permission import (
-    RoleCreateParams, RoleUpdateParams, AssignRoleParams,
-    RemoveRoleParams, CheckPermParams,
+    AssignRoleParams,
+    CheckPermParams,
+    RemoveRoleParams,
+    RoleCreateParams,
+    RoleUpdateParams,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/permissions", tags=["permissions"])

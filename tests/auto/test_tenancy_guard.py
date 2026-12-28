@@ -3,10 +3,9 @@ import pytest
 
 sa = pytest.importorskip("sqlalchemy")
 
-from sqlalchemy.orm import Session  # noqa: E402
-
-import tenancy  # noqa: E402
-from models.license import License  # noqa: E402
+import tenancy
+from models.license import License
+from sqlalchemy.orm import Session
 
 
 def _session(tmp_path):

@@ -14,16 +14,15 @@ human-only operations (MFA setup, password change, etc.).
 import logging
 import secrets
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import String, Boolean, DateTime, JSON, ForeignKey, func, select
+from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 from utils.errors import AuthError, ConflictError, NotFoundError, ValidationError
-from utils.security import hash_token, create_access_token
+from utils.security import create_access_token, hash_token
 
 logger = logging.getLogger("bastion.agent_auth")
 
@@ -198,7 +197,7 @@ async def validate_agent_token(db: AsyncSession, raw_api_key: str) -> dict[str, 
 
     # Update last_used_at without failing the request
     try:
-        agent.last_used_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        agent.last_used_at = datetime.now(UTC).replace(tzinfo=None)
         await db.flush()
     except Exception:
         logger.warning("agent_last_used_update_failed id=%s", agent.id)

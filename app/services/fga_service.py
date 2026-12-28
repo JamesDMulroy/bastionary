@@ -13,17 +13,21 @@ Commands: FGA.CHECK, FGA.WRITE, FGA.DELETE, FGA.READ, FGA.EXPAND
 """
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import select, delete, and_, or_, func
+from authz_engine.engine import AuthorizationEngine
+from authz_engine.persistence import (
+    RelationTuple,
+    SqlAlchemyStore,
+    _active_clause,
+    _decode_cursor,
+    _encode_cursor,
+)
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from authz_engine.engine import AuthorizationEngine
 import services.fga_changes as changes
-from authz_engine.persistence import (
-    RelationTuple, SqlAlchemyStore, _active_clause, _decode_cursor, _encode_cursor,
-)
 
 logger = logging.getLogger("bastion.fga")
 
@@ -33,7 +37,7 @@ FGATuple = RelationTuple
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 async def write_tuple(

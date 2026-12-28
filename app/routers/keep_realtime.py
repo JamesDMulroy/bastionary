@@ -33,15 +33,14 @@ import logging
 import time
 from dataclasses import dataclass, field
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
-from sqlalchemy import select
-
 import database
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from middleware.auth import _enforce_session_binding, _is_impersonation_payload, require_user
 from models.user import User
 from services import keep_storage
 from services.keep_names import KeepNameError, check_name, check_tenant_id
 from services.revocation_hub import revocation_hub
+from sqlalchemy import select
 from utils.security import decode_token
 
 logger = logging.getLogger(__name__)
@@ -292,7 +291,7 @@ async def _reader(conn: Conn) -> int | None:
     while True:
         try:
             text = await asyncio.wait_for(conn.ws.receive_text(), timeout=HEARTBEAT_SECONDS)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             _reply(conn, {"type": "heartbeat"})
             if conn.dropped:
                 return CLOSE_SLOW
@@ -318,7 +317,7 @@ async def _close(ws: WebSocket, code: int) -> None:
     try:
         await asyncio.wait_for(ws.close(code=code), 5)
     except Exception:
-        pass
+        logger.debug("ignored error", exc_info=True)
 
 
 @router.websocket("")
@@ -327,7 +326,7 @@ async def realtime(ws: WebSocket):
     try:
         first = await asyncio.wait_for(ws.receive_text(), timeout=AUTH_TIMEOUT)
         frame = json.loads(first) if len(first) <= 16384 else None
-    except (asyncio.TimeoutError, ValueError, WebSocketDisconnect):
+    except (TimeoutError, ValueError, WebSocketDisconnect):
         frame = None
     auth = None
     if isinstance(frame, dict) and frame.get("action") == "auth":
@@ -373,7 +372,7 @@ async def realtime(ws: WebSocket):
             try:
                 await task
             except BaseException:
-                pass
+                logger.debug("ignored error", exc_info=True)
         hub.drop(conn)
         await revocation_hub.unsubscribe(revoked_q)
         count = hub.sockets.get(user_id, 1) - 1

@@ -6,15 +6,14 @@ Exposes the full cross_org_collab service surface:
   - Create / list / join / leave / share / get / update / delete projects
 """
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.cross_org_collab as svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.cross_org_collab as svc
 
 router = APIRouter(prefix="/cross-org", tags=["organizations", "cross-org"])
 
@@ -120,8 +119,8 @@ async def leave_organization(
     db: AsyncSession = Depends(get_db),
 ):
     """Remove the authenticated user from an organization they belong to."""
-    from sqlalchemy import select
     from models.organization import Organization
+    from sqlalchemy import select
     from utils.errors import NotFoundError, ValidationError
 
     try:

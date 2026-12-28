@@ -1,15 +1,14 @@
 """GDPR service — data export, anonymization, retention, purge."""
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import func, select, update
-
-from models.user import User, Session
 from models.audit import AuditLog
+from models.compliance import DataProcessingAgreement, DataProcessingAgreementAcceptance
 from models.consent import UserConsent
-from models.compliance import DataProcessingAgreementAcceptance, DataProcessingAgreement
+from models.user import Session, User
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
 
 logger = logging.getLogger("bastion.gdpr")
@@ -177,7 +176,7 @@ async def purge_expired_data(db: AsyncSession) -> dict:
     (see get_data_retention_policy() -> audit_log_retained_by_policy=True).
     Only session IP/device PII is cleared here.
     """
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=DEFAULT_RETENTION_DAYS)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=DEFAULT_RETENTION_DAYS)
 
     # Redact PII from old revoked sessions (ip_address + device_info)
     sess_result = await db.execute(

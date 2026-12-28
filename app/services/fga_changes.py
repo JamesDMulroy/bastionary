@@ -17,12 +17,11 @@ from __future__ import annotations
 
 import base64
 import binascii
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import delete, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from authz_engine.persistence import ChangeEvent
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 TOKEN_PREFIX = "bct_"
 ENTITIES = ("tuple", "model")
@@ -104,7 +103,7 @@ async def page(db: AsyncSession, *, since: str | None = None, namespace: str | N
 async def prune(db: AsyncSession, *, days: int = RETENTION_DAYS) -> int:
     """Drop changes older than the retention window, always keeping the newest
     one so the current token never moves backwards. The caller commits."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
     newest = await current_seq(db)
     result = await db.execute(delete(ChangeEvent).where(
         ChangeEvent.ts < cutoff, ChangeEvent.seq < newest))

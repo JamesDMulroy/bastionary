@@ -4,15 +4,13 @@ Implements the [MISSING] "Consent CRUD", "Consent tracking per user",
 and "Consent versioning" features.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from models.consent import ConsentType, UserConsent
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.consent import ConsentType, UserConsent
 from utils.errors import ConflictError
-
 
 # ── Consent Type CRUD ─────────────────────────────────────────────────────────
 
@@ -55,7 +53,7 @@ async def update_consent_type(db: AsyncSession, code: str, **kwargs) -> dict | N
 
     if bump_version:
         ct.version += 1
-    ct.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    ct.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     await db.refresh(ct)
     return _type_to_dict(ct)

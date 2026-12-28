@@ -2,9 +2,8 @@
 import time
 
 import httpx
-import pytest
-
 import main
+import pytest
 from middleware import rate_limiter
 
 

@@ -1,14 +1,12 @@
 """API key rotation — generate, rotate with grace period, list, revoke."""
 
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.app import App
-from utils.security import generate_api_key
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
-
+from utils.security import generate_api_key
 
 GRACE_HOURS = 24
 
@@ -35,7 +33,7 @@ async def rotate_key(db: AsyncSession, app_id: str) -> dict:
 
     old_hash = app.api_key_hash
     full_key, prefix, new_hash = generate_api_key()
-    grace_deadline = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=GRACE_HOURS)
+    grace_deadline = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=GRACE_HOURS)
 
     # Store new key as primary; stash old hash + deadline in redirect_urls-adjacent field
     # We piggyback on the JSON column pattern already in the model.
@@ -61,7 +59,7 @@ async def list_keys(db: AsyncSession, app_id: str) -> dict:
         keys.append({"hash_prefix": app.api_key_hash[:8], "status": "active"})
     grace = _parse_grace(app.description)
     if grace:
-        expired = datetime.now(timezone.utc).replace(tzinfo=None) > grace["deadline"]
+        expired = datetime.now(UTC).replace(tzinfo=None) > grace["deadline"]
         keys.append({
             "hash_prefix": grace["hash"][:8],
             "status": "expired" if expired else "grace_period",

@@ -6,12 +6,12 @@ import hashlib
 import hmac
 import json
 
+from utils.errors import ValidationError
+
 from config import Settings
 from payments import http
-from payments.base import (CheckoutResult, EventType, LicenseUpdate,
-                           NormalizedEvent, PaymentProvider, unverified)
+from payments.base import CheckoutResult, EventType, LicenseUpdate, NormalizedEvent, PaymentProvider, unverified
 from payments.registry import register
-from utils.errors import ValidationError
 
 
 @register

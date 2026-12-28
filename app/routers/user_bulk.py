@@ -1,15 +1,14 @@
 """User import/export routes — bulk CSV/JSON operations for admins."""
 
-from fastapi import APIRouter, Depends, UploadFile, File
-from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.user_import_export as bulk_svc
 from database import get_db
+from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi.responses import PlainTextResponse
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, ValidationError, error_response, success_response
-import services.user_import_export as bulk_svc
 
 router = APIRouter(prefix="/admin/users/bulk", tags=["admin", "users"])
 

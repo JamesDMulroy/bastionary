@@ -8,10 +8,9 @@ from types import SimpleNamespace
 import pytest
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
-
-from app.middleware import rate_limiter as limiter
 from services import access_control
 
+from app.middleware import rate_limiter as limiter
 
 pytestmark = pytest.mark.asyncio
 
@@ -66,7 +65,7 @@ async def test_concrete_download_paths_share_template_budget_before_dependencies
     assert dependencies == [True]
     keys = list(limiter._counter._windows)
     assert len(keys) == 2  # One template budget and one global IP budget.
-    assert [key for key in keys if key.startswith("ep:")][0].endswith(f":GET:{template}")
+    assert next(key for key in keys if key.startswith("ep:")).endswith(f":GET:{template}")
     assert all("alpha" not in key and "beta" not in key for key in keys)
     # Endpoint denial still precedes (and does not charge) the global tier.
     assert len(next(value for key, value in limiter._counter._windows.items() if key.startswith("ip:"))) == 1

@@ -1,27 +1,29 @@
 """PAYMENT.* commands (merge plan K8): who may do what, and where links may go."""
 from types import SimpleNamespace
+from typing import ClassVar
 
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
+import commands.payments  # noqa: F401 - registers the commands
 import models  # noqa: F401 - registers every table
+import pytest
+from commands.registry import registry
 from database import Base
 from models.app import App
 from models.license import License
 from models.user import User
-import commands.payments  # noqa: F401 - registers the commands
-from commands.registry import registry
-from config import get_settings
 from payments import registry as providers
 from payments.base import CheckoutResult, PaymentProvider, PortalResult, unverified
+from pydantic import ValidationError as PydanticValidationError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from tenancy import tenant_scope
 from utils.errors import NotFoundError, ValidationError
+
+from config import get_settings
 
 
 class FakePay(PaymentProvider):
     name = "fakepay"
     supports_checkout = supports_portal = supports_refund = supports_subscriptions = True
-    calls: list = []
+    calls: ClassVar[list] = []
     portal_url = "https://pay.example.test/portal"
 
     def is_available(self, settings):
@@ -112,7 +114,7 @@ def test_commands_are_registered_with_the_right_gates():
                  "PAYMENT.REFUND", "PAYMENT.CANCEL"):
         assert registry.get(code).auth_required, code
     assert registry.get("PAYMENT.REFUND").permissions == ["license.manage"]
-    with pytest.raises(Exception):
+    with pytest.raises(PydanticValidationError):
         registry.get("PAYMENT.CHECKOUT").params_model(
             provider="fakepay", app_slug="app", success_url=OK, cancel_url=OK, tier="a b")
 

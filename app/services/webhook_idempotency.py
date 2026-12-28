@@ -6,13 +6,11 @@ use this key to deduplicate deliveries.
 """
 
 import hashlib
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.webhook import WebhookDelivery
-
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Max age for idempotency keys (after this, same event can be re-sent)
 IDEMPOTENCY_TTL_HOURS = 72
@@ -46,8 +44,8 @@ async def check_idempotency(db: AsyncSession, key: str) -> dict | None:
     # Check TTL
     created = delivery.created_at
     if created and created.tzinfo is None:
-        created = created.replace(tzinfo=timezone.utc)
-    if created and datetime.now(timezone.utc) - created > timedelta(hours=IDEMPOTENCY_TTL_HOURS):
+        created = created.replace(tzinfo=UTC)
+    if created and datetime.now(UTC) - created > timedelta(hours=IDEMPOTENCY_TTL_HOURS):
         return None  # Key expired, allow re-delivery
 
     return {
@@ -74,7 +72,7 @@ async def record_delivery(
     )
     existing = result.scalar_one_or_none()
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     if existing:
         existing.attempts += 1
@@ -103,7 +101,7 @@ async def record_delivery(
 
 async def cleanup_old_deliveries(db: AsyncSession, max_age_hours: int = 168) -> int:
     """Delete delivery records older than max_age_hours. Returns count deleted."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=max_age_hours)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=max_age_hours)
     result = await db.execute(
         select(WebhookDelivery).where(WebhookDelivery.created_at < cutoff)
     )

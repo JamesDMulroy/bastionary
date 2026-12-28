@@ -1,18 +1,19 @@
 """Custom claims router — manage per-user JWT custom claims."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
-
+from pydantic import BaseModel
 from services.custom_claims import (
-    get_claims, set_public_claims, set_private_claims,
-    merge_public_claims, delete_claims,
+    delete_claims,
+    get_claims,
+    merge_public_claims,
+    set_private_claims,
+    set_public_claims,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/claims", tags=["custom-claims"])
 

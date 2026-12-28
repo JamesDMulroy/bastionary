@@ -10,16 +10,16 @@ import math
 import random
 import re
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Any
 
+from models.mail_delivery import MailDeliveryAttempt, MailDeliveryJob
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.mail_delivery import MailDeliveryAttempt, MailDeliveryJob
 
 logger = logging.getLogger(__name__)
 _REASON = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -28,7 +28,7 @@ _REASON = re.compile(r"^[a-z][a-z0-9_]*$")
 def utc_now() -> datetime:
     # covers: BAS-035
     """Return the current timezone-aware UTC instant."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def utc_text(value: datetime) -> str:
@@ -36,7 +36,7 @@ def utc_text(value: datetime) -> str:
     """Serialize an aware instant as canonical UTC ISO-8601 microseconds."""
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("datetime_must_be_aware")
-    return value.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
 def _safe_reason(value: str) -> str:
@@ -77,9 +77,9 @@ async def enqueue_welcome(db: AsyncSession, user_id: str, provider: str, *, now:
     """Enqueue welcome mail in the caller's transaction, without committing it."""
     instant = utc_text(now())
     key = f"welcome/{user_id}"
-    values = dict(id=str(uuid.uuid4()), kind="welcome", user_id=user_id, provider=provider,
-                  idempotency_key=key, created_at_utc=instant, next_attempt_at_utc=instant,
-                  status="pending", reason_code=None, provider_message_id=None)
+    values = {"id": str(uuid.uuid4()), "kind": "welcome", "user_id": user_id, "provider": provider,
+                  "idempotency_key": key, "created_at_utc": instant, "next_attempt_at_utc": instant,
+                  "status": "pending", "reason_code": None, "provider_message_id": None}
     dialect = db.bind.dialect.name if db.bind is not None else ""
     if dialect == "postgresql":
         stmt = pg_insert(MailDeliveryJob).values(**values).on_conflict_do_nothing(index_elements=["idempotency_key"]).returning(MailDeliveryJob.id)
@@ -178,7 +178,7 @@ async def process_one(session_factory: Any, prepare: Callable[[MailDeliveryJob, 
             await db.commit()
             return True
         if attempts and prepared.supports_idempotency:
-            first_at = datetime.fromisoformat(attempts[0].started_at_utc.replace("Z", "+00:00"))
+            first_at = datetime.fromisoformat(attempts[0].started_at_utc)
             window_end = first_at.timestamp() + float(prepared.idempotency_window_seconds or 0)
             if now().timestamp() + prepared.request_timeout_seconds >= window_end:
                 job.status, job.reason_code = "needs_review", "idempotency_window_expiring"
@@ -214,7 +214,7 @@ async def process_one(session_factory: Any, prepare: Callable[[MailDeliveryJob, 
                     delay = outcome.retry_after_seconds if outcome.retry_after_seconds is not None else retry_base_seconds + max(0.0, jitter(retry_base_seconds))
                     if not isinstance(delay, (int, float)) or not math.isfinite(delay) or delay <= 0:
                         raise ValueError("invalid_retry_delay")
-                    next_at = utc_text(datetime.fromtimestamp(now().timestamp() + delay, timezone.utc))
+                    next_at = utc_text(datetime.fromtimestamp(now().timestamp() + delay, UTC))
                 except (ValueError, OverflowError, OSError, TypeError):
                     status, reason = "needs_review", "invalid_retry_delay"
         async with ledger_factory() as ledger:

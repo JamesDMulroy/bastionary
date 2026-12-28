@@ -1,9 +1,10 @@
 """App version tracking model for auto-update checks."""
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Text, DateTime, Integer, ForeignKey, func
-from sqlalchemy.orm import Mapped, mapped_column
+
 from database import Base
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class AppVersion(Base):

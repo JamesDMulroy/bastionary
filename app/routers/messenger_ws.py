@@ -1,10 +1,10 @@
 from __future__ import annotations
+
 import asyncio
 import json
 import logging
 import secrets
 from dataclasses import dataclass
-from typing import Dict, Optional
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
@@ -24,11 +24,11 @@ MAX_CLIENTS = 200
 class Client:
     id: str
     ws: WebSocket
-    public_key_b64: Optional[str] = None
+    public_key_b64: str | None = None
 
 class Hub:
     def __init__(self) -> None:
-        self._clients: Dict[str, Client] = {}
+        self._clients: dict[str, Client] = {}
         self._lock = asyncio.Lock()
 
     async def connect(self, ws: WebSocket) -> Client:
@@ -102,7 +102,7 @@ class Hub:
             await ws.send_text(json.dumps(payload))
         except Exception:
             # best-effort
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     @staticmethod
     def _uuid() -> str:
@@ -164,6 +164,7 @@ async def messenger_ws(ws: WebSocket, token: str = Query(default="")):
             try:
                 data = json.loads(raw)
             except Exception:
+                logger.debug("ignored error", exc_info=True)
                 continue
             if not isinstance(data, dict):
                 continue

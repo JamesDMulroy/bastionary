@@ -18,22 +18,22 @@ STRICT_CSP = (
     "object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 )
 
-_SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.I)
+_SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.IGNORECASE)
 _EVENTS = (
     r"(?:click|dblclick|submit|reset|input|change|select|load|error|abort|focus\w*|blur|"
     r"key\w+|mouse\w+|pointer\w+|touch\w+|drag\w*|drop|scroll|resize|wheel|contextmenu|"
     r"toggle|animation\w+|transition\w+|beforeunload|unload|hashchange|popstate|paste|copy|cut)"
 )
-_HANDLER = re.compile(r"""(?:^|[\s"'`/])on""" + _EVENTS + r"""\s*=\s*["'\\`]""", re.I)
-_JS_URL = re.compile(r"javascript:", re.I)
-_STATIC_SRC = re.compile(r"""<script\b[^>]*\bsrc=["']/static/([\w./-]+\.js)["']""", re.I)
+_HANDLER = re.compile(r"""(?:^|[\s"'`/])on""" + _EVENTS + r"""\s*=\s*["'\\`]""", re.IGNORECASE)
+_JS_URL = re.compile(r"javascript:", re.IGNORECASE)
+_STATIC_SRC = re.compile(r"""<script\b[^>]*\bsrc=["']/static/([\w./-]+\.js)["']""", re.IGNORECASE)
 
 
 def problems(html: str) -> list[str]:
     """Every reason this page needs 'unsafe-inline', including the scripts it loads."""
     found = []
     for attrs in _SCRIPT_TAG.findall(html):
-        if not re.search(r"\bsrc\s*=", attrs, re.I):
+        if not re.search(r"\bsrc\s*=", attrs, re.IGNORECASE):
             found.append("inline <script>")
     sources = {"page": html}
     for rel in _STATIC_SRC.findall(html):

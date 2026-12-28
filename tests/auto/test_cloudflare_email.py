@@ -4,11 +4,10 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-
+from services import mail_dispatcher
 from services.email.cloudflare_adapter import CloudflareAdapter
 from services.email.router import get_provider, registered_names
 from services.mail_delivery import PreparedDelivery
-from services import mail_dispatcher
 
 ACCOUNT = "a" * 32
 RECIPIENT = "recipient@example.test"

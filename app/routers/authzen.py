@@ -18,15 +18,22 @@ AuthZEN JSON; ``X-Request-ID`` is echoed. Metadata is served at
 import re
 from typing import Any, Literal
 
+import services.fga_service as fga_svc
+from database import get_db
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from middleware.auth import require_user
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from database import get_db
-from middleware.auth import require_user
-import services.fga_service as fga_svc
-from routers.authz_v1 import (MAX_BATCH, MAX_LIST, CheckRequest, _decide, _decide_logged,
-                              _require_admin, _require_subject)
+from routers.authz_v1 import (
+    MAX_BATCH,
+    MAX_LIST,
+    CheckRequest,
+    _decide,
+    _decide_logged,
+    _require_admin,
+    _require_subject,
+)
 
 router = APIRouter(prefix="/access/v1", tags=["authzen"])
 

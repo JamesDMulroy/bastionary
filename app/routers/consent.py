@@ -1,22 +1,30 @@
 """Consent management router — GDPR consent CRUD and user consent tracking."""
 
-from fastapi import APIRouter, Depends, Request, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends, Query, Request
+from middleware.auth import require_superadmin, require_user
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
-from utils.client_ip import get_client_ip
-from services.consent import (
-    create_consent_type, list_consent_types, update_consent_type,
-    delete_consent_type, record_consent, get_user_consents, get_consent_history,
-)
+from pydantic import BaseModel
 from services.compliance import (
-    accept_dpa, create_dpa, get_compliance_status, list_dpa, list_dpa_acceptances,
+    accept_dpa,
+    create_dpa,
+    get_compliance_status,
+    list_dpa,
+    list_dpa_acceptances,
     set_compliance_status,
 )
+from services.consent import (
+    create_consent_type,
+    delete_consent_type,
+    get_consent_history,
+    get_user_consents,
+    list_consent_types,
+    record_consent,
+    update_consent_type,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.client_ip import get_client_ip
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/consent", tags=["consent", "gdpr"])
 

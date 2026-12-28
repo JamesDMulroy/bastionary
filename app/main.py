@@ -9,7 +9,7 @@ Self-hosted identity platform:
 - Audit trail & compliance
 """
 
-import hmac
+import hmac  # noqa: I001 - sentry_init must run before the app imports below
 import logging
 import sys
 # Recursion-limit bump removed (C10, finish/2026-06-02): the elevated 5000 limit
@@ -20,149 +20,263 @@ import sys
 # unbounded recursion.
 from sentry_init import init_sentry; init_sentry()
 from contextlib import asynccontextmanager
+
+# Import all routers (97 endpoints across auth, licensing, OIDC, SAML, SCIM, admin)
+import commands.definitions
+import commands.offline
+import commands.payments
+import commands.sales
+import commands.trials  # noqa: F401 — trial licences (TRIAL.CREATE/STATUS/EXTEND)
+import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-import uvicorn
-
-# Import all routers (97 endpoints across auth, licensing, OIDC, SAML, SCIM, admin)
-import commands.definitions  # noqa: F401 — eager load all 404 command handlers
-import commands.sales  # noqa: F401 — optional licence sales + in-app feedback
-import commands.trials  # noqa: F401 — trial licences (TRIAL.CREATE/STATUS/EXTEND)
-import commands.offline  # noqa: F401 — offline licence files (LICENSE.*_OFFLINE)
-import commands.payments  # noqa: F401 — seller payment providers (PAYMENT.*)
-from routers import (
-    auth, health, license, apps, permissions, teams,
-    sessions, webauthn, mfa, admin, service, users, organizations,
-    oidc, saml, scim, scim_groups, oidc_consent,
-    access_control, abac, account_recovery, analytics,
-    auth_hooks, config_mgmt, consent, cross_org,
-    custom_claims, delegated_admin, device_auth, domain_verification,
-    downloads, dpop, email, email_change, email_otp,
-    compliance, enterprise_connections, enterprise_portal, entitlements, experiments, fga, fga_model, fga_review, authz_v1, authzen, flags,
-    floating_license, gdpr, guest, guest_conversion, home_realm,
-    impersonation, ldap, license_crypto_tools, license_file, login_history,
-    m2m, magic_link, managed_login, mcp, messenger_ws, metrics, nested_orgs,
-    password_check, password_expiry, policy, progressive_profile,
-    push_notifications, retention, risk_auth, role_hierarchy,
-    par, saml_catalog, saml_public, session_alerts, session_mgmt, sms_auth, sms_login,
-    social_auth, social_unlink, sse, sso_enforcement, 
-    tenant_isolation, trusted_devices,
-    updates, user_bulk, user_metadata, webhook_replay,
-    webhook_retention, webhook_test, webhooks, well_known, agent_auth,
-    execute, admin_extended, contact,
-    resend_webhook,
-    branding, captcha, breached_password, anomaly,
-    audit,
-    rate_limiter, encryption, jwt_keys, password_policy, bot_detection,
-    account_lockout, impossible_travel, password_strength, token_rotation,
-    webhook_idempotency,
-    ab_testing, backup, data_retention, mau_tracking, username_cooldown,
-    delta_updates, risk_engine, flow_engine, prometheus_metrics, structured_logging,
-    adaptive_mfa, api_key_rotation, geographic_session, step_up_auth, read_replicas,
-)
-# Sprint follow-up #5
-from routers import (
-    audit_retention, config_audit, session_limits, session_analytics,
-    mfa_enrollment_reminder,
-)
-# Sprint follow-up #6
-from routers import (
-    webauthn_challenges, webhook_dispatch, session_geographic,
-    domain_auto_join, profile_pictures,
-)
-# Sprint follow-up #7
-from routers import (
-    dpop_tokens, email_templates, haveibeenpwned,
-    org_activity, oidc_client_secrets,
-)
-# Sprint follow-up #8
-from routers import (
-    breached_password_db, license_machines, 
-    flow_runner,
-)
-# Sprint follow-up #9 — wired
-from routers import (
-    discoverable_credentials, license_transfer, 
-    impersonation_guard, url_org_sync,
-)
-# Sprint follow-up #10
-from routers import (
-    feature_flags, policy_engine, session_manager,
-    infra_manager, offline_license,
-)
-# Sprint follow-up #11
-from routers import (
-    db_admin, oidc_provider, email_sender,
-    product_stats, sms_mfa,
-)
-# Sprint follow-up #12
-from routers import (
-    m2m_service, par_service, 
-    organization_sso,
-)
-# Sprint follow-up #13
-from routers import (
-    mfa_service, webauthn_service, webhook_service,
-    saml_service, session_service,
-)
-# Sprint follow-up #14
-from routers import (
-    email_service, mcp_auth, service_manager,
-    config_manager, cross_org_collab,
-)
-# Sprint follow-up #15
-from routers import (
-    fga_service, ldap_auth, license_crypto,
-    user_import_export, team,
-)
-# Sprint follow-up #16
-from routers import (
-    anomaly_detection, guest_auth, organization,
-    permission, product,
-)
-# Sprint follow-up #17
-from routers import (
-    saml_auth, user,
-    compliance_service, consent_service,
-)
-# Sprint follow-up #18
-from routers import (
-    account_recovery_api, branding_api, captcha_api,
-    gdpr_api,
-)
-# Sprint follow-up #19
-from routers import (
-    home_realm_service, push_notifications_service, data_retention_service,
-    audit_retention_service, geographic_session_service,
-)
-# Sprint follow-up #20
-from routers import (
-    app_service, task12_patch_service, email_providers_service,
-    sms_providers_service,
-)
-# Wave 5-18 real introspecting probes (the canned 0.5.0-sprint stubs were
-# removed as surface-inflation cruft, R1 finish/2026-06-02). These 5 were
-# upgraded to genuine 0.5.1 status probes and are retained.
-from routers import (
-    cluster_health, kerberos_proxy, mtls_bridge, kafka_acl, oauth_pkce,
-)
-# Sprint follow-up: 5 PLANNED -> BUILT (presence/cookie consent/entities/vpn detection)
-from routers import (
-    presence, cookie_consent, entities, vpn_detection,
-)
-# Sprint follow-up: 5 PLANNED -> BUILT (webhooks-outbound/tenant-lifecycle/custom-domain/tenant-rate-limit/backup-scheduler)
-from routers import (
-    webhooks_outbound, tenant_lifecycle, custom_domain,
-    tenant_rate_limit, backup_scheduler as backup_scheduler_router,
-)
-# Bastionary closure: wire previously-orphan security_tools router
-from routers import security_tools as security_tools_router
 
 # Middleware imports
 from middleware.admin_mfa import AdminMfaMiddleware as _AdminMfaMiddleware
 from middleware.security_audit import SecurityAuditMiddleware as _SecurityAuditMiddleware
+
+# Sprint follow-up #5
+# Sprint follow-up #6
+# Sprint follow-up #7
+# Sprint follow-up #8
+# Sprint follow-up #9 — wired
+# Sprint follow-up #10
+# Sprint follow-up #11
+# Sprint follow-up #12
+# Sprint follow-up #13
+# Sprint follow-up #14
+# Sprint follow-up #15
+# Sprint follow-up #16
+# Sprint follow-up #17
+# Sprint follow-up #18
+# Sprint follow-up #19
+# Sprint follow-up #20
+# Wave 5-18 real introspecting probes (the canned 0.5.0-sprint stubs were
+# removed as surface-inflation cruft, R1 finish/2026-06-02). These 5 were
+# upgraded to genuine 0.5.1 status probes and are retained.
+# Sprint follow-up: 5 PLANNED -> BUILT (presence/cookie consent/entities/vpn detection)
+# Sprint follow-up: 5 PLANNED -> BUILT (webhooks-outbound/tenant-lifecycle/custom-domain/tenant-rate-limit/backup-scheduler)
+from routers import (
+    ab_testing,
+    abac,
+    access_control,
+    account_lockout,
+    account_recovery,
+    account_recovery_api,
+    adaptive_mfa,
+    admin,
+    admin_extended,
+    agent_auth,
+    analytics,
+    anomaly,
+    anomaly_detection,
+    api_key_rotation,
+    app_service,
+    apps,
+    audit,
+    audit_retention,
+    audit_retention_service,
+    auth,
+    auth_hooks,
+    authz_v1,
+    authzen,
+    backup,
+    bot_detection,
+    branding,
+    branding_api,
+    breached_password,
+    breached_password_db,
+    captcha,
+    captcha_api,
+    cluster_health,
+    compliance,
+    compliance_service,
+    config_audit,
+    config_manager,
+    config_mgmt,
+    consent,
+    consent_service,
+    contact,
+    cookie_consent,
+    cross_org,
+    cross_org_collab,
+    custom_claims,
+    custom_domain,
+    data_retention,
+    data_retention_service,
+    db_admin,
+    delegated_admin,
+    delta_updates,
+    device_auth,
+    discoverable_credentials,
+    domain_auto_join,
+    domain_verification,
+    downloads,
+    dpop,
+    dpop_tokens,
+    email,
+    email_change,
+    email_otp,
+    email_providers_service,
+    email_sender,
+    email_service,
+    email_templates,
+    encryption,
+    enterprise_connections,
+    enterprise_portal,
+    entities,
+    entitlements,
+    execute,
+    experiments,
+    feature_flags,
+    fga,
+    fga_model,
+    fga_review,
+    fga_service,
+    flags,
+    floating_license,
+    flow_engine,
+    flow_runner,
+    gdpr,
+    gdpr_api,
+    geographic_session,
+    geographic_session_service,
+    guest,
+    guest_auth,
+    guest_conversion,
+    haveibeenpwned,
+    health,
+    home_realm,
+    home_realm_service,
+    impersonation,
+    impersonation_guard,
+    impossible_travel,
+    infra_manager,
+    jwt_keys,
+    kafka_acl,
+    kerberos_proxy,
+    ldap,
+    ldap_auth,
+    license,
+    license_crypto,
+    license_crypto_tools,
+    license_file,
+    license_machines,
+    license_transfer,
+    login_history,
+    m2m,
+    m2m_service,
+    magic_link,
+    managed_login,
+    mau_tracking,
+    mcp,
+    mcp_auth,
+    messenger_ws,
+    metrics,
+    mfa,
+    mfa_enrollment_reminder,
+    mfa_service,
+    mtls_bridge,
+    nested_orgs,
+    oauth_pkce,
+    offline_license,
+    oidc,
+    oidc_client_secrets,
+    oidc_consent,
+    oidc_provider,
+    org_activity,
+    organization,
+    organization_sso,
+    organizations,
+    par,
+    par_service,
+    password_check,
+    password_expiry,
+    password_policy,
+    password_strength,
+    permission,
+    permissions,
+    policy,
+    policy_engine,
+    presence,
+    product,
+    product_stats,
+    profile_pictures,
+    progressive_profile,
+    prometheus_metrics,
+    push_notifications,
+    push_notifications_service,
+    rate_limiter,
+    read_replicas,
+    resend_webhook,
+    retention,
+    risk_auth,
+    risk_engine,
+    role_hierarchy,
+    saml,
+    saml_auth,
+    saml_catalog,
+    saml_public,
+    saml_service,
+    scim,
+    scim_groups,
+    service,
+    service_manager,
+    session_alerts,
+    session_analytics,
+    session_geographic,
+    session_limits,
+    session_manager,
+    session_mgmt,
+    session_service,
+    sessions,
+    sms_auth,
+    sms_login,
+    sms_mfa,
+    sms_providers_service,
+    social_auth,
+    social_unlink,
+    sse,
+    sso_enforcement,
+    step_up_auth,
+    structured_logging,
+    task12_patch_service,
+    team,
+    teams,
+    tenant_isolation,
+    tenant_lifecycle,
+    tenant_rate_limit,
+    token_rotation,
+    trusted_devices,
+    updates,
+    url_org_sync,
+    user,
+    user_bulk,
+    user_import_export,
+    user_metadata,
+    username_cooldown,
+    users,
+    vpn_detection,
+    webauthn,
+    webauthn_challenges,
+    webauthn_service,
+    webhook_dispatch,
+    webhook_idempotency,
+    webhook_replay,
+    webhook_retention,
+    webhook_service,
+    webhook_test,
+    webhooks,
+    webhooks_outbound,
+    well_known,
+)
+from routers import backup_scheduler as backup_scheduler_router
+
+# Bastionary closure: wire previously-orphan security_tools router
+from routers import security_tools as security_tools_router
+
 try:
     from middleware.security_headers import SecurityHeadersMiddleware as _SecurityHeadersMiddleware
 except ImportError:
@@ -181,6 +295,7 @@ from database import init_db
 
 # Config
 from config import get_settings
+
 settings = get_settings()
 
 # Logging setup -- structured JSON output for log aggregation
@@ -196,6 +311,7 @@ except Exception:
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
     )
 from utils.access_logging import configure_access_logging
+
 configure_access_logging()  # covers: BAS-034
 logger = logging.getLogger(__name__)
 
@@ -216,7 +332,7 @@ async def lifespan(app: FastAPI):
     # into this worker's in-process cache so provider routers resolve the
     # operator-chosen defaults instead of falling back to env-only defaults.
     from database import async_session
-    import services.runtime_config as runtime_config
+    from services import runtime_config
     async with async_session() as db:
         await runtime_config.warm_cache(db)
     logger.info("Runtime config cache warmed")
@@ -231,9 +347,10 @@ async def lifespan(app: FastAPI):
     # covers: BAS-035
     import asyncio
     from contextlib import suppress
-    from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-    from sqlalchemy.pool import NullPool
+
     from services.mail_dispatcher import consume_mail
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+    from sqlalchemy.pool import NullPool
     mail_task = None
     mail_engine = None
     if "postgresql" in settings.database_url:
@@ -272,8 +389,10 @@ app = FastAPI(
 
 # ── Hosted admin UI pages ──────────────────────────────────────────────────
 from pathlib import Path as _Path
-from fastapi.responses import HTMLResponse, FileResponse
+
 import hosted_csp as _hosted_csp
+from fastapi.responses import FileResponse, HTMLResponse
+
 _HOSTED_DIR = _Path(__file__).parent / "hosted"
 _STATIC_DIR = _Path(__file__).parent / "static"
 _STATIC_DIR.mkdir(exist_ok=True)
@@ -587,22 +706,26 @@ for _r in _ALL_API_ROUTERS:
     app.include_router(_r.router, prefix="/api")
 
 # Optional licence sales (docs/LICENCE-SALES.md): both answer 404 unless enabled.
-from sales.routes import page_router as _sales_pages, webhook_router as _sales_webhook
+from sales.routes import page_router as _sales_pages
+from sales.routes import webhook_router as _sales_webhook
+
 app.include_router(_sales_webhook, prefix="/api")
 app.include_router(_sales_pages)
 
 # Seller payment providers (docs/PAYMENTS.md): 404 for any provider not configured.
 from payments.routes import router as _payments_webhook
+
 app.include_router(_payments_webhook, prefix="/api")
 
 # ─────────────────────────────────────────────────────────────────────────
 # Keep: storage, sync, search and realtime for apps (docs/merge/KEEP.md)
 # ─────────────────────────────────────────────────────────────────────────
+from routers import keep_realtime as _keep_realtime
+from routers import keep_search as _keep_search
+from routers import keep_shares as _keep_shares
 from routers import keep_storage as _keep_storage
 from routers import keep_sync as _keep_sync
-from routers import keep_search as _keep_search
-from routers import keep_realtime as _keep_realtime
-from routers import keep_shares as _keep_shares
+
 for _keep_router in (_keep_storage.router, _keep_sync.router, _keep_search.router, _keep_realtime.router, _keep_shares.router):
     app.include_router(_keep_router, prefix="/api/keep/v1")
 
@@ -610,13 +733,13 @@ for _keep_router in (_keep_storage.router, _keep_sync.router, _keep_search.route
 try:
     from routers import graphql as _graphql_router  # type: ignore
     app.include_router(_graphql_router.router, tags=["graphql"])
-except Exception as _e:  # noqa: BLE001
+except Exception as _e:
     import logging as _l
     _l.getLogger(__name__).warning("graphql router not mounted: %s", _e)
 try:
     from routers import grpc_admin as _grpc_admin  # type: ignore
     app.include_router(_grpc_admin.router, tags=["grpc"])
-except Exception as _e:  # noqa: BLE001
+except Exception as _e:
     import logging as _l
     _l.getLogger(__name__).warning("grpc_admin router not mounted: %s", _e)
 
@@ -633,6 +756,7 @@ async def health_check():
 
 
 import time as _time
+
 _BOOT_TS = _time.time()
 
 _DB_METRIC_CACHE: dict = {"ts": 0.0, "users": 0, "active_sessions": 0}
@@ -838,6 +962,7 @@ async def api_info():
 
 # Error handlers - sanitizing handlers in app/error_handlers.py
 from error_handlers import register_error_handlers
+
 register_error_handlers(app)
 
 if __name__ == "__main__":

@@ -7,13 +7,12 @@ Entries older than the TTL are ignored on read (no deletion required).
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
+from models.execute_idempotency_key import ExecuteIdempotencyKey
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.execute_idempotency_key import ExecuteIdempotencyKey
 
 logger = logging.getLogger("bastion.idempotency")
 
@@ -21,7 +20,7 @@ IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60
 
 
 def _naive_utc_now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 async def idempotency_get(db: AsyncSession, key: str, scope: str, command: str) -> dict | None:
@@ -36,9 +35,8 @@ async def idempotency_get(db: AsyncSession, key: str, scope: str, command: str) 
     if entry is None:
         return None
     created = entry.created_at
-    if created is not None:
-        if _naive_utc_now() - created > timedelta(seconds=IDEMPOTENCY_TTL_SECONDS):
-            return None
+    if created is not None and _naive_utc_now() - created > timedelta(seconds=IDEMPOTENCY_TTL_SECONDS):
+        return None
     return entry.response_json
 
 

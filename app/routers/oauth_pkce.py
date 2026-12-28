@@ -19,9 +19,8 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-
 from middleware.auth import require_superadmin
+from pydantic import BaseModel, Field
 from utils.errors import BastionError, success_response
 
 router = APIRouter(prefix="/oauth-pkce", tags=["oauth_pkce"])

@@ -1,9 +1,8 @@
 """Session creation guard shared by authentication entry points."""
 
+from models.user import User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.user import User
 from utils.errors import AuthError
 
 

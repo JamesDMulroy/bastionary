@@ -4,19 +4,16 @@ Note: Core session list/revoke lives in routers/sessions.py.
 This module provides supplementary device trust management.
 """
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel, Field
-
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from services.session_manager import list_trusted_devices
+from services.session_manager import revoke_trusted_device as svc_revoke_trusted_device
+from services.session_manager import trust_device as svc_trust_device
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-from services.session_manager import (
-    trust_device as svc_trust_device,
-    list_trusted_devices,
-    revoke_trusted_device as svc_revoke_trusted_device,
-)
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 

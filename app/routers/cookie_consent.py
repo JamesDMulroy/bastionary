@@ -16,10 +16,9 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
-
-from middleware.auth import require_user, require_superadmin
+from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel
 from utils.errors import success_response
 
 router = APIRouter(prefix="/consent/cookies", tags=["consent", "cookies", "cmp"])

@@ -13,13 +13,13 @@ Recording is skipped when BASTION_FGA_LOG_DECISIONS is false.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from itertools import count
 
+from authz_engine.persistence import DecisionLog
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from authz_engine.persistence import DecisionLog
 from config import get_settings
 
 PRUNE_EVERY = 1000
@@ -29,7 +29,7 @@ _counter = count(1)
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _cut(value, n: int):
@@ -89,7 +89,7 @@ def _filtered(*, namespace=None, subject=None, resource=None, allowed=None,
 
 
 def _naive(ts: datetime) -> datetime:
-    return ts.astimezone(timezone.utc).replace(tzinfo=None) if ts.tzinfo else ts
+    return ts.astimezone(UTC).replace(tzinfo=None) if ts.tzinfo else ts
 
 
 async def query(db: AsyncSession, *, before: int | None = None, limit: int = 100,
@@ -130,7 +130,7 @@ def to_cef(rows: list[dict]) -> str:
         sig = "allow" if allowed else "deny"
         name = "authorization allowed" if allowed else "authorization denied"
         ts = r["timestamp"]
-        rt = int(datetime.fromisoformat(ts).replace(tzinfo=timezone.utc).timestamp() * 1000) if ts else ""
+        rt = int(datetime.fromisoformat(ts).replace(tzinfo=UTC).timestamp() * 1000) if ts else ""
         pairs = [("rt", rt), ("cs1Label", "namespace"), ("cs1", r["namespace"]),
                  ("suser", r["subject"]), ("act", r["action"]),
                  ("cs2Label", "resource"), ("cs2", r["resource"]),

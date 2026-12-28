@@ -1,13 +1,12 @@
 """Login history routes — query recent login events and suspicious activity."""
 
-from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.login_history as history_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Query, Request
 from middleware.auth import require_user as require_auth
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response, success_response
-import services.login_history as history_svc
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 

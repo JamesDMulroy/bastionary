@@ -1,13 +1,12 @@
 """MFA models — devices (TOTP/SMS/email) and recovery codes."""
 
+import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, ForeignKey, Enum, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database import Base
-
-import enum
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
 class MFADeviceType(str, enum.Enum):

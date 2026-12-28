@@ -1,13 +1,12 @@
 """REST user routes."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin, require_not_impersonating
-from models.user import User
 import services.user as user_svc
-from schemas.user import UserOut, UserUpdateParams, ChangePasswordParams
+from database import get_db
+from fastapi import APIRouter, Depends, Query
+from middleware.auth import require_not_impersonating, require_superadmin, require_user
+from models.user import User
+from schemas.user import ChangePasswordParams, UserOut, UserUpdateParams
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/users", tags=["users"])

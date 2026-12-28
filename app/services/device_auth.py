@@ -12,13 +12,12 @@ Flow:
 
 import logging
 import secrets
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.device_auth import DeviceAuthGrant
 from models.user import User
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError
 
 logger = logging.getLogger("bastion.device_auth")
@@ -53,7 +52,7 @@ async def create_device_authorization(
     """
     device_code = secrets.token_urlsafe(32)
     user_code = _generate_user_code()
-    expires_at = (datetime.now(timezone.utc) + timedelta(seconds=DEVICE_CODE_LIFETIME_SECONDS)).replace(tzinfo=None)
+    expires_at = (datetime.now(UTC) + timedelta(seconds=DEVICE_CODE_LIFETIME_SECONDS)).replace(tzinfo=None)
 
     request = DeviceAuthRequest(
         device_code=device_code,
@@ -92,9 +91,9 @@ async def verify_user_code(db: AsyncSession, user_code: str) -> dict | None:
     if not request:
         return None
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if request.expires_at.tzinfo is None:
-        exp = request.expires_at.replace(tzinfo=timezone.utc)
+        exp = request.expires_at.replace(tzinfo=UTC)
     else:
         exp = request.expires_at
 
@@ -124,9 +123,9 @@ async def approve_device(db: AsyncSession, user_code: str, user_id: str) -> bool
     if not request:
         return False
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if request.expires_at.tzinfo is None:
-        exp = request.expires_at.replace(tzinfo=timezone.utc)
+        exp = request.expires_at.replace(tzinfo=UTC)
     else:
         exp = request.expires_at
 
@@ -180,11 +179,11 @@ async def poll_device_token(db: AsyncSession, device_code: str, client_id: str) 
     if not request:
         return {"error": "invalid_device_code", "error_description": "Device code not found"}
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Check expiry
     if request.expires_at.tzinfo is None:
-        exp = request.expires_at.replace(tzinfo=timezone.utc)
+        exp = request.expires_at.replace(tzinfo=UTC)
     else:
         exp = request.expires_at
 
@@ -198,7 +197,7 @@ async def poll_device_token(db: AsyncSession, device_code: str, client_id: str) 
     if request.last_polled_at:
         lp = request.last_polled_at
         if lp.tzinfo is None:
-            lp = lp.replace(tzinfo=timezone.utc)
+            lp = lp.replace(tzinfo=UTC)
         if (now - lp).total_seconds() < POLLING_INTERVAL_SECONDS:
             return {"error": "slow_down", "error_description": f"Poll every {POLLING_INTERVAL_SECONDS}s"}
 
@@ -247,7 +246,7 @@ async def poll_device_token(db: AsyncSession, device_code: str, client_id: str) 
 
 async def cleanup_expired(db: AsyncSession) -> int:
     """Remove expired device auth requests. Returns count removed."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(DeviceAuthRequest).where(
             DeviceAuthRequest.expires_at < now,

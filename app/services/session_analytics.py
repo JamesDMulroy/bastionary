@@ -1,16 +1,16 @@
 """Session analytics — aggregate metrics across all sessions."""
 
 from collections import Counter
-from datetime import datetime, timezone, timedelta
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from datetime import UTC, datetime, timedelta
 
 from models.user import Session
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def get_session_analytics(db: AsyncSession, days: int = 30) -> dict:
     """Return aggregate session analytics for the given time window."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     cutoff = now - timedelta(days=days)
 
     # Active (non-revoked, non-expired) session count

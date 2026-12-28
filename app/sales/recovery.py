@@ -11,19 +11,19 @@ from __future__ import annotations
 import hashlib
 import html
 import logging
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import func, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.audit import AuditLog
 from models.license import License
 from models.user import User
+from services import audit as audit_svc
+from services.email.router import send_email
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from sales import SalesError
 from sales.checkout import sold_product
 from sales.fulfilment import _EMAIL_RE, same_domain_reply_to, support_email
-from services import audit as audit_svc
-from services.email.router import send_email
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +34,7 @@ PER_IP_PER_HOUR = 10
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _email_hash(email: str) -> str:

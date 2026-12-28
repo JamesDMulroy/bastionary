@@ -28,7 +28,7 @@ RESERVED = {
     "instanceof", "throw", "while", "break", "extends", "package", "private", "protected", "public",
     "interface", "implements",
 }
-TABLE_RE = re.compile(r"const BASTION_COMMANDS = Object\.freeze\(\{\n.*?\n\}\);", re.S)
+TABLE_RE = re.compile(r"const BASTION_COMMANDS = Object\.freeze\(\{\n.*?\n\}\);", re.DOTALL)
 FLAT_LINE = (
     r"export async function (\w+)\(params, client\) \{ return \(client \|\| _bastionDefaultClient\(\)\)"
     r"\.execute\('([A-Z0-9_.]+)', params \|\| \{\}\); \}"

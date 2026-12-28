@@ -10,13 +10,12 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
+from models.product import Product
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import get_settings
-from models.product import Product
-from sales import SalesError, product_config
-from sales import stripe_api
+from sales import SalesError, product_config, stripe_api
 
 # A plain path: leading "/", then unreserved characters and "/" only. No "%",
 # "\\", "?", "#", ":" or "@", and no "//" or dot segments (checked below), so it

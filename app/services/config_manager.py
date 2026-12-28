@@ -11,11 +11,10 @@ This enables environment parity (staging -> production), disaster recovery,
 and GitOps workflows.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 
 
 async def export_config(db: AsyncSession) -> dict:
@@ -25,7 +24,7 @@ async def export_config(db: AsyncSession) -> dict:
     not configuration).
     """
     config = {
-        "exported_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "exported_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
         "version": "1.0",
         "roles": await _export_roles(db),
         "permissions": await _export_permissions(db),

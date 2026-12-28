@@ -1,10 +1,8 @@
 # SAML wrapper service using python3-saml if available, falling back to internal saml_auth.
 from __future__ import annotations
 
-from typing import Optional, Tuple
 from fastapi import Request
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from utils.client_ip import get_client_ip
 
 try:
@@ -17,14 +15,14 @@ from services.saml_auth import (
     SAMLConfig,
     SAMLError,
     _db_config_to_saml_config,
-    get_saml_config_for_app,
-    generate_sp_metadata,
-    create_authn_request,
-    parse_saml_response,
-    validate_saml_assertion,
-    provision_saml_user,
-    create_saml_session,
     build_login_relay_state,
+    create_authn_request,
+    create_saml_session,
+    generate_sp_metadata,
+    get_saml_config_for_app,
+    parse_saml_response,
+    provision_saml_user,
+    validate_saml_assertion,
 )
 
 
@@ -37,7 +35,7 @@ async def _load_cfg(db: AsyncSession, app_id: str) -> SAMLConfig:
     return _db_config_to_saml_config(cfg)
 
 
-async def get_metadata(db: AsyncSession, app_id: Optional[str] = None) -> str:
+async def get_metadata(db: AsyncSession, app_id: str | None = None) -> str:
     # For now, reuse internal generator. If python3-saml is present, we could
     # render via OneLogin settings, but internal covers our needs.
     if app_id:
@@ -47,7 +45,7 @@ async def get_metadata(db: AsyncSession, app_id: Optional[str] = None) -> str:
     return generate_sp_metadata(None)
 
 
-async def initiate_login(db: AsyncSession, app_id: str, relay_state: str = "") -> Tuple[str, str]:
+async def initiate_login(db: AsyncSession, app_id: str, relay_state: str = "") -> tuple[str, str]:
     config = await _load_cfg(db, app_id)
     return create_authn_request(config, relay_state=build_login_relay_state(app_id, relay_state))
 
@@ -74,8 +72,8 @@ async def process_acs(db: AsyncSession, request: Request) -> dict:
 
     if not app_id:
         # Fallback: if exactly one config exists and enabled, use it
-        from sqlalchemy import select as sa_select
         from models.saml import SAMLConfiguration
+        from sqlalchemy import select as sa_select
         result = await db.execute(
             sa_select(SAMLConfiguration).where(SAMLConfiguration.enabled == True)
         )

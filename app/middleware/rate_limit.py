@@ -20,11 +20,10 @@ from collections import defaultdict, deque
 from typing import Any
 
 from slowapi import Limiter
-from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 from starlette.requests import Request
 from starlette.responses import JSONResponse
-
 
 # ── Layer 1: legacy slowapi command bucket (unchanged) ──────────────────────
 RATE_LIMITS = {
@@ -43,7 +42,7 @@ def get_rate_limit(command: str) -> str:
     if command in RATE_LIMITS:
         return RATE_LIMITS[command]
     # Check prefix matches
-    for prefix, limit in RATE_LIMITS.items():
+    for prefix in RATE_LIMITS:
         if command.startswith(prefix.split(".")[0] + "."):
             continue  # Only exact matches, not prefix
     return DEFAULT_LIMIT

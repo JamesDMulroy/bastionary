@@ -16,17 +16,17 @@ import logging
 import secrets
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from utils import jwt_codec as jwt
-from utils.jwt_codec import JWTError
-from sqlalchemy import String, Boolean, DateTime, JSON, func, select
+from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, String, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
+from utils import jwt_codec as jwt
+from utils.errors import AuthError, NotFoundError, ValidationError
+from utils.jwt_codec import JWTError
 
 from config import get_settings
-from database import Base
-from utils.errors import AuthError, NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.mcp_auth")
 
@@ -203,7 +203,7 @@ async def issue_mcp_token(
         raise AuthError(f"No allowed scopes in request. Client allows: {sorted(allowed)}")
 
     jti = str(uuid.uuid4())
-    now_dt = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_dt = datetime.now(UTC).replace(tzinfo=None)
     expires_dt = now_dt + timedelta(minutes=ttl_minutes)
     now_ts = int(time.time())
 
@@ -284,7 +284,7 @@ async def revoke_mcp_token(db: AsyncSession, jti: str) -> bool:
     if not record:
         raise NotFoundError("MCPToken", jti)
     record.revoked = True
-    record.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    record.revoked_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     logger.info("mcp_token_revoked jti=%s", jti)
     return True
@@ -292,7 +292,7 @@ async def revoke_mcp_token(db: AsyncSession, jti: str) -> bool:
 
 async def revoke_client_tokens(db: AsyncSession, client_id: str) -> int:
     """Revoke all active tokens for an MCP client. Returns count revoked."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(MCPToken).where(MCPToken.client_id == client_id, MCPToken.revoked == False)
     )

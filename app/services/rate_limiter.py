@@ -1,12 +1,11 @@
 """Rate limiting service with per-IP token buckets, endpoint groups, and brute-force protection."""
 
-from dataclasses import dataclass, field
 import asyncio
 import time
+from dataclasses import dataclass, field
 
 from fastapi import HTTPException
 from starlette.requests import Request
-
 from utils.client_ip import get_client_ip
 
 

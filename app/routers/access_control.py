@@ -1,13 +1,12 @@
 """REST access control routes — IP rules, bans, logs, and stats."""
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
 from services.access_control import AccessControlService
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import error_response, success_response
 
 router = APIRouter(prefix="/access", tags=["access-control"])

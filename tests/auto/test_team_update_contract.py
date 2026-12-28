@@ -3,7 +3,6 @@
 from types import SimpleNamespace
 
 import pytest
-
 from routers import teams
 from schemas.team import TeamUpdateParams
 

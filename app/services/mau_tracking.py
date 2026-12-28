@@ -1,8 +1,9 @@
 """Monthly Active User (MAU) tracking and quota enforcement."""
-from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, distinct, and_
+from datetime import UTC, datetime
+
 from models.audit import AuditLog
+from sqlalchemy import and_, distinct, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 QUOTAS: dict[str, int | None] = {
     "starter": 10_000,
@@ -13,7 +14,7 @@ QUOTAS: dict[str, int | None] = {
 
 def _month_start() -> datetime:
     """Return naive UTC datetime for the first second of the current month."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 

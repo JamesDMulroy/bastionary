@@ -5,17 +5,16 @@ risk-scored authentication decisions. High-risk logins are flagged and optionall
 blocked pending step-up verification.
 """
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Request
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from services.anomaly_detection import check_login_anomaly
+from services.risk_engine import RiskEngine
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response
-from services.risk_engine import RiskEngine
-from services.anomaly_detection import check_login_anomaly
 
 router = APIRouter(tags=["auth", "risk"])
 

@@ -11,10 +11,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, DateTime, ForeignKey, Index, JSON, func
-from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class Entity(Base):

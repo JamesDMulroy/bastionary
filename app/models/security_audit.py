@@ -1,9 +1,8 @@
 """Append-only, hash-chained security audit storage."""
 # covers: BAS-033
-from sqlalchemy import BigInteger, CheckConstraint, DDL, Integer, JSON, String, Text, event
-from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
+from sqlalchemy import DDL, JSON, BigInteger, CheckConstraint, Integer, String, Text, event
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class SecurityAuditEntry(Base):

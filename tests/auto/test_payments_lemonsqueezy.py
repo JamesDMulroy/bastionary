@@ -4,9 +4,8 @@ import hmac
 import json
 from types import SimpleNamespace
 
-import pytest
-
 import payments  # noqa: F401 - registers the adapters
+import pytest
 from payments import lemonsqueezy, registry
 from payments.base import EventType
 from utils.errors import ValidationError

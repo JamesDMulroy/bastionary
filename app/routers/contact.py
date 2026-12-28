@@ -1,21 +1,20 @@
 """Contact form endpoint — saves inquiries to the DB."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.contact import ContactMessageDB
 from models.user import User
+from pydantic import BaseModel, EmailStr, Field
 from services.email_service import (
     send_contact_confirmation_email,
     send_contact_notification_email,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, error_response, success_response
 
 router = APIRouter(prefix="/contact", tags=["contact"])
@@ -100,7 +99,7 @@ async def mark_read(
         msg = result.scalar_one_or_none()
         if not msg:
             raise NotFoundError("ContactMessage", message_id)
-        msg.read_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        msg.read_at = datetime.now(UTC).replace(tzinfo=None)
         await db.flush()
         return success_response("CONTACT.READ", _msg_dict(msg))
     except BastionError as e:

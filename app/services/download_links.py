@@ -23,14 +23,13 @@ import json
 import logging
 import secrets
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlparse
 
+from models.download_link_nonce import DownloadLinkNonce
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.download_link_nonce import DownloadLinkNonce
 from utils.errors import BastionError
 
 log = logging.getLogger("bastion.downloads")
@@ -124,7 +123,7 @@ def storage_configured(settings: Any) -> bool:
 def s3_presign_get(*, endpoint: str, bucket: str, key: str, region: str, access_key: str, secret_key: str,
                    expires: int, now: datetime | None = None, path_style: bool = True) -> str:
     """AWS SigV4 query-string presigned GET (works for S3, R2, MinIO, B2, Spaces)."""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     amz_date, datestamp = now.strftime("%Y%m%dT%H%M%SZ"), now.strftime("%Y%m%d")
     ep = urlparse(endpoint)
     scheme, host = ep.scheme or "https", ep.netloc

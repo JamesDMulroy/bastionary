@@ -16,15 +16,15 @@ from __future__ import annotations
 
 import re
 
+from models.launch_offer_claim import LaunchOfferClaim
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.launch_offer_claim import LaunchOfferClaim
+from config import get_settings
 from sales import SalesError, sales_on
 from sales.checkout import sold_product
 from sales.fulfilment import deliver_licence
-from config import get_settings
 
 TIER = "launch-offer"
 MAX_LIMIT = 100_000

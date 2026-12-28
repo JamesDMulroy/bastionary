@@ -5,14 +5,13 @@ POST /m2m/introspect    — introspect M2M token
 POST /m2m/revoke        — revoke M2M token by JTI
 """
 
+import services.m2m_service as m2m_svc
+from database import get_db
 from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_superadmin
 from utils.errors import error_response, success_response
-import services.m2m_service as m2m_svc
 
 router = APIRouter(prefix="/m2m", tags=["m2m"])
 

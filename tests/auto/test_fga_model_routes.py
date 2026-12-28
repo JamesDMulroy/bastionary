@@ -7,19 +7,18 @@ editor", an editor tuple is enough to view. Plain users get 403 everywhere.
 
 Authentication is overridden with synthetic principals.
 """
+import models  # noqa: F401
 import pytest
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-from database import Base, get_db
 from middleware.auth import get_current_user
 from models.audit import AuditLog
 from models.user import User
 from routers.fga_model import router
 from services import fga_service
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 DSL_V1 = """model
   schema 1.1

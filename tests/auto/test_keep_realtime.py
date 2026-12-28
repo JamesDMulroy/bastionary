@@ -3,26 +3,25 @@ size limits and closing on session revocation."""
 
 import asyncio
 import time
-from datetime import datetime, timedelta, timezone
-
-import pytest
-from fastapi import FastAPI
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
-from starlette.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
+from datetime import UTC, datetime, timedelta
 
 import models  # noqa: F401  (registers every table)
+import pytest
 from database import Base
+from fastapi import FastAPI
 from models.user import Session, User
 from routers import keep_realtime
 from services import fga_service
 from services.revocation_hub import publish_session_revoked
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+from starlette.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 from utils.security import create_access_token
 
 
 def _future():
-    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=1)
+    return datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)
 
 
 @pytest.fixture
@@ -218,7 +217,7 @@ def test_revoked_session_closes_socket(env):
 
 def test_socket_cap_per_user(env, monkeypatch):
     monkeypatch.setattr(keep_realtime, "MAX_SOCKETS_PER_USER", 1)
-    ws, sock = _open(env, "owner")
+    ws, _sock = _open(env, "owner")
     try:
         code = _close_code(env, {"action": "auth", "token": env["token"]("owner")})
         assert code == 4429

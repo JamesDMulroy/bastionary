@@ -1,11 +1,10 @@
 """Product service — CRUD for product catalog."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-
-from models.product import Product
 from models.app import App
-from utils.errors import NotFoundError, ConflictError, ValidationError
+from models.product import Product
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ConflictError, NotFoundError, ValidationError
 
 
 async def _resolve_app(db: AsyncSession, app_slug: str) -> App:

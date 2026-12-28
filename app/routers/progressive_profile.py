@@ -6,15 +6,14 @@ and are scoped to each individual user (not shared global state).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, error_response, success_response
 
 router = APIRouter(prefix="/progressive-profile", tags=["profile"])
@@ -47,7 +46,7 @@ class ProfilePictureRequest(BaseModel):
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    return datetime.now(UTC).replace(tzinfo=None).isoformat()
 
 
 def _get_steps(user: User) -> list[dict]:

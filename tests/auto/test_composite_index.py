@@ -5,13 +5,14 @@ Tests verify:
 - UNIQUE constraint prevents duplicate (org_id, email) pairs
 - Migration applies and reverses cleanly
 """
+import logging
 
 import pytest
+from database import async_session
+from models.organization import Organization
+from models.user import User
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
-from database import async_session
-from models.user import User
-from models.organization import Organization
 
 
 class TestCompositeIndexOrgIdEmail:
@@ -38,7 +39,7 @@ class TestCompositeIndexOrgIdEmail:
                 )
                 row = result.first()
                 assert row is not None, "Index idx_users_org_id_email should exist"
-                indexname, indexdef = row
+                _indexname, indexdef = row
                 assert "org_id" in indexdef.lower(), "Index should include org_id"
                 assert "email" in indexdef.lower(), "Index should include email"
             except Exception as e:
@@ -183,7 +184,7 @@ class TestCompositeIndexOrgIdEmail:
                             "Query plan should use the composite index"
                 except Exception:
                     # SQLite doesn't support EXPLAIN FORMAT JSON; skip in dev
-                    pass
+                    logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
                 await db.commit()
             except Exception as e:
@@ -225,7 +226,6 @@ class TestCompositeIndexOrgIdEmail:
                 except IntegrityError:
                     await db.rollback()
                     # This is expected if email is NOT NULL
-                    pass
             except Exception as e:
                 await db.rollback()
                 pytest.skip(f"NULL test failed: {e}")

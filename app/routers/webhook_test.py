@@ -1,18 +1,17 @@
 """Webhook testing/ping routes."""
 
 import uuid
-from datetime import datetime, timezone
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user
-from models.user import User
-from utils.errors import BastionError, error_response, success_response
-from utils.ssrf import pinned_async_client
+from datetime import UTC, datetime
 
 import httpx
+from database import get_db
+from fastapi import APIRouter, Depends
+from middleware.auth import require_user
+from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
+from utils.ssrf import pinned_async_client
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -33,14 +32,14 @@ async def ping_webhook(
         test_payload = {
             "event": "webhook.test",
             "id": str(uuid.uuid4()),
-            "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+            "timestamp": datetime.now(UTC).replace(tzinfo=None).isoformat(),
             "data": {"message": "This is a test webhook from Bastionary"},
         }
 
         headers = {"Content-Type": "application/json", "User-Agent": "Bastionary-Webhook/1.0"}
         if body.secret:
-            import hmac
             import hashlib
+            import hmac
             import json
             payload_bytes = json.dumps(test_payload, separators=(",", ":")).encode()
             sig = hmac.new(body.secret.encode(), payload_bytes, hashlib.sha256).hexdigest()

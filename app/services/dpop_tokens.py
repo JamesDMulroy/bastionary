@@ -23,13 +23,12 @@ import logging
 import threading
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import String, Boolean, DateTime, JSON, ForeignKey, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
 from utils.errors import AuthError, ValidationError
 
 logger = logging.getLogger("bastion.dpop")
@@ -227,10 +226,10 @@ def verify_dpop_proof(
 def _verify_dpop_signature(proof_jwt: str, jwk: dict, alg: str) -> None:
     """Verify DPoP JWT signature using the embedded public JWK."""
     try:
+        from cryptography.hazmat.backends import default_backend
+        from cryptography.hazmat.primitives.asymmetric import padding as asym_padding
         from cryptography.hazmat.primitives.asymmetric.ec import ECDSA
         from cryptography.hazmat.primitives.hashes import SHA256, SHA384, SHA512
-        from cryptography.hazmat.primitives.asymmetric import padding as asym_padding
-        from cryptography.hazmat.backends import default_backend
 
         header_b64, payload_b64, sig_b64 = proof_jwt.split(".")
         signing_input = f"{header_b64}.{payload_b64}".encode()
@@ -241,7 +240,10 @@ def _verify_dpop_signature(proof_jwt: str, jwk: dict, alg: str) -> None:
         kty = jwk.get("kty")
         if kty == "EC":
             from cryptography.hazmat.primitives.asymmetric.ec import (
-                EllipticCurvePublicNumbers, SECP256R1, SECP384R1, SECP521R1
+                SECP256R1,
+                SECP384R1,
+                SECP521R1,
+                EllipticCurvePublicNumbers,
             )
             curve_map = {"P-256": SECP256R1(), "P-384": SECP384R1(), "P-521": SECP521R1()}
             curve = curve_map.get(jwk.get("crv", "P-256"))
@@ -300,7 +302,7 @@ async def register_dpop_binding(
     jkt = compute_jwk_thumbprint(public_jwk)
     alg = public_jwk.get("alg", "ES256")
 
-    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=ttl_hours)
+    expires_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=ttl_hours)
     binding = DPoPBinding(
         user_id=user_id,
         agent_id=agent_id,
@@ -316,7 +318,7 @@ async def register_dpop_binding(
 
 
 async def get_binding_by_jkt(db: AsyncSession, jkt: str) -> DPoPBinding | None:
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(DPoPBinding).where(
             DPoPBinding.jkt == jkt,

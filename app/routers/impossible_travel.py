@@ -1,11 +1,11 @@
 """Thin status router for the impossible_travel service."""
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
-from routers._service_status import build_service_status_payload
 from utils.errors import success_response
+
+from routers._service_status import build_service_status_payload
 
 router = APIRouter(prefix="/impossible_travel", tags=["impossible_travel"])
 

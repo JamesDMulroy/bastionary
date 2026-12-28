@@ -3,14 +3,13 @@
 import logging
 from typing import Any
 
+from database import get_db
 from fastapi import APIRouter, Depends
+from middleware.auth import require_user
+from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user
-from models.user import User
 from utils.errors import (
     BastionError,
     NotFoundError,

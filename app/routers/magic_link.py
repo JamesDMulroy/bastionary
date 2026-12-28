@@ -2,14 +2,13 @@
 
 import logging
 
+import services.magic_link as magic_link_svc
+from database import get_db
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from schemas.user import UserOut
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.magic_link as magic_link_svc
 
 logger = logging.getLogger("bastion.magic_link_router")
 
@@ -33,6 +32,7 @@ async def send_magic_link(body: MagicLinkSendParams):
         # Send via email service (best-effort — never expose token in response)
         try:
             from services.email_service import send_magic_link_email
+
             from config import get_settings
             settings = get_settings()
             magic_url = f"{settings.app_url}/auth/magic-link/verify?token={token}"

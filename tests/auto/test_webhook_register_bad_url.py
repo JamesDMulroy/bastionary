@@ -4,7 +4,6 @@ It must come back as VALIDATION_ERROR (422) with the reason, not as an
 internal failure.
 """
 import pytest
-
 from commands import definitions
 from utils.errors import ValidationError
 

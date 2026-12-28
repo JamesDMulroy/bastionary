@@ -2,11 +2,11 @@
 
 import logging
 import secrets
-from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
 
 from models.organization import Organization
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
 
 logger = logging.getLogger("bastion.domain_verification")
@@ -27,7 +27,7 @@ async def _dns_txt_lookup(domain: str) -> list[str]:
                 try:
                     records.append(string.decode("utf-8", errors="replace"))
                 except Exception:
-                    pass
+                    logger.debug("ignored error", exc_info=True)
         return records
     except Exception:
         logger.debug("dns_txt_lookup_failed domain=%s", domain)
@@ -49,7 +49,7 @@ async def create_verification(db: AsyncSession, org_id: str, domain: str) -> dic
         "token": token,
         "txt_record": txt_record,
         "status": "pending",
-        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "created_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     }
     org.metadata_json = meta
     await db.flush()
@@ -94,7 +94,7 @@ async def check_verification(db: AsyncSession, org_id: str, domain: str) -> dict
 
     if dns_verified:
         verifications[domain]["status"] = "verified"
-        verifications[domain]["verified_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+        verifications[domain]["verified_at"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
         # Also promote into the verified_domains list
         verified_domains = meta.get("verified_domains", [])
         if domain not in verified_domains:
@@ -125,7 +125,7 @@ async def mark_verified(db: AsyncSession, org_id: str, domain: str) -> dict:
     if domain not in verifications:
         verifications[domain] = {}
     verifications[domain]["status"] = "verified"
-    verifications[domain]["verified_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    verifications[domain]["verified_at"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
     meta["domain_verifications"] = verifications
 
     # Add to verified domains list

@@ -1,9 +1,9 @@
 """SSO enforcement service — org-level SSO requirement checking and enforcement."""
 
 import logging
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import ForbiddenError, NotFoundError
 
 logger = logging.getLogger("bastion.sso_enforcement")

@@ -11,16 +11,15 @@ import os
 import re
 import shutil
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from models.system_settings import BackupRecord
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from config import get_settings
-from models.system_settings import BackupRecord
 from utils.errors import NotFoundError, ValidationError
 
+from config import get_settings
 
 BACKUP_DIR = Path(os.environ.get("BASTION_BACKUP_DIR", "backups"))
 MAX_BACKUPS = int(os.environ.get("BASTION_MAX_BACKUPS", "50"))
@@ -56,7 +55,7 @@ async def create_backup(
     backend = _detect_backend(settings.database_url)
     _ensure_backup_dir()
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     # The name becomes a file name under BACKUP_DIR: no separators, no leading dot.
     if name is not None and name != "" and (
         name.startswith(".") or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", name)

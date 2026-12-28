@@ -3,10 +3,9 @@
 import uuid
 from datetime import datetime
 
+from database import Base
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class OidcConsentGrant(Base):

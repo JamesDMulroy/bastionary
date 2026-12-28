@@ -1,11 +1,11 @@
-from sqlalchemy import delete, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError
-
 # UsedResetToken now lives in the models package so `import models` + create_all
 # builds the table at startup. Importing it here (rather than redefining it)
 # keeps a single Base.metadata registration. (Audit B5)
 from models.used_reset_token import UsedResetToken
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
 
 async def mark_reset_token_used(db: AsyncSession, jti: str, expires_epoch: float) -> bool:
     result = await db.execute(select(UsedResetToken).where(UsedResetToken.jti == jti))

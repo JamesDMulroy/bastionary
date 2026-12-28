@@ -1,9 +1,8 @@
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401
-from database import Base
+import pytest
 import services.tenant_isolation as isolation_svc
+from database import Base
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture

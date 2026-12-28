@@ -6,15 +6,14 @@ Implements [PLANNED] Entity CRUD basics + Entity permissions
 
 from __future__ import annotations
 
+from database import get_db
 from fastapi import APIRouter, Depends, Query
+from middleware.auth import require_superadmin, require_user
+from models.entity import Entity
+from models.user import User
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin
-from models.entity import Entity
-from models.user import User
 from utils.errors import NotFoundError, api_error, error_response, success_response
 
 router = APIRouter(prefix="/entities", tags=["entities", "iam"])

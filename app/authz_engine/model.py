@@ -183,7 +183,7 @@ def validate_references(model: AuthorizationModel) -> list[str]:
                     f"{type_name}#{rel_name}: tupleset '{rw.tupleset}' is not a relation on "
                     f"'{type_name}'"
                 )
-        elif isinstance(rw, Union) or isinstance(rw, Intersection):
+        elif isinstance(rw, (Union, Intersection)):
             for c in rw.children:
                 walk(type_name, rel_name, c)
         elif isinstance(rw, Exclusion):

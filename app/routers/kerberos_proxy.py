@@ -23,7 +23,6 @@ import base64
 import binascii
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-
 from middleware.auth import require_superadmin
 from utils.errors import AuthError, ValidationError, success_response
 

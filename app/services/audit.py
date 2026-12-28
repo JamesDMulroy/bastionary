@@ -1,14 +1,14 @@
 """Audit service — log writing, listing, export, API key management."""
 
 import json
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from datetime import datetime, timedelta, timezone
 
-from models.audit import AuditLog, ApiKey
-from utils.security import generate_api_key, verify_api_key
+from models.audit import ApiKey, AuditLog
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
+from utils.security import generate_api_key, verify_api_key
 
 # Bound the in-memory size of a single audit export / integrity scan (NXT-37).
 AUDIT_EXPORT_MAX_ROWS = 100_000
@@ -78,7 +78,7 @@ async def _get_previous_integrity_hash(db: AsyncSession) -> str:
 
 def _compute_integrity_hash(*, prev_hash: str, row_id: str, command: str, result: str, created_at) -> str:
     ts = created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at)
-    return sha256(f"{prev_hash}|{row_id}|{command}|{result}|{ts}".encode("utf-8")).hexdigest()
+    return sha256(f"{prev_hash}|{row_id}|{command}|{result}|{ts}".encode()).hexdigest()
 
 
 async def log_command(db: AsyncSession, command: str, result: str,
@@ -266,7 +266,7 @@ async def create_api_key(db: AsyncSession, user_id: str, name: str,
                          team_id: str | None = None,
                          expires_in_days: int | None = None) -> dict:
     full_key, prefix, key_hash = generate_api_key()
-    expires_at = ((datetime.now(timezone.utc) + timedelta(days=expires_in_days)).replace(tzinfo=None)
+    expires_at = ((datetime.now(UTC) + timedelta(days=expires_in_days)).replace(tzinfo=None)
                   if expires_in_days else None)
 
     api_key = ApiKey(
@@ -325,7 +325,7 @@ async def validate_api_key(db: AsyncSession, raw_key: str) -> dict | None:
     )
     keys = result.scalars().all()
 
-    now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_naive = datetime.now(UTC).replace(tzinfo=None)
     for key in keys:
         if verify_api_key(raw_key, key.key_hash):
             if key.expires_at and key.expires_at < now_naive:

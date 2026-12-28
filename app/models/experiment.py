@@ -3,10 +3,9 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Integer, DateTime, JSON, Float, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
+from sqlalchemy import JSON, DateTime, Float, Integer, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class ExperimentModel(Base):

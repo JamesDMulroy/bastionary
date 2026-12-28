@@ -25,12 +25,10 @@ import hashlib
 import hmac
 import logging
 import time
-from typing import Optional
-
-from fastapi import Depends, HTTPException, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
+from fastapi import Depends, HTTPException, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("bastion.hmac_signing")
 
@@ -44,7 +42,7 @@ def _compute_signature(secret: str, method: str, path: str, timestamp: str, nonc
     return hmac.new(secret.encode(), canonical.encode(), hashlib.sha256).hexdigest()
 
 
-async def verify_hmac_signature(request: Request, db: AsyncSession) -> Optional[str]:
+async def verify_hmac_signature(request: Request, db: AsyncSession) -> str | None:
     """Verify HMAC signature on the request. Returns the API key ID on success."""
     timestamp = request.headers.get("X-Bastion-Timestamp", "")
     nonce = request.headers.get("X-Bastion-Nonce", "")
@@ -75,7 +73,7 @@ async def verify_hmac_signature(request: Request, db: AsyncSession) -> Optional[
     from utils.security import hash_token
 
     hashed = hash_token(api_key_header)
-    result = await db.execute(select(ApiKey).where(ApiKey.key_hash == hashed, ApiKey.is_active == True))  # noqa: E712
+    result = await db.execute(select(ApiKey).where(ApiKey.key_hash == hashed, ApiKey.is_active == True))
     api_key_obj = result.scalar_one_or_none()
     if not api_key_obj:
         raise HTTPException(401, "Invalid API key for HMAC signing")

@@ -4,16 +4,16 @@ import logging
 import uuid
 from collections.abc import Awaitable
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-import services.app as app_svc
-import services.team as team_svc
 from commands.definitions import user_get
 from models.app import App, AppInstall
 from models.team import Team, TeamMember
 from models.user import User
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import ForbiddenError, NotFoundError
 from utils.security import hash_password
+
+import services.app as app_svc
+import services.team as team_svc
 
 logger = logging.getLogger("bastion.tenant_isolation")
 

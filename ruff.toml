@@ -32,6 +32,14 @@ ignore = [
     "E712",
     # E741: a few short-lived loop locals named l. Pure style.
     "E741",
+    # BLE001: a server catches broad Exception on purpose at its edges (route
+    # handlers, hooks, background jobs) so one failure is logged and the request
+    # or job fails cleanly instead of killing the worker. Silent swallowing is
+    # still caught by S110 (try-except-pass), which stays on.
+    "BLE001",
+    # TRY004: input validators raise ValueError on a wrong JSON type on purpose;
+    # the API maps ValueError to a 422 answer, and TypeError would become a 500.
+    "TRY004",
 ]
 
 [lint.per-file-ignores]
@@ -45,3 +53,16 @@ ignore = [
 #    side effect (auto-registers all email providers on import).
 # Both patterns are load-bearing; the imports are not dead code.
 "app/**/__init__.py" = ["F401"]
+
+# B008: FastAPI and Typer read their dependency and parameter markers from
+# argument defaults (Depends, Query, File, typer.Option). That is the
+# framework's design, evaluated once per route, not a shared mutable default.
+[lint.flake8-bugbear]
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.File",
+    "fastapi.params.Depends",
+    "typer.Option",
+    "typer.Argument",
+]

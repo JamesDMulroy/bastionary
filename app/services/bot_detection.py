@@ -22,7 +22,7 @@ _DISPOSABLE_DOMAINS: frozenset[str] = frozenset({
     "mailinator.com", "guerrillamail.com", "throwam.com", "yopmail.com",
     "trashmail.com", "maildrop.cc", "dispostable.com", "sharklasers.com",
     "guerrillamailblock.com", "spam4.me", "tempmail.com", "temp-mail.org",
-    "fakeinbox.com", "filzmail.com", "throwam.com", "spamgourmet.com",
+    "fakeinbox.com", "filzmail.com", "spamgourmet.com",
     "10minutemail.com", "discard.email", "mailnull.com", "mailnesia.com",
 })
 

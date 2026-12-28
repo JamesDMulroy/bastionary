@@ -7,12 +7,11 @@ from datetime import datetime
 from html import escape
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, JSON, String, Text, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
 from models.app import App
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
 from utils.errors import NotFoundError, ValidationError
 
 
@@ -206,10 +205,9 @@ def _css_units(css: str):
             else:
                 value = _css_code_point(ord(char))
                 position += 1
-            if quote is None and url is None:
-                # Escaped punctuation is part of an identifier, not a raw delimiter.
-                if len(identifier) < 4:
-                    identifier += chr(ord(value) + 32) if 'A' <= value <= 'Z' else value
+            # Escaped punctuation is part of an identifier, not a raw delimiter.
+            if quote is None and url is None and len(identifier) < 4:
+                identifier += chr(ord(value) + 32) if 'A' <= value <= 'Z' else value
             if value == '\ufffd':
                 yield value, value, True
             else:

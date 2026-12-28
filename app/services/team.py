@@ -1,14 +1,13 @@
 import re
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from sqlalchemy.exc import IntegrityError
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from models.team import Team, TeamMember, Invite
+from models.team import Invite, Team, TeamMember
 from models.user import User
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from utils.security import generate_invite_token, hash_token
-from utils.errors import NotFoundError, ConflictError, ForbiddenError, ValidationError
-
 
 ROLE_RANK = {"owner": 4, "admin": 3, "member": 2, "viewer": 1}
 
@@ -152,7 +151,7 @@ async def invite_member(db: AsyncSession, team_id: str, inviter_id: str, email: 
     raw_token, token_hash = generate_invite_token()
     invite = Invite(
         team_id=team_id, email=email, role=role, invited_by=inviter_id,
-        token_hash=token_hash, expires_at=(datetime.now(timezone.utc) + timedelta(days=7)).replace(tzinfo=None),
+        token_hash=token_hash, expires_at=(datetime.now(UTC) + timedelta(days=7)).replace(tzinfo=None),
     )
     db.add(invite)
     await db.flush()
@@ -161,7 +160,7 @@ async def invite_member(db: AsyncSession, team_id: str, inviter_id: str, email: 
 
 async def accept_invite(db: AsyncSession, token: str, user_id: str) -> dict:
     token_hash = hash_token(token)
-    now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_naive = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(Invite).where(
             Invite.token_hash == token_hash,

@@ -7,22 +7,21 @@ fleshed out (currently only a stub class).
 TODO: Factor Pydantic models into app/schemas/delegated_admin.py.
 """
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.permission as perm_svc
+import services.user as user_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel, Field
 from schemas.user import UserOut
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import (
     BastionError,
     error_response,
     success_response,
 )
-import services.user as user_svc
-import services.permission as perm_svc
 
 router = APIRouter(prefix="/delegated-admin", tags=["admin", "delegated-admin"])
 

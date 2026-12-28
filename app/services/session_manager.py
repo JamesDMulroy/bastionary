@@ -4,21 +4,18 @@ The trusted device functions delegate to services.trusted_devices.
 Session functions delegate to services.session_service.
 """
 
-from typing import Dict, List
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from services.trusted_devices import (
-    trust_device as _trust_device,
-    list_trusted_devices as _list_trusted_devices,
-    revoke_device as _revoke_device,
-)
+from services.trusted_devices import list_trusted_devices as _list_trusted_devices
+from services.trusted_devices import revoke_device as _revoke_device
+from services.trusted_devices import trust_device as _trust_device
 
 MAX_SESSIONS = 5
 IDLE_TIMEOUT = 1800
 
 
-async def trust_device(user_id: str, fingerprint: str, name: str, db: AsyncSession) -> Dict:
+async def trust_device(user_id: str, fingerprint: str, name: str, db: AsyncSession) -> dict:
     """Trust a device — delegates to trusted_devices service."""
     return await _trust_device(
         db=db,
@@ -29,7 +26,7 @@ async def trust_device(user_id: str, fingerprint: str, name: str, db: AsyncSessi
     )
 
 
-async def list_trusted_devices(user_id: str, db: AsyncSession) -> List[Dict]:
+async def list_trusted_devices(user_id: str, db: AsyncSession) -> list[dict]:
     """List trusted devices — delegates to trusted_devices service."""
     return await _list_trusted_devices(db=db, user_id=user_id)
 

@@ -7,9 +7,10 @@ without touching code or running a migration.
 
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime, Integer, Boolean, JSON, func
-from sqlalchemy.orm import Mapped, mapped_column
+
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class AuthFlow(Base):

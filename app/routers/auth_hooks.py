@@ -1,17 +1,21 @@
 """Auth hooks router — CRUD for pre/post-auth webhook hooks."""
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.user import User
-from utils.errors import BastionError, error_response, success_response
+from pydantic import BaseModel
 from services.auth_hooks import (
-    create_hook, list_hooks, get_hook, update_hook, delete_hook,
-    execute_hooks, VALID_TRIGGERS,
+    VALID_TRIGGERS,
+    create_hook,
+    delete_hook,
+    execute_hooks,
+    get_hook,
+    list_hooks,
+    update_hook,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/auth-hooks", tags=["auth-hooks"])
 

@@ -4,23 +4,22 @@ Every tuple write, delete and expiry sweep, and every model put or rollback,
 adds one change row in the same transaction. Its sequence is handed back as an
 opaque consistency token, and GET /fga/changes resumes from any token.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
+import models  # noqa: F401
 import pytest
+import services.fga_changes as changes
+import services.fga_service as fga_svc
+from authz_engine.persistence import ChangeEvent
+from database import Base
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-import models  # noqa: F401
-from authz_engine.persistence import ChangeEvent
-from database import Base
-import services.fga_changes as changes
-import services.fga_service as fga_svc
-
-from tests.auto.test_fga_rest_admin_boundary import client_for  # noqa: F401  (fixture)
 from tests.auto.test_fga_model_routes import DSL_V1, DSL_V2, env  # noqa: F401  (fixture)
+from tests.auto.test_fga_rest_admin_boundary import client_for  # noqa: F401  (fixture)
 
-DOC = dict(object_type="doc", object_id="readme", relation="viewer", subject_type="user")
-NOW = datetime.now(timezone.utc).replace(tzinfo=None)
+DOC = {"object_type": "doc", "object_id": "readme", "relation": "viewer", "subject_type": "user"}
+NOW = datetime.now(UTC).replace(tzinfo=None)
 
 
 @pytest.fixture

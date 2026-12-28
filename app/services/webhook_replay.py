@@ -2,10 +2,9 @@
 
 import logging
 
+from models.webhook import WebhookDeadLetter, WebhookDelivery
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
-
-from models.webhook import WebhookDelivery, WebhookDeadLetter
 from utils.errors import ValidationError
 
 logger = logging.getLogger("bastion.webhook_replay")

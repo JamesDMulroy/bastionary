@@ -3,12 +3,11 @@
 Implements the [MISSING] "Webhook event log retention policy" feature.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, func
+from models.webhook import WebhookDeadLetter, WebhookDelivery
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.webhook import WebhookDelivery, WebhookDeadLetter
 
 # Default retention: 30 days for successful deliveries, 90 days for dead letters
 DEFAULT_DELIVERY_RETENTION_DAYS = 30
@@ -22,7 +21,7 @@ async def purge_old_deliveries(db: AsyncSession,
     Only purges successful deliveries. Failed deliveries in the dead letter queue
     have their own retention policy.
     """
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=max_age_days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=max_age_days)
 
     result = await db.execute(
         select(WebhookDelivery).where(
@@ -47,7 +46,7 @@ async def purge_old_deliveries(db: AsyncSession,
 async def purge_old_dead_letters(db: AsyncSession,
                                   max_age_days: int = DEFAULT_DEAD_LETTER_RETENTION_DAYS) -> dict:
     """Delete dead letter records older than max_age_days."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=max_age_days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=max_age_days)
 
     result = await db.execute(
         select(WebhookDeadLetter).where(WebhookDeadLetter.created_at < cutoff)

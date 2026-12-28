@@ -7,10 +7,9 @@ Example: "team_admin" -> "team_member" -> "viewer"
 This implements the [MISSING] "Role hierarchy / inheritance" feature.
 """
 
+from models.permission import Permission, Role, RolePermission
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.permission import Role, RolePermission, Permission
 
 
 async def set_parent_role(db: AsyncSession, role_id: str, parent_role_id: str | None) -> dict:

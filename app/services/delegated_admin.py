@@ -13,17 +13,18 @@ superadmin access.  Delegated admins can:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from models.permission import Role
+from models.user import User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.user import User
-from models.permission import Role
 # ForbiddenError carries the 403 authorization-denied semantics this module needs;
 # aliased so the existing AuthorizationError call sites keep working. (utils.errors
 # never defined AuthorizationError — this was a latent broken import.)
-from utils.errors import ForbiddenError as AuthorizationError, NotFoundError
+from utils.errors import ForbiddenError as AuthorizationError
+from utils.errors import NotFoundError
 
 logger = logging.getLogger("bastion.delegated_admin")
 
@@ -63,7 +64,7 @@ async def grant_delegated_admin(
         "scope_team_id": scope_team_id,
         "scope_org_id": scope_org_id,
         "granted_by": granting_user_id,
-        "granted_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "granted_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     }
     meta[_META_KEY] = da
     target_user.metadata_json = meta

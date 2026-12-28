@@ -10,12 +10,11 @@ If a previously-used token is presented again, the entire family is revoked
 
 import logging
 import uuid
-from datetime import datetime, timezone
-
-from sqlalchemy import Column, String, DateTime, Boolean, Integer, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.security import hash_token
 
 logger = logging.getLogger("bastion.token_rotation")
@@ -32,7 +31,7 @@ class RefreshTokenRecord(Base):
     used = Column(Boolean, default=False)
     revoked = Column(Boolean, default=False)
     generation = Column(Integer, default=0)  # How many rotations from the original
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
     used_at = Column(DateTime, nullable=True)
 
 
@@ -92,7 +91,7 @@ async def rotate_token(db: AsyncSession, old_refresh_token: str,
 
     # Mark old token as used
     old_record.used = True
-    old_record.used_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    old_record.used_at = datetime.now(UTC).replace(tzinfo=None)
 
     # Create new token record in same family
     new_record = RefreshTokenRecord(

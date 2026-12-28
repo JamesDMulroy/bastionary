@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-
 from middleware.auth import require_superadmin
 from models.user import User
+from pydantic import BaseModel
 from services.license_crypto import generate_rsa_keypair, rsa_sign_license, rsa_verify_license
 
 router = APIRouter(prefix="/license-crypto", tags=["licensing"])

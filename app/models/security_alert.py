@@ -1,9 +1,8 @@
 """Durable cursor and source grouping state for security alerts."""
 # covers: BAS-037
+from database import Base
 from sqlalchemy import DDL, BigInteger, CheckConstraint, Integer, String, Text, event
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class SecurityAlertCursor(Base):

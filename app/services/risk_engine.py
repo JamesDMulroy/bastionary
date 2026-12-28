@@ -11,6 +11,8 @@ Score bands:
 
 from __future__ import annotations
 
+from typing import ClassVar
+
 
 class RiskEngine:
     """Stateless risk scorer.
@@ -24,7 +26,7 @@ class RiskEngine:
         email_verified             : bool - user email address is verified
     """
 
-    _WEIGHTS = {
+    _WEIGHTS: ClassVar[dict[str, int]] = {
         "is_new_user": 15,
         "login_attempts_moderate": 15,  # 3-5 attempts
         "login_attempts_high": 30,       # 6+ attempts

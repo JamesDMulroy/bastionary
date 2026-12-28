@@ -4,12 +4,12 @@ import json
 import types
 
 import pytest
-
 from commands import definitions
-from config import get_settings
 from schemas import webauthn as schemas
 from services import webauthn_rp
 from utils.errors import AuthError
+
+from config import get_settings
 
 EVIL = {"rp_id": "evil.example", "rp_origin": "https://evil.example"}
 

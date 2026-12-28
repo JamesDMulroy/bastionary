@@ -1,13 +1,12 @@
 """SERVICE.* command router — service orchestration, deployments, discovery, and infra."""
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user as require_auth, require_superadmin
-from utils.errors import BastionError, error_response, success_response
-import services.service_manager as svc_mgr
 import services.infra_manager as infra_mgr
+import services.service_manager as svc_mgr
+from database import get_db
+from fastapi import APIRouter, Depends, Query
+from middleware.auth import require_superadmin
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/services", tags=["services", "orchestration"])
 

@@ -3,6 +3,7 @@
 import os
 import shutil
 
+
 def sync_urls(source_dir, target_dir):
     """
     Synchronizes URLs from source directory to target directory.

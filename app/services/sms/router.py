@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Type
-
-from services.sms.base import SmsProvider, SmsResult
 from utils.errors import ValidationError
 
-_REGISTRY: dict[str, Type[SmsProvider]] = {}
+from services.sms.base import SmsProvider, SmsResult
+
+_REGISTRY: dict[str, type[SmsProvider]] = {}
 
 
-def register(cls: Type[SmsProvider]) -> Type[SmsProvider]:
+def register(cls: type[SmsProvider]) -> type[SmsProvider]:
     if not cls.name:
         raise RuntimeError(f"{cls.__name__} must set `name`")
     _REGISTRY[cls.name] = cls

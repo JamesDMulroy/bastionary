@@ -4,17 +4,16 @@ A signed-in user may ask about their own subject; other subjects, the graph
 (explain, expand, list-subjects) and context tuples are for a global admin.
 Authentication is overridden with synthetic principals.
 """
+import models  # noqa: F401
 import pytest
+import services.fga_service as fga_svc
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
-from database import Base, get_db
 from middleware.auth import get_current_user
 from models.user import User
 from routers.authz_v1 import router
-import services.fga_service as fga_svc
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from tests.auto.test_fga_rest_admin_boundary import _grant_sys_admin_in_team
 

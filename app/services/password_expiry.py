@@ -6,12 +6,11 @@ PASSWORD_EXPIRED error and the user must reset via forgot-password flow.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import Column, String, DateTime, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import Column, DateTime, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class PasswordHistory(Base):
@@ -19,7 +18,7 @@ class PasswordHistory(Base):
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), nullable=False, index=True)
-    changed_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    changed_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
     # We don't store the hash here — that's in password_policy.
     # This table just tracks timestamps for expiry checking.
 
@@ -82,8 +81,8 @@ async def check_password_expiry(db: AsyncSession, user_id: str) -> dict:
         # No record — treat as very old (expired)
         return {"expired": True, "warning": True, "days_remaining": 0, "last_changed": None}
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-    changed_at = last.changed_at.replace(tzinfo=timezone.utc) if last.changed_at.tzinfo is None else last.changed_at
+    now = datetime.now(UTC).replace(tzinfo=None)
+    changed_at = last.changed_at.replace(tzinfo=UTC) if last.changed_at.tzinfo is None else last.changed_at
     expiry_date = changed_at + timedelta(days=_config["max_age_days"])
     days_remaining = max(0, (expiry_date - now).days)
     expired = now >= expiry_date

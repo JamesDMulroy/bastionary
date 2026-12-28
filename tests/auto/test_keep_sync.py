@@ -1,13 +1,14 @@
 """Keep sync service contract tests."""
 
-import pytest
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from datetime import UTC
 
 import models  # noqa: F401
+import pytest
 from database import Base
 from models.keep import KeepSyncDelta
 from services.keep_sync import KeepBadRequest, push, since, state
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture
@@ -105,8 +106,9 @@ async def test_state_pages_with_after(db):
 
 
 async def test_sync_payloads_count_toward_the_quota(db, monkeypatch):
-    from config import get_settings
     from services.keep_storage import KeepQuotaExceeded, tenant_usage
+
+    from config import get_settings
     monkeypatch.setattr(get_settings(), "keep_storage_quota_bytes", 400)
     await push(db, tenant_id="t", app_name="app", client_id="c", deltas=[delta("a", payload={"v": "x" * 10})])
     stored = await db.scalar(select(KeepSyncDelta.payload_bytes))
@@ -118,8 +120,9 @@ async def test_sync_payloads_count_toward_the_quota(db, monkeypatch):
 
 
 async def test_empty_deltas_still_cost_quota(db, monkeypatch):
-    from config import get_settings
     from services.keep_storage import KeepQuotaExceeded
+
+    from config import get_settings
     monkeypatch.setattr(get_settings(), "keep_storage_quota_bytes", 300)
     await push(db, tenant_id="t", app_name="app", client_id="c", deltas=[delta("d1", op="delete")])
     stored = await db.scalar(select(KeepSyncDelta.payload_bytes))
@@ -130,7 +133,7 @@ async def test_empty_deltas_still_cost_quota(db, monkeypatch):
 
 
 async def test_sync_clients_are_capped(db, monkeypatch):
-    import services.keep_sync as keep_sync
+    from services import keep_sync
     monkeypatch.setattr(keep_sync, "MAX_CLIENTS_PER_TENANT", 2)
     for name in ("c1", "c2"):
         await push(db, tenant_id="t", app_name="app", client_id=name, deltas=[delta(name, entity=name)])
@@ -140,7 +143,7 @@ async def test_sync_clients_are_capped(db, monkeypatch):
 
 
 async def test_pages_stop_at_the_byte_budget(db, monkeypatch):
-    import services.keep_sync as keep_sync
+    from services import keep_sync
     batch = [delta(f"b{i}", entity=f"n{i}", payload={"v": "z" * 1000}) for i in range(4)]
     await push(db, tenant_id="t", app_name="app", client_id="c", deltas=batch)
     monkeypatch.setattr(keep_sync, "MAX_PAGE_BYTES", 2000)
@@ -157,11 +160,11 @@ async def test_pages_stop_at_the_byte_budget(db, monkeypatch):
 def test_timestamps_are_naive_utc_like_postgres_returns_them():
     # PostgreSQL hands back a timestamptz as aware; comparing that with a naive
     # parsed value raised TypeError on the second delta for an entity.
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     from services.keep_sync import _iso, parse_client_ts
 
     assert KeepSyncDelta.__table__.c.client_ts.type.timezone is False
     assert parse_client_ts("2026-01-01T02:00:00+02:00").tzinfo is None
-    assert _iso(datetime(2026, 1, 1, tzinfo=timezone.utc)) == "2026-01-01T00:00:00Z"
+    assert _iso(datetime(2026, 1, 1, tzinfo=UTC)) == "2026-01-01T00:00:00Z"
     assert _iso(datetime(2026, 1, 1)) == "2026-01-01T00:00:00Z"

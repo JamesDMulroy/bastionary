@@ -6,7 +6,6 @@ from copy import deepcopy
 
 from utils.errors import NotFoundError, ValidationError
 
-
 _PRESETS: dict[str, dict] = {
     "okta": {
         "key": "okta",

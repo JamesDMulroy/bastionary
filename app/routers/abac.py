@@ -5,15 +5,14 @@ Wraps services.abac which persists AccessPolicy rows to the DB.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.abac as abac_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.abac as abac_svc
 
 router = APIRouter(prefix="/abac", tags=["abac", "permissions"])
 

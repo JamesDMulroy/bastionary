@@ -7,15 +7,14 @@ exposes a DNS-lookup-based verification endpoint for the classic
 TODO: Factor Pydantic models into app/schemas/domain_verification.py.
 """
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.domain_verification as domain_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.domain_verification as domain_svc
 
 router = APIRouter(prefix="/domain-verification", tags=["domain-verification", "sso"])
 

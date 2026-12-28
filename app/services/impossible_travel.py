@@ -16,7 +16,7 @@ Usage:
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,7 +50,7 @@ async def check_impossible_travel(
         }
     """
     if current_time is None:
-        current_time = datetime.now(timezone.utc)
+        current_time = datetime.now(UTC)
 
     current_loc = await _geo_session.get_geo_from_ip(current_ip)
     if current_loc is None or current_loc.latitude is None:
@@ -86,16 +86,16 @@ async def check_impossible_travel(
         try:
             prev_time: datetime = datetime.fromisoformat(prev_time_raw)
         except ValueError:
-            prev_time = datetime.now(timezone.utc)
+            prev_time = datetime.now(UTC)
     elif isinstance(prev_time_raw, datetime):
         prev_time = prev_time_raw
     else:
-        prev_time = datetime.now(timezone.utc)
+        prev_time = datetime.now(UTC)
 
     if prev_time.tzinfo is None:
-        prev_time = prev_time.replace(tzinfo=timezone.utc)
+        prev_time = prev_time.replace(tzinfo=UTC)
     if current_time.tzinfo is None:
-        current_time = current_time.replace(tzinfo=timezone.utc)
+        current_time = current_time.replace(tzinfo=UTC)
 
     elapsed_minutes = max(1.0, (current_time - prev_time).total_seconds() / 60)
 

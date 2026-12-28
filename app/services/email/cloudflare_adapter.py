@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import getaddresses, parsedate_to_datetime
 
 from services.email.base import EmailProvider, EmailResult
@@ -54,7 +54,7 @@ def _retry_after(value: str | None) -> float | None:
             instant = parsedate_to_datetime(value)
             if instant.tzinfo is None:
                 return None
-            seconds = (instant - datetime.now(timezone.utc)).total_seconds()
+            seconds = (instant - datetime.now(UTC)).total_seconds()
         except (ValueError, TypeError, OverflowError):
             return None
     return seconds if math.isfinite(seconds) and seconds > 0 else None

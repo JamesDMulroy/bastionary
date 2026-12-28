@@ -8,13 +8,12 @@ otherwise delivery is logged as a no-op (useful in dev/test).
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.push_notifications")
@@ -46,7 +45,7 @@ async def register_device(db: AsyncSession, user_id: str, device_token: str, dev
     devices.append({
         "token": device_token,
         "type": device_type,
-        "registered_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "registered_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     })
     meta["push_devices"] = devices
     user.metadata_json = meta

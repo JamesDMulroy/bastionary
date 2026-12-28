@@ -3,18 +3,23 @@
 import logging
 import secrets
 import time
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
+
+from models.user import Session, User
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime, timedelta, timezone
-
-from models.user import User, Session
-from config import get_settings
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import AuthError, BastionError, ConflictError, NotFoundError, ValidationError
 from utils.security import (
-    hash_password, verify_password, create_access_token,
-    create_refresh_token, decode_token, hash_token,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    hash_password,
+    hash_token,
+    verify_password,
 )
-from utils.errors import BastionError, AuthError, NotFoundError, ConflictError, ValidationError
+
+from config import get_settings
 
 # Maximum concurrent active sessions per user (oldest evicted when limit reached)
 MAX_SESSIONS_PER_USER = 10
@@ -122,7 +127,7 @@ async def register(db: AsyncSession, email: str, username: str, password: str,
 
 async def login(db: AsyncSession, email: str, password: str,
                 ip: str | None = None, device: str | None = None) -> dict:
-    from services.account_lockout import check_lockout, record_failed_attempt_committed, clear_lockout
+    from services.account_lockout import check_lockout, clear_lockout, record_failed_attempt_committed
 
     email = email.strip().lower()
     result = await db.execute(select(User).where(User.email == email))
@@ -253,8 +258,8 @@ async def post_authentication_pipeline(
     risk_band = "low"
     risk_reasons: list[str] = []
     try:
-        from services.risk_engine import RiskEngine
         from services.anomaly_detection import check_login_anomaly
+        from services.risk_engine import RiskEngine
         anomaly = await check_login_anomaly(user.id, ip or "0.0.0.0", device or "", db=db)
         signals = {
             "is_new_user": not bool(getattr(user, "email_verified", True)),
@@ -400,7 +405,7 @@ async def _create_session_tokens(db: AsyncSession, user: User,
         refresh_token_hash=hash_token(refresh_tok),
         ip_address=ip,
         device_info=device,
-        expires_at=(datetime.now(timezone.utc) + timedelta(days=30)).replace(tzinfo=None),
+        expires_at=(datetime.now(UTC) + timedelta(days=30)).replace(tzinfo=None),
     )
     db.add(session)
     await db.flush()
@@ -445,7 +450,7 @@ async def logout(db: AsyncSession, user_id: str, refresh_token: str) -> None:
             from services.revocation_hub import publish_session_revoked
             await publish_session_revoked(session.id, session.user_id)
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     # Post-logout hook
     await _run_hooks(db, "post_logout", {"user_id": user_id})
@@ -455,8 +460,8 @@ async def _revoke_session_family(user_id: str) -> None:
     """Revoke ALL of a user's active sessions on an independent, committed
     session so the revoke survives the request-transaction rollback that the
     /execute handler performs after refresh() raises AuthError (Audit C2)."""
-    from sqlalchemy import update as sql_update
     from database import async_session
+    from sqlalchemy import update as sql_update
 
     async with async_session() as side:
         await side.execute(
@@ -471,8 +476,8 @@ async def _revoke_single_session(session_id: str) -> None:
     """Revoke a single session on an independent, committed session (same
     rollback-survival rationale as _revoke_session_family) — used for the
     expired-session branch of refresh() (Audit C2)."""
-    from sqlalchemy import update as sql_update
     from database import async_session
+    from sqlalchemy import update as sql_update
 
     async with async_session() as side:
         await side.execute(
@@ -515,7 +520,7 @@ async def _refresh_impl(db: AsyncSession, refresh_token: str) -> dict:
         raise AuthError("Invalid refresh token")
 
     user_id = payload["sub"]
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     # Reuse detection: a refresh token whose session was already revoked is
     # being replayed (token theft / rotation reuse). Revoke the entire family

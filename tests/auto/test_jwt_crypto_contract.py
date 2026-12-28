@@ -4,16 +4,16 @@ import hashlib
 import hmac
 import importlib.util
 import json
-from pathlib import Path
 import time
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import jwt as pyjwt
+import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature, encode_dss_signature
-import jwt as pyjwt
-import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 SECRET = b"synthetic-test-secret-with-at-least-32-bytes"
@@ -134,9 +134,10 @@ def test_public_der_cannot_be_used_as_hmac_secret(codec, private_keys):
 
 def test_existing_generic_logout_and_m2m_contracts(monkeypatch):
     # covers: BAS-001
-    from utils import security
-    import config
     from services import jwt_keys, m2m_service
+    from utils import security
+
+    import config
     monkeypatch.setattr(security, "_get_verification_key", lambda: SECRET)
     monkeypatch.setattr(security.settings, "jwt_algorithm", "HS256")
     stale = legacy_hmac({"sub": "fixture", "exp": 1})

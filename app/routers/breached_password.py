@@ -6,12 +6,12 @@ plus the HIBP k-anonymity range client. Backed by
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
-from routers._service_status import build_service_status_payload
 from services import breached_password as _bp_local
 from utils.errors import success_response
+
+from routers._service_status import build_service_status_payload
 
 router = APIRouter(prefix="/breached-password", tags=["breached_password"])
 

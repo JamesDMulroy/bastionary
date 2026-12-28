@@ -8,7 +8,6 @@ customer details or key fragments).
 from __future__ import annotations
 
 import httpx
-
 from utils.errors import ValidationError
 
 TIMEOUT_SECONDS = 15.0

@@ -1,13 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException
-from starlette.responses import PlainTextResponse
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
+from fastapi import APIRouter, Depends, HTTPException
 from middleware.auth import require_superadmin
 from models.user import User
-from utils.errors import success_response
 from services.prometheus_metrics import format_prometheus
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.responses import PlainTextResponse
+from utils.errors import success_response
 
 router = APIRouter(
     prefix="",

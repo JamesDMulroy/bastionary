@@ -1,12 +1,11 @@
 """Guest conversion router — upgrade anonymous guests to registered users."""
 
+from database import get_db
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from utils.errors import BastionError, error_response, success_response
 from services.guest_conversion import convert_guest_to_user
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/guest", tags=["guest"])
 

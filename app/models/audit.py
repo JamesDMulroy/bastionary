@@ -1,8 +1,9 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Boolean, DateTime, JSON, ForeignKey, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
 class AuditLog(Base):

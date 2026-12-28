@@ -4,7 +4,6 @@ import stat
 import sys
 
 import pytest
-
 from services import jwt_keys
 
 POSIX = not sys.platform.startswith("win")

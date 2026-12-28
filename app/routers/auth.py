@@ -2,25 +2,33 @@
 
 import logging
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel
-from slowapi import Limiter
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_not_impersonating, bearer_scheme
-from middleware.command_rate_limiter import check_command_rate_limit
-from models.user import User
-from schemas.auth import LoginParams, RegisterParams, RefreshParams, ForgotPasswordParams, ResetPasswordParams, VerifyEmailParams, MfaCodeParams, MfaValidateParams
-from schemas.user import UserOut
-from utils.errors import BastionError, error_response, success_response
 import services.auth as auth_svc
 import services.mfa as mfa_svc
-from services.captcha import verify_captcha, is_captcha_enabled
+from database import get_db
+from fastapi import APIRouter, Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials
+from middleware.auth import bearer_scheme, require_not_impersonating, require_user
+from middleware.command_rate_limiter import check_command_rate_limit
+from models.user import User
+from pydantic import BaseModel
+from schemas.auth import (
+    ForgotPasswordParams,
+    LoginParams,
+    MfaCodeParams,
+    MfaValidateParams,
+    RefreshParams,
+    RegisterParams,
+    ResetPasswordParams,
+    VerifyEmailParams,
+)
+from schemas.user import UserOut
 from services.audit import log_command
+from services.captcha import is_captcha_enabled, verify_captcha
 from services.risk_engine import RiskEngine
+from slowapi import Limiter
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 limiter = Limiter(key_func=get_client_ip)
@@ -84,8 +92,8 @@ async def login(body: LoginParams, request: Request, db: AsyncSession = Depends(
         user_obj = result.get("user")
         if user_obj:
             try:
-                from sqlalchemy import text as _text
                 from database import engine as _engine
+                from sqlalchemy import text as _text
                 async with _engine.connect() as _conn:
                     mfa_count_row = await _conn.execute(
                         _text("SELECT COUNT(*) FROM totp_credentials WHERE user_id=:uid AND active=true "
@@ -134,7 +142,7 @@ async def login(body: LoginParams, request: Request, db: AsyncSession = Depends(
                         "speed_kmh": travel_result.get("speed_kmh"),
                     }
             except Exception:
-                pass
+                _log.debug("ignored error", exc_info=True)
 
         LOGIN_COUNTERS["ok"] += 1
         user_id = str(result["user"].id) if hasattr(result["user"], "id") else None

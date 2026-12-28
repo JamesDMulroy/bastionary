@@ -1,13 +1,12 @@
 """Email OTP routes — request and verify one-time codes."""
 
+import services.email_otp as otp_svc
+import services.email_sender as email_svc
+from database import get_db
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from utils.errors import BastionError, error_response, success_response
-import services.email_otp as otp_svc
-import services.email_sender as email_svc
 
 router = APIRouter(prefix="/auth/otp", tags=["auth", "otp"])
 

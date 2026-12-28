@@ -10,16 +10,15 @@ import base64
 import hashlib
 import secrets
 
+import models  # noqa: F401  Register every relationship target.
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401  Register every relationship target.
-from database import Base
-from models.user import User
-from utils.errors import BastionError
 import services.oidc_client_secrets as secret_svc
 import services.oidc_provider as oidc
+from database import Base
+from models.user import User
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from utils.errors import BastionError
 
 USER_ID = "8f1d2c3b-4a5e-4f60-9a7b-1c2d3e4f5a6b"
 

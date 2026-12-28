@@ -8,16 +8,16 @@ Each callback:
      session creation) so social login is never weaker than password login.
 """
 
+import services.social_auth as social_svc
+from database import get_db
 from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import RedirectResponse
+from services.auth import post_authentication_pipeline
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from config import get_settings
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response, success_response
-import services.social_auth as social_svc
-from services.auth import post_authentication_pipeline
+
+from config import get_settings
 
 router = APIRouter(prefix="/auth/social", tags=["auth", "social"])
 

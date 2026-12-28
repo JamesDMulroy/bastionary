@@ -6,11 +6,11 @@ for client-side verification without a network round-trip).
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
-from routers._service_status import build_service_status_payload
 from utils.errors import success_response
+
+from routers._service_status import build_service_status_payload
 
 router = APIRouter(prefix="/offline-license", tags=["offline_license"])
 

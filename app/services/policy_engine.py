@@ -21,13 +21,12 @@ Field paths use dot notation into the evaluation context dict.
 
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Column, String, DateTime, Text, Integer, Boolean, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import Base
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("bastion.policy")
 
@@ -42,9 +41,9 @@ class PolicyRecord(Base):
     priority = Column(Integer, default=0)
     enabled = Column(Boolean, default=True)
     namespace = Column(String(128), default="default")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None),
-                        onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None),
+                        onupdate=lambda: datetime.now(UTC).replace(tzinfo=None))
     created_by = Column(String(36), nullable=True)
 
 
@@ -120,7 +119,7 @@ async def update_policy(
         p.priority = priority
     if enabled is not None:
         p.enabled = enabled
-    p.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    p.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return _policy_dict(p)
 

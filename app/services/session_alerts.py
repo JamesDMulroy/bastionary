@@ -8,12 +8,11 @@ Monitors sessions for:
 """
 
 import logging
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.user import Session
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("bastion.session_alerts")
 
@@ -33,7 +32,7 @@ async def check_session_anomalies(db: AsyncSession, user_id: str,
     alerts = []
 
     # Count active (non-revoked, non-expired) sessions
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     active_q = select(Session).where(
         Session.user_id == user_id,
         Session.revoked == False,
@@ -86,7 +85,7 @@ async def revoke_suspicious_sessions(db: AsyncSession, user_id: str,
     Useful when suspicious activity is detected — keep the user's current
     session and invalidate everything else.
     """
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(Session).where(
             Session.user_id == user_id,

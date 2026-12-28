@@ -13,22 +13,22 @@ Security posture:
     risk scoring, flows, and Session row creation all apply uniformly.
 """
 
+import asyncio
 import base64
 import hashlib
+import hmac
 import secrets
 import time
-import asyncio
-import hmac
-from jwt import PyJWKClient, PyJWTError
 
 import aiohttp
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
+from jwt import PyJWKClient, PyJWTError
 from models.user import User
-from utils.security import hash_password
-from config import get_settings
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError
+from utils.security import hash_password
+
+from config import get_settings
 
 # In-memory OAuth state store: {state_token: {"expires_at": epoch, "verifier": str | None, "provider": str | None}}
 # States expire after 10 minutes to prevent replay attacks. The PKCE
@@ -1382,21 +1382,20 @@ async def apple_callback(db: AsyncSession, code: str, redirect_uri: str,
     the user's name. Subsequent logins return just `sub`/`email` from the id_token.
     """
     client_secret = _build_apple_client_secret()
-    async with aiohttp.ClientSession() as session:
-        async with session.post(
-            "https://appleid.apple.com/auth/token",
-            data={
-                "grant_type": "authorization_code",
-                "client_id": get_settings().apple_client_id,
-                "client_secret": client_secret,
-                "code": code,
-                "redirect_uri": redirect_uri,
-            },
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
-        ) as resp:
-            if resp.status != 200:
-                raise AuthError("Failed to exchange Apple auth code")
-            token_data = await resp.json()
+    async with aiohttp.ClientSession() as session, session.post(
+        "https://appleid.apple.com/auth/token",
+        data={
+            "grant_type": "authorization_code",
+            "client_id": get_settings().apple_client_id,
+            "client_secret": client_secret,
+            "code": code,
+            "redirect_uri": redirect_uri,
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    ) as resp:
+        if resp.status != 200:
+            raise AuthError("Failed to exchange Apple auth code")
+        token_data = await resp.json()
 
     id_claims = await _verified_apple_id_claims(token_data.get("id_token"), state_data)
     sub = id_claims.get("sub")

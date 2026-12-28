@@ -1,11 +1,14 @@
 """Profile pictures service -- URL management via user.avatar_url field."""
 from __future__ import annotations
-import re
+
 import logging
+import re
+
+from models.user import User
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from models.user import User
 from utils.errors import NotFoundError, ValidationError
+
 logger = logging.getLogger("bastion.profile_pictures")
 _URL_RE = re.compile(r"^https?://", re.IGNORECASE)
 def _validate_url(url):

@@ -1,6 +1,8 @@
-from typing import Callable
-from pydantic import BaseModel
+from collections.abc import Callable
 from dataclasses import dataclass, field
+
+from pydantic import BaseModel
+
 
 @dataclass
 class CommandDef:

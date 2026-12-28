@@ -8,13 +8,13 @@ and a revoked licence stays revoked whatever events arrive later.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from models.download_entitlement import DownloadEntitlement
 from models.license import License
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from sales import stripe_api
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ async def revoke_refunded(db: AsyncSession, charge: dict) -> str:
         if lic.status == "revoked":
             continue
         lic.status = "revoked"
-        lic.revoked_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        lic.revoked_at = datetime.now(UTC).replace(tzinfo=None)
         lic.metadata_json = {**(lic.metadata_json or {}), "revoke_reason": REFUND_REASON}
         revoked += 1
     await db.flush()

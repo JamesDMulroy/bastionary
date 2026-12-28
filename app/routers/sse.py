@@ -9,11 +9,10 @@ import json
 import logging
 import time
 from collections import defaultdict
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
-
 from middleware.auth import require_user
 from models.user import User
 
@@ -90,7 +89,7 @@ async def _event_stream(user_id: str, queue: asyncio.Queue) -> AsyncGenerator[st
             try:
                 msg = await asyncio.wait_for(queue.get(), timeout=30.0)
                 yield f"event: {msg['type']}\ndata: {json.dumps(msg['data'], default=str)}\n\n"
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 # Send keepalive
                 yield ": keepalive\n\n"
     except asyncio.CancelledError:
@@ -157,7 +156,7 @@ async def _channel_event_stream(
                 msg = await asyncio.wait_for(queue.get(), timeout=30.0)
                 payload = {"channel": msg.get("channel", channel), "data": msg["data"]}
                 yield f"event: {msg['type']}\ndata: {json.dumps(payload, default=str)}\n\n"
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 yield ": keepalive\n\n"
     except asyncio.CancelledError:
         pass

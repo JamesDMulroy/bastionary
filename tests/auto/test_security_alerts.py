@@ -9,23 +9,26 @@ import inspect
 import json
 import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 from database import Base
-from models.mail_delivery import MailDeliveryAttempt, MailDeliveryJob
-from models.email_otp import EmailOTPCode
 from models.device_auth import DeviceAuthGrant
-from models.oidc import OIDCClient, OIDCAuthorizationCode, OIDCRefreshToken
+from models.email_otp import EmailOTPCode
+from models.mail_delivery import MailDeliveryAttempt, MailDeliveryJob
+from models.oidc import OIDCAuthorizationCode, OIDCClient, OIDCRefreshToken
 from models.security_alert import SecurityAlertCursor, SecurityAlertGroup
 from models.security_audit import SecurityAuditEntry
 from models.user import Session, User
 from services.mail_delivery import DeliveryOutcome, PreparedDelivery, process_one, utc_text
-from services.security_alerts import enqueue_privileged_signin, enqueue_privileged_stateless_signin, process_denial_event
+from services.security_alerts import (
+    enqueue_privileged_signin,
+    enqueue_privileged_stateless_signin,
+    process_denial_event,
+)
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest_asyncio.fixture
@@ -123,9 +126,9 @@ async def test_privileged_signin_requires_fresh_active_platform_superadmin_and_s
             User(id=owner_id, email="owner@example.invalid", username="owner-ca01", password_hash="x", is_active=True, is_superadmin=True),
             User(id=member_id, email="member@example.invalid", username="member-ca01", password_hash="x", is_active=True, is_superadmin=False),
             User(id=inactive_id, email="inactive@example.invalid", username="inactive-ca01", password_hash="x", is_active=False, is_superadmin=True),
-            Session(id=owner_session, user_id=owner_id, refresh_token_hash="synthetic", expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(days=1)),
-            Session(id=member_session, user_id=member_id, refresh_token_hash="synthetic", expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(days=1)),
-            Session(id=inactive_session, user_id=inactive_id, refresh_token_hash="synthetic", expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(days=1)),
+            Session(id=owner_session, user_id=owner_id, refresh_token_hash="synthetic", expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(days=1)),
+            Session(id=member_session, user_id=member_id, refresh_token_hash="synthetic", expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(days=1)),
+            Session(id=inactive_session, user_id=inactive_id, refresh_token_hash="synthetic", expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(days=1)),
         ])
         await db.commit()
     async with alert_db() as db:
@@ -154,7 +157,7 @@ async def test_signin_enqueue_commits_with_caller_and_uses_canonical_session_key
     user_id, session_id = str(uuid.uuid4()), str(uuid.uuid4())
     async with alert_db() as db:
         db.add(User(id=user_id, email="owner@example.invalid", username="owner-commit", password_hash="x", is_active=True, is_superadmin=True))
-        db.add(Session(id=session_id, user_id=user_id, refresh_token_hash="synthetic", expires_at=datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(days=1)))
+        db.add(Session(id=session_id, user_id=user_id, refresh_token_hash="synthetic", expires_at=datetime.now(UTC).replace(tzinfo=None)+timedelta(days=1)))
         await db.flush()
         first = await enqueue_privileged_signin(db, user_id.upper(), session_id.upper())
         again = await enqueue_privileged_signin(db, user_id, session_id)
@@ -169,7 +172,7 @@ async def test_signin_enqueue_commits_with_caller_and_uses_canonical_session_key
 # covers: BAS-037
 async def test_scanner_counts_distinct_requests_across_exact_event_kinds_and_excludes_polling(alert_db):
     # covers: BAS-037
-    now = datetime(2026, 10, 17, 12, tzinfo=timezone.utc)
+    now = datetime(2026, 10, 17, 12, tzinfo=UTC)
     events = [
         _new_event("http.denied", "request-1", now, "192.0.2.7"),
         _new_event("token.refresh.refused", "request-1", now + timedelta(seconds=1), "192.0.2.7"),
@@ -198,7 +201,7 @@ async def test_scanner_counts_distinct_requests_across_exact_event_kinds_and_exc
 # covers: BAS-037
 async def test_scanner_window_boundary_cooldown_and_unknown_sources(alert_db):
     # covers: BAS-037
-    base = datetime(2026, 10, 17, 12, tzinfo=timezone.utc)
+    base = datetime(2026, 10, 17, 12, tzinfo=UTC)
     events = [_new_event("http.denied", f"boundary-{i}", base - timedelta(minutes=15) + timedelta(microseconds=1), None) for i in range(5)]
     events += [_new_event("http.denied", f"later-{i}", base + timedelta(minutes=15) + timedelta(seconds=i), None) for i in range(5)]
     await _add_events(alert_db, events)
@@ -214,7 +217,7 @@ async def test_scanner_window_boundary_cooldown_and_unknown_sources(alert_db):
 # covers: BAS-037
 async def test_scanner_checkpoints_unrelated_events_and_preserves_cursor_on_transaction_failure(alert_db, monkeypatch):
     # covers: BAS-037
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     events = [_new_event("http.denied", f"failure-{i}", now + timedelta(seconds=i), "203.0.113.9") for i in range(5)]
     ids = await _add_events(alert_db, events)
     async with alert_db() as db:
@@ -246,13 +249,13 @@ async def test_scanner_checkpoints_unrelated_events_and_preserves_cursor_on_tran
 # covers: BAS-037
 async def test_activation_cutover_skips_existing_audit_history_but_checkpoints_new_events(alert_db):
     # covers: BAS-037
-    old_ids = await _add_events(alert_db, [_new_event("http.denied", "pre-cutover", datetime.now(timezone.utc), "192.0.2.44")])
+    old_ids = await _add_events(alert_db, [_new_event("http.denied", "pre-cutover", datetime.now(UTC), "192.0.2.44")])
     async with alert_db() as db:
         cursor = await db.get(SecurityAlertCursor, 1)
         cursor.start_event_id = old_ids[0]
         cursor.last_event_id = old_ids[0]
         await db.commit()
-    new_ids = await _add_events(alert_db, [_new_event("account.profile.changed", "post-cutover", datetime.now(timezone.utc), None)])
+    new_ids = await _add_events(alert_db, [_new_event("account.profile.changed", "post-cutover", datetime.now(UTC), None)])
     assert await process_denial_event(alert_db)
     async with alert_db() as db:
         cursor = await db.get(SecurityAlertCursor, 1)
@@ -264,10 +267,9 @@ async def test_activation_cutover_skips_existing_audit_history_but_checkpoints_n
 # covers: BAS-037
 async def test_security_jobs_survive_actor_erasure_and_accepted_receipt_is_recovered(alert_db, caplog):
     # covers: BAS-037
-    from services import mail_dispatcher
     job = MailDeliveryJob(id=str(uuid.uuid4()), kind="security_privileged_signin", user_id=str(uuid.uuid4()), provider="smtp",
-        idempotency_key="security_signin/" + str(uuid.uuid4()), created_at_utc=utc_text(datetime.now(timezone.utc)),
-        next_attempt_at_utc=utc_text(datetime.now(timezone.utc)), status="pending")
+        idempotency_key="security_signin/" + str(uuid.uuid4()), created_at_utc=utc_text(datetime.now(UTC)),
+        next_attempt_at_utc=utc_text(datetime.now(UTC)), status="pending")
     async with alert_db() as db:
         db.add(job)
         await db.commit()
@@ -303,8 +305,10 @@ async def test_security_jobs_survive_actor_erasure_and_accepted_receipt_is_recov
 async def test_security_payload_uses_only_configured_owner_and_static_fields(alert_db, monkeypatch):
     # covers: BAS-037
     from types import SimpleNamespace
-    from config import get_settings
+
     from services import mail_dispatcher
+
+    from config import get_settings
     settings = get_settings()
     monkeypatch.setattr(settings, "superadmin_email", "owner@example.invalid")
     monkeypatch.setattr(settings, "resend_from", "Bastionary <alerts@example.invalid>")
@@ -336,7 +340,7 @@ async def test_security_payload_uses_only_configured_owner_and_static_fields(ale
 # covers: BAS-037
 async def test_two_scanners_do_not_duplicate_event_notice(alert_db):
     # covers: BAS-037
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     await _add_events(alert_db, [_new_event("http.denied", f"parallel-{i}", now + timedelta(seconds=i), "198.51.100.2") for i in range(5)])
     async def drain():
         # covers: BAS-037
@@ -353,6 +357,7 @@ async def test_two_scanners_do_not_duplicate_event_notice(alert_db):
 async def test_auth_session_writer_enqueues_only_persisted_superadmin_session(alert_db, monkeypatch):
     # covers: BAS-037
     from services import auth
+
     from config import get_settings
 
     settings = get_settings()
@@ -370,7 +375,7 @@ async def test_auth_session_writer_enqueues_only_persisted_superadmin_session(al
         privileged_result = await auth._create_session_tokens(db, privileged)
         member_result = await auth._create_session_tokens(db, member)
         privileged_session = (await db.execute(select(Session).where(Session.user_id == privileged_id))).scalar_one()
-        member_session = (await db.execute(select(Session).where(Session.user_id == member_id))).scalar_one()
+        (await db.execute(select(Session).where(Session.user_id == member_id))).scalar_one()
         jobs = (await db.execute(select(MailDeliveryJob))).scalars().all()
         assert len(jobs) == 1
         assert jobs[0].idempotency_key == f"security_signin/{privileged_session.id}"
@@ -535,7 +540,7 @@ async def test_stateless_enqueue_uses_fresh_privilege_and_isolated_canonical_sou
             User(id=owner_id, email="stateless-owner@example.invalid", username="stateless-owner", password_hash="x", is_active=True, is_superadmin=True),
             User(id=member_id, email="stateless-member@example.invalid", username="stateless-member", password_hash="x", is_active=True, is_superadmin=False),
             User(id=inactive_id, email="stateless-inactive@example.invalid", username="stateless-inactive", password_hash="x", is_active=False, is_superadmin=True),
-            Session(id=correlation, user_id=owner_id, refresh_token_hash="synthetic", expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=1)),
+            Session(id=correlation, user_id=owner_id, refresh_token_hash="synthetic", expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1)),
         ])
         await db.commit()
     async with alert_db() as db:
@@ -616,7 +621,7 @@ async def test_device_approval_poll_enqueues_once_and_persists_naive_poll_timest
         await db.commit()
     async with alert_db() as db:
         row = (await db.execute(select(DeviceAuthGrant))).scalar_one()
-        row.last_polled_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=6)
+        row.last_polled_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=6)
         await db.commit()
     async with alert_db() as db:
         # RFC 8628: a device code is redeemed once; a replay is refused.
@@ -629,7 +634,7 @@ async def test_device_approval_poll_enqueues_once_and_persists_naive_poll_timest
         denied_row = (await db.execute(select(DeviceAuthGrant).where(DeviceAuthGrant.device_code == denied["device_code"]))).scalar_one()
         expired_row = (await db.execute(select(DeviceAuthGrant).where(DeviceAuthGrant.device_code == expired["device_code"]))).scalar_one()
         denied_row.status = "denied"
-        expired_row.expires_at = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=1)
+        expired_row.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(seconds=1)
         await db.commit()
     async with alert_db() as db:
         assert (await poll_device_token(db, pending["device_code"], "pending-client"))["error"] == "authorization_pending"
@@ -644,8 +649,8 @@ async def test_device_approval_poll_enqueues_once_and_persists_naive_poll_timest
 async def test_oidc_authorization_code_exchange_enqueues_only_after_valid_exchange(alert_db, monkeypatch):
     # covers: BAS-037
     from services import oidc_provider
-    from utils.security import hash_token
     from utils.errors import AuthError
+    from utils.security import hash_token
     owner_id, client_id, code_id = str(uuid.uuid4()), "test-oidc-client", str(uuid.uuid4())
     redirect_uri, raw_secret = "https://client.example.invalid/callback", "synthetic-client-secret"
     verifier = "synthetic-pkce-verifier"
@@ -658,7 +663,7 @@ async def test_oidc_authorization_code_exchange_enqueues_only_after_valid_exchan
         db.add(OIDCAuthorizationCode(id=code_id, code="synthetic-code", client_id=client_id, user_id=owner_id,
             redirect_uri=redirect_uri, scope="openid", code_challenge=challenge,
             code_challenge_method="S256", used=False,
-            expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5)))
+            expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(minutes=5)))
         await db.commit()
     if hasattr(oidc_provider, "_issue_id_token"):
         monkeypatch.setattr(oidc_provider, "_issue_id_token", lambda *args, **kwargs: "opaque-id-token")

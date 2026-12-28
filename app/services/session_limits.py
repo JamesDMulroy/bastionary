@@ -1,11 +1,10 @@
 """Session limits — concurrent session cap and idle timeout enforcement."""
 
-from datetime import datetime, timedelta, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, func
+from datetime import UTC, datetime, timedelta
 
 from models.user import Session
-
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Defaults (can be overridden per-team or per-user in the future)
 MAX_CONCURRENT_SESSIONS = 10
@@ -19,7 +18,7 @@ async def enforce_session_limit(
     If over limit, revoke the oldest sessions to make room.
     Returns info about what happened.
     """
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     # Count active sessions
     result = await db.execute(
@@ -61,8 +60,8 @@ async def enforce_session_limit(
 
 async def get_session_count(db: AsyncSession, user_id: str) -> int:
     """Return number of currently active (non-revoked, non-expired) sessions."""
-    from datetime import datetime, timezone
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    from datetime import datetime
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(func.count(Session.id)).where(
             Session.user_id == user_id,
@@ -82,11 +81,11 @@ async def check_idle_timeout(
     if not session or session.revoked:
         return False
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     # Use last_active_at if we add it, otherwise fall back to created_at
     last_activity = session.created_at
     if last_activity.tzinfo is None:
-        last_activity = last_activity.replace(tzinfo=timezone.utc)
+        last_activity = last_activity.replace(tzinfo=UTC)
 
     if (now - last_activity) > timedelta(minutes=idle_minutes):
         session.revoked = True

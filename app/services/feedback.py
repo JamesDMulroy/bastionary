@@ -16,14 +16,14 @@ import re
 import uuid
 from urllib.parse import quote as _url_quote
 
-from sqlalchemy import select
-
-from config import get_settings
 from models.feedback import Feedback
 from models.license import License
 from models.product import Product
 from sales.launch_offer import offer_status
+from sqlalchemy import select
 from utils.errors import BastionError
+
+from config import get_settings
 
 logger = logging.getLogger(__name__)
 
@@ -64,9 +64,8 @@ def _validate(product_slug, kind, rating, message, app_version, contact_email, l
         raise FeedbackError("VALIDATION_ERROR", "Invalid product_slug", 422)
     if kind not in KINDS:
         raise FeedbackError("VALIDATION_ERROR", "kind must be 'survey' or 'issue'", 422)
-    if rating is not None:
-        if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
-            raise FeedbackError("VALIDATION_ERROR", "rating must be an integer from 1 to 5", 422)
+    if rating is not None and (isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5):
+        raise FeedbackError("VALIDATION_ERROR", "rating must be an integer from 1 to 5", 422)
     msg = _CTRL_RE.sub("", str(message or "")).strip()
     if len(msg) > MAX_MESSAGE:
         raise FeedbackError("VALIDATION_ERROR", f"message must be at most {MAX_MESSAGE} characters", 422)
@@ -119,7 +118,7 @@ async def _send_notice(row: Feedback, redact: str | None, send_email=None) -> No
                          html=html, text=text)
         if inspect.isawaitable(res):
             await res
-    except Exception:  # noqa: BLE001 - the submission is stored; mail is best effort
+    except Exception:
         logger.warning("feedback notice email failed for %s", row.id)
 
 

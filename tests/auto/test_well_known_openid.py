@@ -6,7 +6,6 @@ root path must answer with the same document as /api/oidc/.well-known/...
 """
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-
 from routers.oidc import router as oidc_router
 from routers.well_known import router as well_known_router
 

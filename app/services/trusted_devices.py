@@ -7,17 +7,17 @@ subsequent logins from those devices to skip MFA.
 
 import hashlib
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import Column, String, DateTime, Boolean, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 
 from database import Base
+from sqlalchemy import Boolean, Column, DateTime, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class TrustedDevice(Base):
     __tablename__ = "trusted_devices"
-    __table_args__ = {"extend_existing": True}
+    __table_args__: ClassVar[dict] = {"extend_existing": True}
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String(36), nullable=False, index=True)
@@ -25,7 +25,7 @@ class TrustedDevice(Base):
     device_name = Column(String(128), default="")
     ip_address = Column(String(45), nullable=True)
     user_agent = Column(String(512), nullable=True)
-    trusted_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    trusted_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
     expires_at = Column(DateTime, nullable=False)
     revoked = Column(Boolean, default=False)
 
@@ -60,7 +60,7 @@ async def trust_device(
     )
     existing = result.scalar_one_or_none()
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires = now + timedelta(days=trust_days)
 
     if existing:
@@ -101,7 +101,7 @@ async def is_trusted_device(
 ) -> bool:
     """Check if a device is trusted for a user."""
     fingerprint = compute_device_fingerprint(user_id, ip, user_agent)
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     result = await db.execute(
         select(TrustedDevice).where(
@@ -116,7 +116,7 @@ async def is_trusted_device(
 
 async def list_trusted_devices(db: AsyncSession, user_id: str) -> list[dict]:
     """List all trusted devices for a user."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(TrustedDevice).where(
             TrustedDevice.user_id == user_id,

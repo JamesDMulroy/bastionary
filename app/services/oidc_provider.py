@@ -9,18 +9,18 @@ import base64
 import hashlib
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
+from models.oidc import OIDCAuthorizationCode, OIDCClient, OIDCRefreshToken
+from models.oidc_consent import OidcConsentGrant
+from models.user import Session, User
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from config import get_settings
-from models.oidc import OIDCClient, OIDCAuthorizationCode, OIDCRefreshToken
-from models.user import User, Session
-from models.oidc_consent import OidcConsentGrant
-import services.oidc_client_secrets as secret_svc
-from utils.security import create_access_token, decode_token, hash_token
 from utils.errors import AuthError, NotFoundError, ValidationError
+from utils.security import create_access_token, decode_token, hash_token
+
+import services.oidc_client_secrets as secret_svc
+from config import get_settings
 
 
 def _get_issuer() -> str:
@@ -36,7 +36,7 @@ def _issue_id_token(user_id: str, claims: dict, expires_minutes: int) -> str:
     aware UTC datetime — a naive .timestamp() was off by the host's UTC offset; F7:
     RS256 not the symmetric default)."""
     from services.jwt_keys import sign_id_token
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "iss": _get_issuer(),
@@ -332,7 +332,7 @@ async def authorize(
         nonce=nonce,
         code_challenge=code_challenge,
         code_challenge_method=code_challenge_method,
-        expires_at=(datetime.now(timezone.utc) + timedelta(minutes=5)).replace(tzinfo=None),
+        expires_at=(datetime.now(UTC) + timedelta(minutes=5)).replace(tzinfo=None),
     )
     db.add(auth_code)
     await db.flush()
@@ -374,7 +374,7 @@ async def token_exchange(
     if not auth_code:
         raise AuthError("Invalid or expired authorization code")
 
-    if datetime.now(timezone.utc) > auth_code.expires_at.replace(tzinfo=timezone.utc):
+    if datetime.now(UTC) > auth_code.expires_at.replace(tzinfo=UTC):
         auth_code.used = True
         await db.flush()
         raise AuthError("Authorization code expired")
@@ -465,7 +465,7 @@ async def token_exchange(
             client_id=client_id,
             user_id=user.id,
             scope=auth_code.scope,
-            expires_at=(datetime.now(timezone.utc) + timedelta(days=s.refresh_token_expire_days)).replace(tzinfo=None),
+            expires_at=(datetime.now(UTC) + timedelta(days=s.refresh_token_expire_days)).replace(tzinfo=None),
         )
         db.add(refresh_obj)
         await db.flush()
@@ -551,7 +551,7 @@ async def refresh_token_exchange(
         await db.flush()
         raise AuthError("Refresh token reuse detected — all sessions revoked")
 
-    if datetime.now(timezone.utc) > stored.expires_at.replace(tzinfo=timezone.utc):
+    if datetime.now(UTC) > stored.expires_at.replace(tzinfo=UTC):
         stored.revoked = True
         await db.flush()
         raise AuthError("Refresh token expired")
@@ -596,7 +596,7 @@ async def refresh_token_exchange(
         user_id=user.id,
         scope=stored.scope,
         family_id=stored.family_id,
-        expires_at=(datetime.now(timezone.utc) + timedelta(days=s.refresh_token_expire_days)).replace(tzinfo=None),
+        expires_at=(datetime.now(UTC) + timedelta(days=s.refresh_token_expire_days)).replace(tzinfo=None),
     )
     db.add(new_rt)
     await db.flush()
@@ -747,7 +747,7 @@ async def rfc8693_token_exchange(
         if (
             sess is None
             or sess.revoked
-            or sess.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc)
+            or sess.expires_at.replace(tzinfo=UTC) < datetime.now(UTC)
         ):
             raise AuthError("invalid_grant: subject_token session is not active")
 

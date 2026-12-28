@@ -9,10 +9,9 @@ import secrets
 import threading
 import time
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError, ValidationError
 from utils.security import (
     create_access_token,
@@ -142,11 +141,11 @@ async def reset_password(db: AsyncSession, user_id: str, new_password: str, code
     user.password_hash = hash_password(new_password)
 
     # A password reset ends every existing session, as a password change does.
-    from sqlalchemy import update as sql_update
     from models.user import Session
+    from sqlalchemy import update as sql_update
     await db.execute(
         sql_update(Session)
-        .where(Session.user_id == user_id, Session.revoked == False)  # noqa: E712
+        .where(Session.user_id == user_id, Session.revoked == False)
         .values(revoked=True)
     )
     await db.flush()

@@ -6,7 +6,6 @@ Resend, SendGrid, SMTP).
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
 from utils.errors import success_response

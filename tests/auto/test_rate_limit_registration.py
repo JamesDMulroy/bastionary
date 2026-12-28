@@ -3,7 +3,6 @@
 covers: BAS-028
 """
 from fastapi import APIRouter, FastAPI
-
 from utils import rate_limit_decorator as limits
 
 

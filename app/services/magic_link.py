@@ -8,22 +8,22 @@ link was already used and is rejected). Public function signatures are
 unchanged.
 """
 
-import logging
-import secrets
 import base64
 import hashlib
+import logging
+import secrets
 import time
 
-from sqlalchemy.ext.asyncio import AsyncSession
+from models.magic_link_security import MagicLinkUsedJti
+from models.user import User
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime, timedelta, timezone
-
-from models.user import User, Session
-from models.magic_link_security import MagicLinkUsedJti
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError
 from utils.security import (
-    create_access_token, create_refresh_token, decode_token, hash_token, hash_password,
+    create_access_token,
+    decode_token,
+    hash_password,
 )
 
 logger = logging.getLogger("bastion.magic_link")

@@ -6,11 +6,11 @@ Core 1.0; RS256/ES256/EdDSA signing; refresh token rotation).
 """
 
 from fastapi import APIRouter, Depends
-
 from middleware.auth import require_superadmin
 from models.user import User
-from routers._service_status import build_service_status_payload
 from utils.errors import success_response
+
+from routers._service_status import build_service_status_payload
 
 router = APIRouter(prefix="/oidc-provider", tags=["oidc_provider"])
 

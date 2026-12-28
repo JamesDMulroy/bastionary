@@ -3,9 +3,9 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, DateTime, Integer, JSON, Text, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class FeatureFlagModel(Base):

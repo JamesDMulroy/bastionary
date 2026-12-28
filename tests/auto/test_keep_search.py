@@ -1,12 +1,10 @@
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401
+import pytest
 from database import Base
-from models.keep import KeepSearchDoc
 from services.keep_search import delete_doc, index_doc, search
 from services.keep_storage import KeepNotFound
 from services.keep_sync import KeepBadRequest
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.fixture
@@ -76,8 +74,9 @@ async def test_literals_keys_bools_and_bad_requests(db):
 
 
 async def test_search_docs_count_toward_the_quota(db, monkeypatch):
-    from config import get_settings
     from services.keep_storage import KeepQuotaExceeded, tenant_usage
+
+    from config import get_settings
     monkeypatch.setattr(get_settings(), "keep_storage_quota_bytes", 200)
     await index_doc(db, tenant_id="t", app_name="notes", doc_id="one", doc={"title": "a" * 40})
     used = (await tenant_usage(db, tenant_id="t"))["search_bytes"]

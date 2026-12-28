@@ -1,15 +1,14 @@
 """License file (.lic) generation and verification routes."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
-from models.user import User
 from models.license import License
+from models.user import User
+from pydantic import BaseModel
 from services.license_file import generate_license_file, verify_license_file
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, error_response, success_response
 
 router = APIRouter(prefix="/license-file", tags=["licensing"])

@@ -5,17 +5,15 @@ from __future__ import annotations
 import re
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
+from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.user import User
 from utils.errors import NotFoundError, ValidationError
 from utils.security import hash_password
-
 
 USER_SCHEMA = "urn:ietf:params:scim:schemas:core:2.0:User"
 PATCH_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:PatchOp"
@@ -131,7 +129,7 @@ def _set_user_meta(user: User, *, org_id: str | None, connection_id: str | None,
     if external_id is not None:
         scim["external_id"] = external_id
     scim["managed"] = True
-    scim["last_synced_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    scim["last_synced_at"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
     metadata["scim"] = scim
     user.metadata_json = metadata
 
@@ -403,7 +401,7 @@ async def scim_delete_user(scim_id: str, db: AsyncSession, *, context: ScimReque
     user.is_active = False
     metadata = dict(user.metadata_json or {})
     scim = dict(metadata.get("scim", {}))
-    scim["deprovisioned_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    scim["deprovisioned_at"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
     metadata["scim"] = scim
     user.metadata_json = metadata
     await db.flush()

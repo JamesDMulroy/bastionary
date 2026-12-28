@@ -6,12 +6,11 @@ Stores arbitrary JSON per user, accessible via API.
 
 import json
 import uuid
-from datetime import datetime, timezone
-
-from sqlalchemy import Column, String, DateTime, JSON, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import JSON, Column, DateTime, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class UserMetadata(Base):
@@ -21,8 +20,8 @@ class UserMetadata(Base):
     user_id = Column(String(36), nullable=False, index=True, unique=True)
     app_metadata = Column(JSON, default=dict)    # admin-writable, read-only for users
     user_metadata = Column(JSON, default=dict)    # user-writable
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 MAX_METADATA_SIZE = 16384  # 16KB per field
@@ -45,7 +44,7 @@ async def set_app_metadata(db: AsyncSession, user_id: str, metadata: dict) -> di
     _validate_size(metadata)
     row = await _get_or_create(db, user_id)
     row.app_metadata = metadata
-    row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return {"app_metadata": metadata}
 
@@ -58,7 +57,7 @@ async def merge_app_metadata(db: AsyncSession, user_id: str, metadata: dict) -> 
     existing.update(metadata)
     _validate_size(existing)
     row.app_metadata = existing
-    row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return {"app_metadata": existing}
 
@@ -68,7 +67,7 @@ async def set_user_metadata(db: AsyncSession, user_id: str, metadata: dict) -> d
     _validate_size(metadata)
     row = await _get_or_create(db, user_id)
     row.user_metadata = metadata
-    row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return {"user_metadata": metadata}
 
@@ -81,7 +80,7 @@ async def merge_user_metadata(db: AsyncSession, user_id: str, metadata: dict) ->
     existing.update(metadata)
     _validate_size(existing)
     row.user_metadata = existing
-    row.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     return {"user_metadata": existing}
 

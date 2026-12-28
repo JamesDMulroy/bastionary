@@ -6,11 +6,11 @@ import types
 from pathlib import Path
 
 import pytest
-
 from commands import definitions
-from config import get_settings
 from services import webauthn_service
 from utils.errors import ValidationError
+
+from config import get_settings
 
 LOGIN_HTML = Path(__file__).resolve().parents[2] / "app" / "hosted" / "login.html"
 LOGIN_JS = Path(__file__).resolve().parents[2] / "app" / "static" / "hosted" / "login.js"

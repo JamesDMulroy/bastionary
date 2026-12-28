@@ -1,18 +1,17 @@
 """Time-bounded tuples and cursor paging (merge plan W7)."""
-from datetime import datetime, timedelta, timezone
-
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from datetime import UTC, datetime, timedelta, timezone
 
 import models  # noqa: F401
-from database import Base
+import pytest
 import services.fga_service as fga_svc
+from database import Base
 from schemas.fga import TupleWrite
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from tests.auto.test_fga_rest_admin_boundary import client_for  # noqa: F401  (fixture)
 
-DOC = dict(object_type="doc", object_id="readme", relation="viewer", subject_type="user")
-NOW = datetime.now(timezone.utc).replace(tzinfo=None)
+DOC = {"object_type": "doc", "object_id": "readme", "relation": "viewer", "subject_type": "user"}
+NOW = datetime.now(UTC).replace(tzinfo=None)
 HOUR = timedelta(hours=1)
 
 

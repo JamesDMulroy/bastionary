@@ -1,7 +1,8 @@
 import os
-from pathlib import Path
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings
 
 _APP_DIR = Path(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_DB = f"sqlite+aiosqlite:///{(_APP_DIR / 'bastion.db').as_posix()}"

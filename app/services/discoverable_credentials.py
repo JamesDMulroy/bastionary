@@ -1,8 +1,11 @@
 """Discoverable credentials -- wraps WebAuthn credential DB for per-user listing/deletion."""
 from __future__ import annotations
+
 import logging
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 logger = logging.getLogger("bastion.discoverable_credentials")
 
 async def list_credentials(db: AsyncSession, user_id: str) -> list:

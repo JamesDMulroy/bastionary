@@ -1,14 +1,13 @@
 """Session alerts router — check and respond to suspicious session activity."""
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends, Request
+from middleware.auth import require_superadmin, require_user
 from models.user import User
+from services.session_alerts import check_session_anomalies, revoke_suspicious_sessions
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
 from utils.errors import BastionError, error_response, success_response
-from services.session_alerts import check_session_anomalies, revoke_suspicious_sessions
 
 router = APIRouter(prefix="/sessions/alerts", tags=["sessions", "security"])
 

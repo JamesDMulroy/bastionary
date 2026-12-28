@@ -5,12 +5,11 @@ Default cooldown: 30 days between username changes.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import Column, String, DateTime, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import Column, DateTime, String, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class UsernameChangeLog(Base):
@@ -20,7 +19,7 @@ class UsernameChangeLog(Base):
     user_id = Column(String(36), nullable=False, index=True)
     old_username = Column(String(64), nullable=False)
     new_username = Column(String(64), nullable=False)
-    changed_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    changed_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 # Default cooldown: 30 days
@@ -52,10 +51,10 @@ async def check_cooldown(db: AsyncSession, user_id: str) -> dict:
     if not last:
         return {"allowed": True, "next_allowed_at": None, "days_remaining": 0}
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     changed_at = last.changed_at
     if changed_at.tzinfo is None:
-        changed_at = changed_at.replace(tzinfo=timezone.utc)
+        changed_at = changed_at.replace(tzinfo=UTC)
     next_allowed = changed_at + timedelta(days=_COOLDOWN_DAYS)
     if now >= next_allowed:
         return {"allowed": True, "next_allowed_at": None, "days_remaining": 0}

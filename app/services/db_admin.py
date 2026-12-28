@@ -5,17 +5,17 @@ All destructive operations default to `dry_run=True`. Real alembic migrations
 and backend swaps are gated behind explicit confirmation flags so tests can
 exercise the wiring without touching a live database.
 """
-
 import json
+import logging
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import text, inspect
+from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ValidationError
 
 from config import get_settings
-from utils.errors import ValidationError
 
 
 def _detect_backend(url: str) -> str:
@@ -57,7 +57,7 @@ async def db_status(db: AsyncSession, include_tables: bool = True) -> dict:
             res = await db.execute(text("SHOW server_version"))
             info["server_version"] = res.scalar()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     # Table inventory via the sync inspector running in the async connection.
     try:
@@ -215,7 +215,7 @@ async def export_db(
     export_dir = _export_dir()
     export_dir.mkdir(parents=True, exist_ok=True)
 
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     default_ext = "json" if format == "json" else "sql"
     out_path = _confined_export_path(output_path) if output_path else export_dir / f"export-{ts}.{default_ext}"
 
@@ -230,7 +230,7 @@ async def export_db(
 
     payload: dict = {
         "format": format,
-        "exported_at": datetime.now(timezone.utc).isoformat(),
+        "exported_at": datetime.now(UTC).isoformat(),
         "tables": {},
     }
 

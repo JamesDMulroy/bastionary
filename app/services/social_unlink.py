@@ -1,11 +1,10 @@
 """Social account unlinking service."""
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
-
-from models.user import User
 from models.social_link import SocialLink
-from utils.errors import ValidationError, NotFoundError
+from models.user import User
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import NotFoundError, ValidationError
 
 
 async def get_linked_accounts(db: AsyncSession, user: User) -> list[dict]:

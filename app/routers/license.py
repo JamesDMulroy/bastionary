@@ -1,17 +1,17 @@
 """REST license routes — convenience wrappers over the command system."""
+import logging
 
-from fastapi import APIRouter, Depends, Request
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.license as license_svc
+import services.license_machines as machine_svc
 from database import get_db
+from fastapi import APIRouter, Depends, Request
 from middleware.auth import require_user
 from models.user import User
 from schemas.license import LicenseDeactivateRequest
-from utils.errors import BastionError, error_response, success_response
-from utils.client_ip import get_client_ip
-import services.license as license_svc
-import services.license_machines as machine_svc
 from services.audit import log_command
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.client_ip import get_client_ip
+from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/license", tags=["license"])
 
@@ -51,7 +51,7 @@ async def deactivate_license(
                 error_message=e.message,
             )
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
         return error_response("LICENSE.DEACTIVATE", e.code, e.message)
 
 

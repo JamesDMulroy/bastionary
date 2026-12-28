@@ -7,12 +7,11 @@ via the configured email service. Reminders are rate-limited per user.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.user import User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("bastion.mfa_enrollment_reminder")
 
@@ -44,7 +43,7 @@ async def needs_mfa_reminder(db: AsyncSession, user_id: str) -> bool:
     if last_sent_str:
         try:
             last_sent = datetime.fromisoformat(last_sent_str)
-            if datetime.now(timezone.utc).replace(tzinfo=None) - last_sent < timedelta(days=_REMINDER_COOLDOWN_DAYS):
+            if datetime.now(UTC).replace(tzinfo=None) - last_sent < timedelta(days=_REMINDER_COOLDOWN_DAYS):
                 return False
         except (ValueError, TypeError):
             pass
@@ -91,6 +90,7 @@ async def send_reminder(
             await send_fn(user.email, subject, body)
         else:
             import asyncio
+
             from services.email_sender import send_raw
             await asyncio.get_event_loop().run_in_executor(
                 None, lambda: send_raw(user.email, subject, body)
@@ -102,7 +102,7 @@ async def send_reminder(
     # Record reminder timestamp
     meta: dict = user.metadata_json or {}
     reminder_info: dict = meta.get(_REMINDER_META_KEY, {})
-    reminder_info["last_sent"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+    reminder_info["last_sent"] = datetime.now(UTC).replace(tzinfo=None).isoformat()
     reminder_info["count"] = reminder_info.get("count", 0) + 1
     meta[_REMINDER_META_KEY] = reminder_info
     user.metadata_json = meta

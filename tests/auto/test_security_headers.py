@@ -1,7 +1,8 @@
 import asyncio
 from types import SimpleNamespace
+
+from middleware.security_headers import _API_CSP, _DOCS_CSP, _HTML_CSP, SecurityHeadersMiddleware
 from starlette.datastructures import MutableHeaders
-from middleware.security_headers import SecurityHeadersMiddleware, _HTML_CSP, _API_CSP, _DOCS_CSP
 
 
 def _csp(path, content_type):

@@ -1,9 +1,10 @@
 """SQLAlchemy models for the SERVICE registry and orchestration subsystem."""
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Integer, Boolean, DateTime, JSON, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+
 from database import Base
+from sqlalchemy import JSON, Boolean, DateTime, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class ServiceRegistration(Base):

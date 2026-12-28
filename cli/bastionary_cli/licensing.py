@@ -2,7 +2,6 @@
 
 import json
 from pathlib import Path
-from typing import Optional
 
 import typer
 from rich.console import Console
@@ -33,7 +32,7 @@ trial_app = typer.Typer(help="Manage trial licenses.")
 @trial_app.command("start")
 def trial_start(
     app: str = typer.Argument(..., help="Application slug."),
-    user: Optional[str] = typer.Option(None, "--user", help="User ID."),
+    user: str | None = typer.Option(None, "--user", help="User ID."),
     tier: str = typer.Option("trial", "--tier", help="License tier."),
     days: int = typer.Option(14, "--days", help="Trial duration in days."),
 ):
@@ -47,7 +46,7 @@ def trial_start(
 @trial_app.command("status")
 def trial_status(
     app: str = typer.Argument(..., help="Application slug."),
-    user: Optional[str] = typer.Option(None, "--user", help="User ID."),
+    user: str | None = typer.Option(None, "--user", help="User ID."),
 ):
     """Show trial license status."""
     params = {"app_slug": app}
@@ -123,8 +122,8 @@ offline_app = typer.Typer(help="Manage offline licenses.")
 def offline_activate(
     key: str = typer.Argument(..., help="License key."),
     fingerprint: str = typer.Argument(..., help="Machine fingerprint."),
-    grace_days: Optional[int] = typer.Option(None, "--grace-days", help="Offline grace period."),
-    out: Optional[Path] = typer.Option(None, "--out", help="License file to write."),
+    grace_days: int | None = typer.Option(None, "--grace-days", help="Offline grace period."),
+    out: Path | None = typer.Option(None, "--out", help="License file to write."),
 ):
     """Activate a license for offline use."""
     params = {"key": key, "machine_fingerprint": fingerprint}
@@ -148,7 +147,7 @@ def offline_deactivate(
 @offline_app.command("verify")
 def offline_verify(
     file: Path = typer.Argument(..., help="Offline license file."),
-    fingerprint: Optional[str] = typer.Option(None, "--fingerprint", help="Machine fingerprint."),
+    fingerprint: str | None = typer.Option(None, "--fingerprint", help="Machine fingerprint."),
 ):
     """Verify an offline license file."""
     try:

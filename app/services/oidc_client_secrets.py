@@ -8,12 +8,11 @@ OIDCClientSecret for grace-period validation.
 
 import hmac
 import secrets
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.oidc import OIDCClient, OIDCClientSecret
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 from utils.security import hash_token
 
@@ -50,7 +49,7 @@ async def rotate_client_secret(
     if (client.token_endpoint_auth_method or "") == "none":
         raise ValidationError("A public client has no secret to rotate")
 
-    grace_expiry = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=grace_hours)
+    grace_expiry = datetime.now(UTC).replace(tzinfo=None) + timedelta(hours=grace_hours)
 
     # Archive the current primary secret if it exists
     if client.client_secret_hash:
@@ -124,12 +123,12 @@ async def list_client_secrets(db: AsyncSession, client_id: str) -> list[dict]:
     )
     rows = result.scalars().all()
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     out = []
     for row in rows:
         expires_at = row.expires_at
         if expires_at and expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
+            expires_at = expires_at.replace(tzinfo=UTC)
         expired = bool(expires_at and now > expires_at)
         out.append({
             "id": row.id,
@@ -168,7 +167,7 @@ async def validate_client_secret_with_rotation(
         return True
 
     # Grace-period check: look for non-expired archived secrets
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     grace_result = await db.execute(
         select(OIDCClientSecret).where(
             OIDCClientSecret.client_id == client_id,
@@ -182,7 +181,7 @@ async def validate_client_secret_with_rotation(
             return True  # Current secret stored in rotation table
         exp = grace_row.expires_at
         if exp.tzinfo is not None:
-            exp = exp.astimezone(timezone.utc).replace(tzinfo=None)
+            exp = exp.astimezone(UTC).replace(tzinfo=None)
         return now <= exp
 
     return False

@@ -10,13 +10,11 @@ Mirrors Auth0 Actions and Cognito Lambda Triggers conceptually.
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
-
-import httpx
-from sqlalchemy import Column, String, Boolean, DateTime, Integer, Text, ForeignKey, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from database import Base
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("bastion.auth_hooks")
 
@@ -34,8 +32,8 @@ class AuthHook(Base):
     enabled = Column(Boolean, default=True)
     timeout_ms = Column(Integer, default=5000)
     order = Column(Integer, default=0)  # execution order
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), onupdate=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+    updated_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None), onupdate=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 VALID_TRIGGERS = {
@@ -65,7 +63,7 @@ class HookSecret(Base):
     hook_id = Column(String(36), ForeignKey("auth_hooks.id", ondelete="CASCADE"), index=True)
     key = Column(String(128), nullable=False)   # secret name, e.g. "SLACK_WEBHOOK_URL"
     encrypted_value = Column(Text, nullable=False)  # Fernet-encrypted
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 # Pre-built hook templates — instantiable via HOOK.TEMPLATE.CREATE
@@ -166,7 +164,7 @@ async def update_hook(db: AsyncSession, hook_id: str, **kwargs) -> dict | None:
                 raise ValueError(f"Invalid trigger: {value}")
             setattr(hook, key, value)
 
-    hook.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    hook.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.flush()
     await db.refresh(hook)
     return _hook_to_dict(hook)
@@ -234,8 +232,8 @@ def _unreachable_allows() -> bool:
 
 async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = None) -> dict:
     """Call a single webhook URL with the given payload."""
-    import hmac
     import hashlib
+    import hmac
 
     # Inject encrypted secrets into event payload if any are configured
     enriched = dict(payload)
@@ -246,7 +244,7 @@ async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = No
                 enriched.setdefault("event", {})
                 enriched["event"]["secrets"] = hook_secrets
         except Exception:
-            pass
+            logger.debug("ignored error", exc_info=True)
 
     headers = {"Content-Type": "application/json", "X-Bastion-Hook": hook.trigger}
     body = json.dumps(enriched, default=str)
@@ -319,6 +317,7 @@ async def _call_hook(hook: AuthHook, payload: dict, db: AsyncSession | None = No
 def _fernet():
     """Return a Fernet instance for encrypting/decrypting hook secrets."""
     from cryptography.fernet import Fernet
+
     from config import get_settings
     s = get_settings()
     key = getattr(s, "encryption_key", "") or ""

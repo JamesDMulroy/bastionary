@@ -1,15 +1,17 @@
 """Audit HTTP denials without reading request or response bodies."""
 # covers: BAS-033
-import uuid
 import json
 import logging
-
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+import uuid
+from datetime import UTC
 
 from services.security_audit import (
-    AuditPersistenceError, current_security_scope, record_event,
+    AuditPersistenceError,
+    current_security_scope,
+    record_event,
 )
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -53,9 +55,9 @@ class SecurityAuditMiddleware:
                                 },
                             )
                         except AuditPersistenceError:
-                            from datetime import datetime, timezone
+                            from datetime import datetime
                             logger.critical(json.dumps({
-                                'timestamp': datetime.now(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z'),
+                                'timestamp': datetime.now(UTC).isoformat(timespec='microseconds').replace('+00:00', 'Z'),
                                 'event_kind': 'api.refusal.audit_persistence_failed',
                                 'reason_code': declaration['reason_code'],
                                 'request_id': request_id,

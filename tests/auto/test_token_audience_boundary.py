@@ -5,18 +5,18 @@ also an `aud` (the client id) and no `sid`. Before this boundary, such a token
 was accepted by get_current_user as a full first-party bearer token, so any
 registered OIDC client could replay a signed-in user's token against the API.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
+import models.permission  # noqa: F401
 import pytest
+from database import Base
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from middleware.auth import get_current_user
+from models.user import Session as UserSession
+from models.user import User
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from starlette.requests import Request
-
-from database import Base
-import models.permission  # noqa: F401
-from middleware.auth import get_current_user
-from models.user import Session as UserSession, User
 from utils.security import create_access_token
 
 
@@ -48,7 +48,7 @@ def _bearer(token):
 
 async def _session(session, user):
     row = UserSession(user_id=user.id, refresh_token_hash="h",
-                      expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=1))
+                      expires_at=datetime.now(UTC).replace(tzinfo=None) + timedelta(days=1))
     session.add(row)
     await session.flush()
     return row

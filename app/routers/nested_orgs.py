@@ -1,15 +1,14 @@
 """Nested organizations — hierarchical org structure with parent/child relationships."""
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_user
-from models.user import User
 from models.organization import Organization
+from models.user import User
+from pydantic import BaseModel
 from services.organization import require_org_owner
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, ValidationError, api_error, error_response, success_response
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])

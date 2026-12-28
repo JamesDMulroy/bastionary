@@ -6,15 +6,14 @@ and a logged dev-fallback when credentials are not configured.
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-
+import services.sms_mfa as sms_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.sms_mfa as sms_svc
 
 router = APIRouter(prefix="/sms", tags=["mfa"])
 

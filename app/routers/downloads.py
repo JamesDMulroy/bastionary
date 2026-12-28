@@ -1,20 +1,20 @@
 """Download routes — presigned URLs and download history."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
+from database import get_db
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from config import get_settings
-from database import get_db
 from middleware.auth import require_user
 from models.license import License
 from models.product import Product
 from models.user import User
 from services import download_links
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, api_error, error_response, success_response
+
+from config import get_settings
 
 router = APIRouter(prefix="/downloads", tags=["downloads"])
 
@@ -25,8 +25,8 @@ def _license_expired(lic: License) -> bool:
     # DateTime columns store naive UTC; also accept timezone-aware values.
     expires_at = lic.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    return expires_at <= datetime.now(timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
+    return expires_at <= datetime.now(UTC)
 
 
 @router.get("/presign/{license_id}")

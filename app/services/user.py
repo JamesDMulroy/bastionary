@@ -1,13 +1,13 @@
 """User service — get, update, delete, list, search, change password."""
 
 import logging
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_
-from sqlalchemy.exc import IntegrityError
 
 from models.user import User
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import AuthError, ConflictError, NotFoundError, ValidationError
 from utils.security import hash_password, verify_password
-from utils.errors import NotFoundError, ConflictError, AuthError, ValidationError
 
 logger = logging.getLogger("bastion.user")
 
@@ -102,8 +102,8 @@ async def update_user(db: AsyncSession, user_id: str,
 
 async def change_password(db: AsyncSession, user_id: str,
                           current_password: str, new_password: str) -> None:
-    from sqlalchemy import update as sql_update
     from models.user import Session
+    from sqlalchemy import update as sql_update
 
     user = await get_user(db, user_id)
     if not verify_password(current_password, user.password_hash):

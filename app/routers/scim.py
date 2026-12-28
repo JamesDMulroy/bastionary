@@ -2,16 +2,11 @@
 
 from __future__ import annotations
 
+from database import get_db
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from fastapi.security import HTTPAuthorizationCredentials
-
-from database import get_db
 from middleware.auth import _is_impersonation_payload, get_current_user
-from models.user import User
 from services.enterprise_connections import get_connection_for_scim_token
 from services.scim import (
     ScimPatchRequest,
@@ -27,6 +22,7 @@ from services.scim import (
     scim_patch_user,
     scim_update_user,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError
 from utils.security import decode_token
 

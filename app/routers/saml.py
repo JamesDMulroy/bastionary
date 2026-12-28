@@ -1,31 +1,30 @@
 """REST SAML 2.0 SSO routes — SP metadata, login initiation, ACS, SLO, config management."""
 
+from database import get_db
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_superadmin
+from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel
 from schemas.user import UserOut
 from services.saml_auth import (
-    get_saml_config_for_app,
-    get_saml_config,
-    upsert_saml_config,
-    generate_sp_metadata,
-    create_authn_request,
-    parse_saml_response,
-    validate_saml_assertion,
-    provision_saml_user,
-    create_saml_session,
-    build_saml_logout_redirect,
-    build_login_relay_state,
     SAMLError,
     _db_config_to_saml_config,
+    build_login_relay_state,
+    build_saml_logout_redirect,
+    create_authn_request,
+    create_saml_session,
+    generate_sp_metadata,
+    get_saml_config,
+    get_saml_config_for_app,
+    parse_saml_response,
+    provision_saml_user,
+    upsert_saml_config,
+    validate_saml_assertion,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
-from utils.errors import BastionError, error_response, success_response, NotFoundError, ValidationError
+from utils.errors import BastionError, NotFoundError, ValidationError, error_response, success_response
 from utils.redirect_safety import is_safe_return_url, saml_return_url_allowlist
 
 router = APIRouter(prefix="/auth/saml", tags=["saml"])
@@ -150,8 +149,8 @@ async def saml_acs(
         # across all SAML configs. For now, require app_id in relay state.
         if not app_id:
             # Try to find a SAML config that matches — check all enabled configs
-            from sqlalchemy import select as sa_select
             from models.saml import SAMLConfiguration
+            from sqlalchemy import select as sa_select
             result = await db.execute(
                 sa_select(SAMLConfiguration).where(SAMLConfiguration.enabled == True)
             )

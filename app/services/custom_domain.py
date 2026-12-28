@@ -92,12 +92,12 @@ def _resolve_txt(host: str) -> list[str]:
     """Fetch TXT records for `host`. Returns [] when no resolver is available."""
     try:
         import dns.resolver  # type: ignore[import-not-found]
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.info("dnspython not installed -- TXT verification will mark dns_lookup_failed")
         return []
     try:
         answers = dns.resolver.resolve(host, "TXT", lifetime=5.0)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.info("TXT lookup failed", extra={"host": host, "err": str(exc)})
         return []
     out: list[str] = []

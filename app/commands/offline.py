@@ -1,9 +1,9 @@
 """Offline licence commands: LICENSE.ACTIVATE_OFFLINE, LICENSE.DEACTIVATE_OFFLINE, LICENSE.VERIFY_OFFLINE."""
 from pydantic import BaseModel, Field
-
-from commands.registry import registry
 from services import offline_activation as offline
 from services.license_file import MAX_GRACE_DAYS
+
+from commands.registry import registry
 
 
 class OfflineActivateParams(BaseModel):

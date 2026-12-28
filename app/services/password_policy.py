@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass
+
 from utils.security import verify_password
 
 COMMON_PASSWORDS = frozenset([

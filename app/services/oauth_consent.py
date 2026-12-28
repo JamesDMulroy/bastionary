@@ -1,11 +1,10 @@
 """OAuth consent grant service — manage remembered scope approvals."""
 
-from datetime import datetime, timedelta, timezone
-from sqlalchemy import select, delete
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.oauth_consent import OAuthConsentGrant
-from utils.errors import BastionError
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 async def check_consent(db: AsyncSession, user_id: str, client_id: str, scopes: str) -> bool:
@@ -19,7 +18,7 @@ async def check_consent(db: AsyncSession, user_id: str, client_id: str, scopes: 
     grant = result.scalar_one_or_none()
     if not grant:
         return False
-    if grant.expires_at and grant.expires_at < datetime.now(timezone.utc).replace(tzinfo=None):
+    if grant.expires_at and grant.expires_at < datetime.now(UTC).replace(tzinfo=None):
         await db.delete(grant)
         await db.commit()
         return False
@@ -41,12 +40,12 @@ async def approve_consent(
     )
     existing = result.scalar_one_or_none()
 
-    expires = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=ttl_days) if remember else None
+    expires = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=ttl_days) if remember else None
 
     if existing:
         merged = set(existing.scopes.split()) | set(scopes.split())
         existing.scopes = " ".join(sorted(merged))
-        existing.remembered_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        existing.remembered_at = datetime.now(UTC).replace(tzinfo=None)
         existing.expires_at = expires
         await db.commit()
         return {"grant_id": existing.id, "scopes": existing.scopes, "remembered": remember}

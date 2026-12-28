@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 
-from config import Settings  # noqa: E402
+from config import Settings
 
 
 def _cors_default():

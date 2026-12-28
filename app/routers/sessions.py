@@ -1,17 +1,19 @@
 """REST session management routes — list, revoke, inspect active sessions."""
 
-from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Request
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel
 from services.session_service import (
-    list_sessions, get_session, revoke_session,
-    revoke_all_sessions, count_active_sessions,
     cleanup_expired_sessions,
+    count_active_sessions,
+    get_session,
+    list_sessions,
+    revoke_all_sessions,
+    revoke_session,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])

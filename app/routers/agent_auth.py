@@ -11,16 +11,15 @@ DELETE /agent-auth/agents/{id}      — Delete agent
 POST   /agent-auth/agents/{id}/token       — Issue short-lived JWT for agent
 POST   /agent-auth/validate         — Validate an agent API key
 """
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Optional
 
+import services.agent_auth as agent_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.agent_auth as agent_svc
 
 router = APIRouter(prefix="/agent-auth", tags=["agent-auth"])
 
@@ -31,15 +30,15 @@ router = APIRouter(prefix="/agent-auth", tags=["agent-auth"])
 
 class AgentRegisterRequest(BaseModel):
     name: str
-    description: Optional[str] = None
-    owner_team_id: Optional[str] = None
+    description: str | None = None
+    owner_team_id: str | None = None
     scopes: list[str] = []
     metadata: dict = {}
 
 class AgentUpdateRequest(BaseModel):
-    description: Optional[str] = None
-    scopes: Optional[list[str]] = None
-    metadata: Optional[dict] = None
+    description: str | None = None
+    scopes: list[str] | None = None
+    metadata: dict | None = None
 
 class AgentTokenRequest(BaseModel):
     ttl_minutes: int = Field(60, ge=1, le=1440)
@@ -48,7 +47,7 @@ class ValidateKeyRequest(BaseModel):
     api_key: str
 
 class AgentListQuery(BaseModel):
-    owner_team_id: Optional[str] = None
+    owner_team_id: str | None = None
     include_inactive: bool = False
     page: int = 1
     per_page: int = 50
@@ -82,7 +81,7 @@ async def register_agent(
 
 @router.get("/agents")
 async def list_agents(
-    owner_team_id: Optional[str] = None,
+    owner_team_id: str | None = None,
     include_inactive: bool = False,
     page: int = 1,
     per_page: int = 50,

@@ -1,11 +1,11 @@
 """Exercise packaged download routes in isolation from the root duplicates."""
 import os
-from pathlib import Path
 import subprocess
 import sys
+from datetime import UTC
+from pathlib import Path
 
 import pytest
-
 
 CASES = [
     "issue_expired", "issue_boundary", "issue_inactive_product",
@@ -20,7 +20,7 @@ CASES = [
 def test_packaged_download_guard(case):
     # A fresh interpreter prevents conftest's production-root imports from
     # accidentally testing routers/downloads.py or sharing SQLAlchemy metadata.
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: PLW1510 - the test reads returncode itself
         [sys.executable, str(Path(__file__).resolve()), case],
         capture_output=True, text=True, timeout=60,
         env={**os.environ, "BASTION_DEBUG": "true",
@@ -36,23 +36,22 @@ async def _exercise(case):
     from urllib.parse import parse_qs, urlparse
 
     import httpx
-    from fastapi import FastAPI
-    from sqlalchemy import func, select
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
     from database import Base, get_db
+    from fastapi import FastAPI
     from middleware.auth import require_user
     from models.download_link_nonce import DownloadLinkNonce
     from models.license import License
     from models.product import Product
     from routers import downloads
     from services import download_links
+    from sqlalchemy import func, select
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
     packaged = Path(__file__).resolve().parents[2] / "app"
     assert Path(downloads.__file__).resolve() == packaged / "routers/downloads.py"
     assert Path(download_links.__file__).resolve() == packaged / "services/download_links.py"
 
-    now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2030, 1, 1, tzinfo=UTC)
 
     class Clock(datetime):
         @classmethod
@@ -130,7 +129,7 @@ async def _exercise(case):
                     expires_at=expiration.astimezone(offset))) == ("expired" in case)
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
                                          base_url=settings.app_url) as client:
-                if case.startswith("issue_") or case.startswith("valid_"):
+                if case.startswith(("issue_", "valid_")):
                     await change_eligibility()
                 if case == "ttl_ceiling":
                     denied = await client.get("/api/downloads/presign/lic?ttl_seconds=301")

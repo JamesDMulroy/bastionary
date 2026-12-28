@@ -7,9 +7,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-import check_hosted_page  # noqa: E402
-import hosted_csp  # noqa: E402
-import main  # noqa: E402
+import check_hosted_page
+import hosted_csp
+import main
 
 # Every hosted page runs under the strict policy: none may carry inline script or handlers.
 STRICT_PAGES = sorted(p.stem for p in (ROOT / "app" / "hosted").glob("*.html"))

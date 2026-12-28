@@ -1,18 +1,19 @@
 """Trials (merge plan K3): one per user and app, extend, status, expiry."""
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-import pytest
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
+import commands.trials  # noqa: F401 - registers the commands
 import models  # noqa: F401 - registers every table
+import pytest
+from commands.registry import registry
 from database import Base
 from models.app import App
 from models.license import License
 from models.user import User
-import commands.trials  # noqa: F401 - registers the commands
-from commands.registry import registry
+from pydantic import ValidationError as PydanticValidationError
 from services import trials
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import NotFoundError, ValidationError
 
 
@@ -48,9 +49,9 @@ def test_commands_are_registered_with_the_right_gates():
     assert registry.get("TRIAL.CREATE").auth_required
     assert registry.get("TRIAL.STATUS").auth_required
     assert registry.get("TRIAL.EXTEND").permissions == ["license.manage"]
-    with pytest.raises(Exception):
+    with pytest.raises(PydanticValidationError):
         registry.get("TRIAL.CREATE").params_model(app_slug="app", days=0)
-    with pytest.raises(Exception):
+    with pytest.raises(PydanticValidationError):
         registry.get("TRIAL.EXTEND").params_model(license_id="x", days=366)
 
 
@@ -77,13 +78,13 @@ async def test_status_before_and_after(db):
 
 async def test_extend_reactivates_and_counts(db):
     lic = await trials.create_trial(db, app_id="app1", user_id="u1", days=1)
-    lic.trial_ends_at = lic.expires_at = datetime.utcnow() - timedelta(days=1)
+    lic.trial_ends_at = lic.expires_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=1)
     await db.flush()
     assert await trials.expire_trials(db) == 1
     assert lic.status == "expired"
     out = await trials.extend_trial(db, license_id=lic.id, days=5)
     assert out.status == "active" and out.trial_extended_count == 1
-    assert out.trial_ends_at > datetime.utcnow() + timedelta(days=4)
+    assert out.trial_ends_at > datetime.now(UTC).replace(tzinfo=None) + timedelta(days=4)
     assert out.expires_at == out.trial_ends_at
 
 
@@ -116,7 +117,7 @@ async def test_the_database_allows_one_trial_per_user_and_app(db):
     await trials.create_trial(db, app_id="app1", user_id="u1")
     # Simulate the race: a second request that passed the existence check.
     db.add(License(user_id="u1", app_id="app1", key="K-race", key_hash="h", is_trial=True))
-    with pytest.raises(Exception):
+    with pytest.raises(IntegrityError):
         await db.flush()
     await db.rollback()
 
@@ -144,8 +145,7 @@ async def test_extend_hides_another_tenants_trial(db):
     lic = await trials.create_trial(db, app_id="app1", user_id="u1")
     lic.tenant_id = "t1"
     await db.flush()
-    with tenant_scope("t2"):
-        with pytest.raises(NotFoundError):
-            await trials.extend_trial(db, license_id=lic.id, days=5)
+    with tenant_scope("t2"), pytest.raises(NotFoundError):
+        await trials.extend_trial(db, license_id=lic.id, days=5)
     with tenant_scope("t1"):
         assert (await trials.extend_trial(db, license_id=lic.id, days=5)).trial_extended_count == 1

@@ -8,9 +8,8 @@ import pytest
 sa = pytest.importorskip("sqlalchemy")
 pytest.importorskip("alembic")
 
-from alembic.migration import MigrationContext  # noqa: E402
-from alembic.operations import Operations  # noqa: E402
-
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 
 _MIGRATION = (
     Path(__file__).resolve().parents[2]
@@ -77,8 +76,8 @@ def test_upgrade_twice_creates_keep_tables_and_downgrade_removes_them():
 
 
 def test_base_create_all_declares_keep_tables():
-    from database import Base
     import models.keep  # noqa: F401
+    from database import Base
 
     engine = sa.create_engine("sqlite://")
     Base.metadata.create_all(engine)

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field, asdict
+import logging
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from platformdirs import user_config_dir
@@ -22,7 +23,7 @@ class CliConfig:
     active_profile: str = "default"
 
     @classmethod
-    def load(cls) -> "CliConfig":
+    def load(cls) -> CliConfig:
         if not CONFIG_FILE.exists():
             return cls()
         try:
@@ -37,7 +38,7 @@ class CliConfig:
         try:
             CONFIG_FILE.chmod(0o600)
         except Exception:
-            pass
+            logging.getLogger(__name__).debug("ignored error", exc_info=True)
 
     def clear_auth(self) -> None:
         self.access_token = None

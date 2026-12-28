@@ -22,7 +22,6 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID
 from fastapi import APIRouter, Depends, Request
-
 from middleware.auth import require_superadmin
 from models.user import User
 from utils.errors import AuthError, success_response
@@ -89,7 +88,7 @@ def _load_peer_cert(request: Request) -> x509.Certificate | None:
 def _cert_to_dict(cert: x509.Certificate) -> dict[str, Any]:
     der = cert.public_bytes(serialization.Encoding.DER)
     sha256 = hashlib.sha256(der).hexdigest()
-    sha1 = hashlib.sha1(der).hexdigest()  # noqa: S324  fingerprint, not crypto
+    sha1 = hashlib.sha1(der).hexdigest()
     sans: list[str] = []
     try:
         san_ext = cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME)

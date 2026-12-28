@@ -5,17 +5,16 @@ gunicorn workers. All verify/login failures return one uniform message to avoid
 enumeration oracles."""
 
 import secrets
-import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select, func
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.user import User
 from models.email_otp import EmailOTPCode
-from config import get_settings
+from models.user import User
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError
-from utils.security import create_access_token, create_refresh_token, hash_token
+from utils.security import hash_token
+
+from config import get_settings
 
 MAX_ATTEMPTS = 5
 _ISSUANCE_CAP = 3
@@ -24,7 +23,7 @@ _GENERIC_ERROR = "Invalid or expired code"
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 async def create_otp(db: AsyncSession, email: str, ip: str | None = None) -> str:
@@ -66,8 +65,8 @@ async def create_otp(db: AsyncSession, email: str, ip: str | None = None) -> str
 async def _record_failed_attempt_committed(row_id) -> None:
     """Atomically bump one code's attempt counter and commit it out of band
     (same pattern as account_lockout.record_failed_attempt_committed)."""
-    from sqlalchemy import update as sql_update
     import database
+    from sqlalchemy import update as sql_update
 
     async with database.async_session() as side:
         await side.execute(

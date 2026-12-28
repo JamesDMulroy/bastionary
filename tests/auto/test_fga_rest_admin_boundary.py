@@ -7,22 +7,21 @@ customer cannot read or rewrite another's permissions.
 
 Authentication is overridden with synthetic principals.
 """
-import pytest
-from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401
 import commands.definitions  # noqa: F401 -- register the real command handlers
+import models  # noqa: F401
+import pytest
 from commands.registry import registry
 from database import Base, get_db
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from middleware.auth import get_current_user
 from models.user import User
 from routers.fga import router
 from routers.fga_review import router as review_router
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-TUPLE = dict(object_type="doc", object_id="readme", relation="viewer",
-             subject_type="user", subject_id="al")
+TUPLE = {"object_type": "doc", "object_id": "readme", "relation": "viewer",
+             "subject_type": "user", "subject_id": "al"}
 ADMIN_ONLY = [
     ("post", "/fga/write", TUPLE),
     ("post", "/fga/delete", TUPLE),

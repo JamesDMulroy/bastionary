@@ -11,19 +11,18 @@ import base64
 import logging
 import uuid
 import zlib
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 from urllib.parse import urlencode
-from xml.etree.ElementTree import Element, SubElement, tostring, fromstring
+from xml.etree.ElementTree import Element, SubElement, fromstring, tostring
 
+from models.saml import SAMLConfiguration
+from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import AuthError, NotFoundError
 
 from config import get_settings
-from models.saml import SAMLConfiguration
-from models.user import User
-from utils.errors import AuthError, NotFoundError
-from utils.security import create_access_token, create_refresh_token, hash_token
 
 logger = logging.getLogger("bastion.saml")
 
@@ -100,7 +99,7 @@ _MAX_SEEN_ASSERTIONS = 50000
 
 def _remember_assertion(assertion_id: str, not_on_or_after: datetime | None) -> None:
     """Refuse an assertion ID that was already accepted, then record it."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     for aid in [a for a, until in _seen_assertions.items() if until < now]:
         del _seen_assertions[aid]
     if assertion_id in _seen_assertions:
@@ -109,14 +108,14 @@ def _remember_assertion(assertion_id: str, not_on_or_after: datetime | None) -> 
         raise SAMLError("SAML sign-in is busy, try again shortly")
     until = not_on_or_after
     if until is not None and until.tzinfo is not None:
-        until = until.astimezone(timezone.utc).replace(tzinfo=None)
+        until = until.astimezone(UTC).replace(tzinfo=None)
     limit = now + timedelta(hours=1)
     _seen_assertions[assertion_id] = min(until, limit) if until else limit
 
 
 def _cleanup_pending() -> None:
     """Remove expired pending requests (older than 10 min)."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=10)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=10)
     expired = [rid for rid, ts in _pending_requests.items() if ts < cutoff]
     for rid in expired:
         del _pending_requests[rid]
@@ -199,7 +198,7 @@ def create_authn_request(config: SAMLConfig, relay_state: str = "") -> tuple[str
     _cleanup_pending()
 
     request_id = f"_bastion_{uuid.uuid4().hex}"
-    issue_instant = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%M:%SZ")
+    issue_instant = datetime.now(UTC).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%M:%SZ")
     sp_entity = config.sp_entity_id or f"{get_settings().app_name}-sp"
     acs_url = config.sp_acs_url or f"{get_settings().api_prefix}/auth/saml/acs"
 
@@ -227,7 +226,7 @@ def create_authn_request(config: SAMLConfig, relay_state: str = "") -> tuple[str
     b64_request = base64.b64encode(deflated).decode("ascii")
 
     # Record as pending
-    _pending_requests[request_id] = datetime.now(timezone.utc).replace(tzinfo=None)
+    _pending_requests[request_id] = datetime.now(UTC).replace(tzinfo=None)
 
     params: dict[str, str] = {"SAMLRequest": b64_request}
     if relay_state:
@@ -243,7 +242,7 @@ def build_login_relay_state(app_id: str, relay_state: str = "") -> str:
         return app_id
     if relay_state == app_id or relay_state.startswith(f"{app_id}:"):
         return relay_state
-    if relay_state.startswith("http://") or relay_state.startswith("https://"):
+    if relay_state.startswith(("http://", "https://")):
         return f"{app_id}:{relay_state}"
     return f"{app_id}:{relay_state}"
 
@@ -292,7 +291,7 @@ def _parse_saml_datetime(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return datetime.fromisoformat(value)
     except ValueError:
         return None
 
@@ -535,27 +534,27 @@ def validate_saml_conditions(assertion: SAMLAssertion) -> bool:
     """
     # Use a tz-aware 'now' so comparisons work whether the IdP sent naive or
     # 'Z'/offset-aware timestamps (the latter is the common real-world case).
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     skew = timedelta(minutes=2)
 
     if assertion.not_before is not None:
         not_before = assertion.not_before
         if not_before.tzinfo is None:
-            not_before = not_before.replace(tzinfo=timezone.utc)
+            not_before = not_before.replace(tzinfo=UTC)
         if now + skew < not_before:
             return False
 
     if assertion.not_on_or_after is not None:
         deadline = assertion.not_on_or_after
         if deadline.tzinfo is None:
-            deadline = deadline.replace(tzinfo=timezone.utc)
+            deadline = deadline.replace(tzinfo=UTC)
         if now >= deadline:
             return False
 
     if assertion.subject_not_on_or_after is not None:
         subject_deadline = assertion.subject_not_on_or_after
         if subject_deadline.tzinfo is None:
-            subject_deadline = subject_deadline.replace(tzinfo=timezone.utc)
+            subject_deadline = subject_deadline.replace(tzinfo=UTC)
         if now >= subject_deadline:
             return False
 
@@ -603,7 +602,7 @@ def validate_saml_assertion(assertion: SAMLAssertion, config: SAMLConfig) -> Non
         created_at = _pending_requests.pop(assertion.in_response_to, None)
         if created_at is None:
             raise SAMLError("SAML response does not match a pending AuthnRequest")
-        if created_at < datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=10):
+        if created_at < datetime.now(UTC).replace(tzinfo=None) - timedelta(minutes=10):
             raise SAMLError("SAML response corresponds to an expired AuthnRequest")
 
     if not assertion.assertion_id:
@@ -742,7 +741,7 @@ def build_saml_logout_request(
         raise SAMLError("Single Logout URL not configured for this IdP")
 
     request_id = f"_bastion_lo_{uuid.uuid4().hex}"
-    issue_instant = datetime.now(timezone.utc).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%M:%SZ")
+    issue_instant = datetime.now(UTC).replace(tzinfo=None).strftime("%Y-%m-%dT%H:%M:%SZ")
     sp_entity = config.sp_entity_id or f"{get_settings().app_name}-sp"
 
     root = Element(f"{{{NS_SAMLP}}}LogoutRequest")

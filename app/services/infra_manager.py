@@ -11,13 +11,12 @@ import logging
 import os
 import re
 import subprocess
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timedelta
 
 from cryptography.fernet import Fernet
+from models.service import CertRecord, NetworkNamespace
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.service import CertRecord, NetworkNamespace
 from utils.errors import BastionError, ConflictError, NotFoundError
 
 logger = logging.getLogger("bastion.infra_manager")
@@ -51,9 +50,9 @@ def _generate_self_signed(domain: str) -> tuple[str, str]:
     """Return (cert_pem, key_pem) as strings for a self-signed cert."""
     try:
         from cryptography import x509
-        from cryptography.x509.oid import NameOID
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         subject = issuer = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, domain)])
         cert = (
@@ -62,8 +61,8 @@ def _generate_self_signed(domain: str) -> tuple[str, str]:
             .issuer_name(issuer)
             .public_key(key.public_key())
             .serial_number(x509.random_serial_number())
-            .not_valid_before(datetime.now(timezone.utc))
-            .not_valid_after(datetime.now(timezone.utc) + timedelta(days=90))
+            .not_valid_before(datetime.now(UTC))
+            .not_valid_after(datetime.now(UTC) + timedelta(days=90))
             .add_extension(
                 x509.SubjectAlternativeName([x509.DNSName(domain)]),
                 critical=False,
@@ -103,11 +102,11 @@ async def cert_issue(
             logger.warning("acme_issue_failed domain=%s err=%s — falling back to self-signed", domain, e)
             cert_pem, key_pem = _generate_self_signed(domain)
             issuer = "self-signed"
-            expires_at = datetime.now(timezone.utc) + timedelta(days=90)
+            expires_at = datetime.now(UTC) + timedelta(days=90)
     else:
         cert_pem, key_pem = _generate_self_signed(domain)
         issuer = "self-signed"
-        expires_at = datetime.now(timezone.utc) + timedelta(days=90)
+        expires_at = datetime.now(UTC) + timedelta(days=90)
 
     record = CertRecord(
         domain=domain,
@@ -144,11 +143,11 @@ async def cert_renew(db: AsyncSession, domain: str) -> dict:
             cert_pem, key_pem, expires_at = await _acme_issue(domain, None)
         except BastionError:
             cert_pem, key_pem = _generate_self_signed(domain)
-            expires_at = datetime.now(timezone.utc) + timedelta(days=90)
+            expires_at = datetime.now(UTC) + timedelta(days=90)
             record.issuer = "self-signed"
     else:
         cert_pem, key_pem = _generate_self_signed(domain)
-        expires_at = datetime.now(timezone.utc) + timedelta(days=90)
+        expires_at = datetime.now(UTC) + timedelta(days=90)
 
     record.encrypted_cert_pem = _encrypt(cert_pem)
     record.encrypted_key_pem = _encrypt(key_pem)
@@ -160,12 +159,12 @@ async def cert_renew(db: AsyncSession, domain: str) -> dict:
 async def cert_list(db: AsyncSession) -> list[dict]:
     """List all certs with expiry dates (no private key material returned)."""
     result = await db.execute(select(CertRecord).order_by(CertRecord.domain))
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     out = []
     for r in result.scalars().all():
         exp = r.expires_at
         if exp and exp.tzinfo is None:
-            exp = exp.replace(tzinfo=timezone.utc)
+            exp = exp.replace(tzinfo=UTC)
         days_until_expiry = (exp - now).days if exp else None
         out.append({
             "domain": r.domain,
@@ -192,7 +191,7 @@ def _create_netns_os(name: str) -> bool:
     if not _NETNS_NAME.fullmatch(name or ""):
         raise BastionError("VALIDATION_ERROR", "Invalid network namespace name")
     try:
-        result = subprocess.run(["ip", "netns", "add", name], capture_output=True, timeout=5)
+        result = subprocess.run(["ip", "netns", "add", name], capture_output=True, timeout=5, check=False)
         return result.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return False
@@ -204,7 +203,7 @@ def _delete_netns_os(name: str) -> bool:
     if not _NETNS_NAME.fullmatch(name or ""):
         return False
     try:
-        result = subprocess.run(["ip", "netns", "delete", name], capture_output=True, timeout=5)
+        result = subprocess.run(["ip", "netns", "delete", name], capture_output=True, timeout=5, check=False)
         return result.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return False

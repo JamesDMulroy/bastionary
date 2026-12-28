@@ -1,8 +1,9 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Integer, Float, DateTime, func
-from sqlalchemy.orm import Mapped, mapped_column
+
 from database import Base
+from sqlalchemy import DateTime, Float, Integer, String, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class ApiRequest(Base):

@@ -7,8 +7,8 @@ import html
 import logging
 import math
 import smtplib
-from email.message import EmailMessage
 import ssl
+from email.message import EmailMessage
 
 from config import get_settings
 from services.mail_delivery import DeliveryOutcome, PreparedDelivery, process_one
@@ -28,8 +28,8 @@ async def prepare_delivery(job, user) -> PreparedDelivery:
     if job.kind == "welcome":
         if user is None:
             raise ValueError("unsupported_mail_kind")
-        payload = dict(provider=job.provider, to=user.email, subject="Welcome to Bastionary",
-                       html=render_template("welcome"), text=None, from_addr=sender, reply_to=None)
+        payload = {"provider": job.provider, "to": user.email, "subject": "Welcome to Bastionary",
+                       "html": render_template("welcome"), "text": None, "from_addr": sender, "reply_to": None}
     elif job.kind in {"security_privileged_signin", "security_repeated_denial"}:
         recipient = settings.superadmin_email
         if not isinstance(recipient, str) or not recipient.strip() or recipient.strip().casefold() == "admin@bastionary.dev":
@@ -41,9 +41,9 @@ async def prepare_delivery(job, user) -> PreparedDelivery:
         else:
             title, description = "Repeated access refusals", "Repeated refusal signals were recorded from one source."
         body = f"<p>{description}</p><p>Correlation: {safe_id}</p><p>Observed (UTC): {safe_time}</p>"
-        payload = dict(provider=job.provider, to=recipient.strip(), subject=f"Bastionary security alert: {title}",
-                       html=body, text=f"{description}\nCorrelation: {job.user_id or job.id}\nObserved (UTC): {job.created_at_utc}",
-                       from_addr=sender, reply_to=None)
+        payload = {"provider": job.provider, "to": recipient.strip(), "subject": f"Bastionary security alert: {title}",
+                       "html": body, "text": f"{description}\nCorrelation: {job.user_id or job.id}\nObserved (UTC): {job.created_at_utc}",
+                       "from_addr": sender, "reply_to": None}
     else:
         raise ValueError("unsupported_mail_kind")
     if job.provider == "smtp":

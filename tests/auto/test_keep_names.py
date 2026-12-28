@@ -1,5 +1,4 @@
 import pytest
-
 from services.keep_names import (
     KeepNameError,
     check_entity_id,

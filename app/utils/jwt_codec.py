@@ -4,7 +4,8 @@ covers: BAS-001
 All asymmetric operations use PyJWT's cryptography backend;
 there is no pure-Python ECDSA fallback. Trust anchors stay at each call site.
 """
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import jwt as _jwt
 from jwt.exceptions import PyJWTError as JWTError

@@ -4,13 +4,11 @@ Tracks which scopes a user has granted to which OIDC client, with optional
 "remember my decision" persistence and expiry.
 """
 
-from datetime import datetime, timezone, timedelta
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from models.oidc_consent import OidcConsentGrant
-
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # ── Serialisation ─────────────────────────────────────────────────────────────
 
@@ -31,7 +29,7 @@ def _grant_to_dict(grant: OidcConsentGrant) -> dict:
 def _grant_is_active(grant: OidcConsentGrant) -> bool:
     if not grant.expires_at:
         return True
-    return datetime.now(timezone.utc) < grant.expires_at.replace(tzinfo=timezone.utc)
+    return datetime.now(UTC) < grant.expires_at.replace(tzinfo=UTC)
 
 
 # ── Consent prompt helpers ────────────────────────────────────────────────────
@@ -97,7 +95,7 @@ async def approve_consent(
 ) -> dict:
     """Record or update a consent grant. Upsert: one grant row per (user, client)."""
     existing = await _find_active_grant(db, user_id, client_id)
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     expires_at = None
     if remember and ttl_days:

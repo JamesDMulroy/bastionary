@@ -1,11 +1,11 @@
 """Entitlement service — check feature access for users based on license tier."""
 
-from datetime import datetime, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
 
 from models.entitlement import Entitlement, UserEntitlementOverride
 from models.license import License
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError
 
 
@@ -24,8 +24,8 @@ async def check_entitlement(
     if override_row:
         # Check expiry
         if override_row.expires_at:
-            exp = override_row.expires_at.replace(tzinfo=timezone.utc) if override_row.expires_at.tzinfo is None else override_row.expires_at
-            if datetime.now(timezone.utc) > exp:
+            exp = override_row.expires_at.replace(tzinfo=UTC) if override_row.expires_at.tzinfo is None else override_row.expires_at
+            if datetime.now(UTC) > exp:
                 pass  # Expired override, fall through to normal check
             else:
                 return {

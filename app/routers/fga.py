@@ -16,18 +16,15 @@ Changes return a consistency_token for the state they produced.
 import time
 from datetime import datetime
 
+import services.fga_service as fga_svc
+from database import get_db
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
 from middleware.auth import require_permission, require_user
-from schemas.fga import (ChangesQuery, DecisionsExport, DecisionsQuery, TupleCheck,
-                         TupleDelete, TupleRead, TupleWrite)
+from schemas.fga import ChangesQuery, DecisionsExport, DecisionsQuery, TupleCheck, TupleDelete, TupleRead, TupleWrite
+from services import fga_changes, fga_decisions
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import success_response
-import services.fga_changes as fga_changes
-import services.fga_decisions as fga_decisions
-import services.fga_service as fga_svc
 
 router = APIRouter(prefix="/fga", tags=["fga"])
 

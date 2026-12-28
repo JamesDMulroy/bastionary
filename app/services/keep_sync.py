@@ -1,14 +1,13 @@
 """Tenant-scoped Keep synchronization operations."""
 
 import json
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import func, select
+from datetime import UTC, datetime, timedelta
 
 from models.keep import KeepSyncCursor, KeepSyncDelta
+from sqlalchemy import func, select
+
 from services.keep_names import check_entity_id, check_name, check_tenant_id
 from services.keep_storage import KeepError, check_quota
-
 
 MAX_DELTAS = 500
 MAX_PAYLOAD_BYTES = 256 * 1024
@@ -35,11 +34,11 @@ def parse_client_ts(value) -> datetime:
         parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
         if parsed.tzinfo is None:
             raise ValueError("naive")
-        utc = parsed.astimezone(timezone.utc)
+        utc = parsed.astimezone(UTC)
     except (TypeError, ValueError, OverflowError):
         raise KeepBadRequest("client_ts must be timezone-aware ISO 8601")
     # A clock far ahead would win every later conflict for that entity.
-    if utc > datetime.now(timezone.utc) + MAX_CLOCK_SKEW:
+    if utc > datetime.now(UTC) + MAX_CLOCK_SKEW:
         raise KeepBadRequest("client_ts is too far in the future")
     return utc.replace(tzinfo=None)
 
@@ -52,7 +51,7 @@ def _iso(value):
     if value is None:
         return None
     if value.tzinfo is not None:
-        value = value.astimezone(timezone.utc).replace(tzinfo=None)
+        value = value.astimezone(UTC).replace(tzinfo=None)
     return value.isoformat() + "Z"
 
 

@@ -7,16 +7,15 @@ DELETE /dpop/bindings/{id}   — Revoke a DPoP binding
 POST   /dpop/verify          — Verify a DPoP proof header
 GET    /dpop/thumbprint       — Compute JWK thumbprint (utility)
 """
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Optional
 
+import services.dpop_tokens as dpop_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_user
 from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.dpop_tokens as dpop_svc
 
 router = APIRouter(prefix="/dpop", tags=["dpop"])
 
@@ -28,14 +27,14 @@ router = APIRouter(prefix="/dpop", tags=["dpop"])
 class DPoPRegisterRequest(BaseModel):
     public_jwk: dict
     ttl_hours: int = 24
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
 
 class DPoPVerifyRequest(BaseModel):
     dpop_proof: str
     htm: str  # HTTP method e.g. "POST"
     htu: str  # HTTP URI e.g. "https://example.com/api/v1/execute"
-    access_token: Optional[str] = None
-    expected_jkt: Optional[str] = None
+    access_token: str | None = None
+    expected_jkt: str | None = None
 
 class ThumbprintRequest(BaseModel):
     public_jwk: dict

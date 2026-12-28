@@ -4,12 +4,11 @@ Challenges survive server restarts and work across multiple app instances.
 """
 
 import uuid
-from datetime import datetime, timedelta, timezone
-
-from sqlalchemy import BigInteger, Column, String, DateTime, JSON, Boolean, select, update
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime, timedelta
 
 from database import Base
+from sqlalchemy import JSON, BigInteger, Boolean, Column, DateTime, String, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 CHALLENGE_TTL_SECONDS = 300  # 5 minutes
 
@@ -25,7 +24,7 @@ class WebAuthnChallenge(Base):
     rp_id = Column(String(256), nullable=False)
     allowed_credentials = Column(JSON, default=list)  # for auth challenges
     used = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
     expires_at = Column(DateTime, nullable=False)
 
 
@@ -40,7 +39,7 @@ class WebAuthnCredentialDB(Base):
     user_id = Column(String(36), nullable=False, index=True)
     aaguid = Column(String(64), default="")
     device_name = Column(String(128), default="")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    created_at = Column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
 
 
 async def store_registration_challenge(
@@ -55,7 +54,7 @@ async def store_registration_challenge(
         user_id=user_id,
         user_name=user_name,
         rp_id=rp_id,
-        expires_at=(datetime.now(timezone.utc) + timedelta(seconds=CHALLENGE_TTL_SECONDS)).replace(tzinfo=None),
+        expires_at=(datetime.now(UTC) + timedelta(seconds=CHALLENGE_TTL_SECONDS)).replace(tzinfo=None),
     )
     db.add(entry)
     await db.flush()
@@ -88,7 +87,7 @@ async def get_registration_challenge(db: AsyncSession, challenge_id: str) -> dic
         return None
     await db.flush()
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires = entry.expires_at.replace(tzinfo=None) if entry.expires_at.tzinfo is not None else entry.expires_at
     # Already consumed above; an expired challenge is therefore burned and rejected.
     if now > expires:
@@ -115,7 +114,7 @@ async def store_authentication_challenge(
         user_id=user_id,
         rp_id=rp_id,
         allowed_credentials=allowed_credentials,
-        expires_at=(datetime.now(timezone.utc) + timedelta(seconds=CHALLENGE_TTL_SECONDS)).replace(tzinfo=None),
+        expires_at=(datetime.now(UTC) + timedelta(seconds=CHALLENGE_TTL_SECONDS)).replace(tzinfo=None),
     )
     db.add(entry)
     await db.flush()
@@ -148,7 +147,7 @@ async def get_authentication_challenge(db: AsyncSession, challenge_id: str) -> d
         return None
     await db.flush()
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     expires = entry.expires_at.replace(tzinfo=None) if entry.expires_at.tzinfo is not None else entry.expires_at
     # Already consumed above; an expired challenge is therefore burned and rejected.
     if now > expires:
@@ -230,7 +229,7 @@ async def delete_credential(db: AsyncSession, user_id: str, credential_id: str) 
 
 async def cleanup_expired_challenges(db: AsyncSession) -> int:
     """Remove expired and used challenges. Returns count deleted."""
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     result = await db.execute(
         select(WebAuthnChallenge).where(
             (WebAuthnChallenge.expires_at < now) | (WebAuthnChallenge.used == True)

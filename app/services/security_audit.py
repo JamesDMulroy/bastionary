@@ -9,15 +9,15 @@ import ipaddress
 import json
 import logging
 import uuid
-from datetime import datetime, timezone
-from typing import Any, AsyncIterator
-
-from sqlalchemy import exists, literal, select, text, true
-from sqlalchemy.ext.asyncio import AsyncSession
-from starlette.requests import Request
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
 
 from database import async_session
 from models.security_audit import SecurityAuditEntry, SecurityAuditHead
+from sqlalchemy import exists, literal, select, text, true
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.requests import Request
 from utils.client_ip import get_client_ip
 
 logger = logging.getLogger(__name__)
@@ -99,13 +99,13 @@ async def record_event(event_kind: str, *, db: AsyncSession | None = None, actor
     event_id = str(uuid.uuid4())
     request_id = scope.get("request_id") or str(uuid.uuid4())
     route = scope.get("route_template")
-    values = dict(event_id=event_id, request_id=request_id, event_kind=event_kind,
-                  event_time_utc=datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z"),
-                  actor_user_id=actor_user_id if actor_user_id is not None else scope.get("actor_user_id"),
-                  subject_user_id=subject_user_id, scope_id="bastionary-auth", capability=capability,
-                  before=copy.deepcopy(before), after=copy.deepcopy(after), reason_code=reason_code, source_ip=scope.get("source_ip"),
-                  user_agent=scope.get("user_agent_fingerprint"), http_method=scope.get("http_method"),
-                  route_template=route, http_status=http_status)
+    values = {"event_id": event_id, "request_id": request_id, "event_kind": event_kind,
+                  "event_time_utc": datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z"),
+                  "actor_user_id": actor_user_id if actor_user_id is not None else scope.get("actor_user_id"),
+                  "subject_user_id": subject_user_id, "scope_id": "bastionary-auth", "capability": capability,
+                  "before": copy.deepcopy(before), "after": copy.deepcopy(after), "reason_code": reason_code, "source_ip": scope.get("source_ip"),
+                  "user_agent": scope.get("user_agent_fingerprint"), "http_method": scope.get("http_method"),
+                  "route_template": route, "http_status": http_status}
     try:
         if db is not None:
             return await _persist(db, values)

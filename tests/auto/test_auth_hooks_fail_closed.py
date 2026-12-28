@@ -3,10 +3,10 @@ import types
 
 import httpx
 import pytest
-
 import utils.ssrf
-from config import get_settings
 from services import auth_hooks
+
+from config import get_settings
 
 
 def _hook():

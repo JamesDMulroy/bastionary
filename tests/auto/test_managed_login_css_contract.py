@@ -4,12 +4,12 @@ Executes the actual renderer and its pure helpers from each source AST with
 synthetic page objects. This does not substitute for module/HTTP/browser gates.
 """
 import ast
+import re
+import unittest
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
-import re
 from types import SimpleNamespace
-import unittest
 
 
 class ScriptTags(HTMLParser):
@@ -41,16 +41,16 @@ def renderer_namespace(relative):
                  if isinstance(node, ast.FunctionDef) and node.name in names]
     namespace = {"App": SimpleNamespace, "ManagedLoginPage": SimpleNamespace,
                  "escape": escape, "re": re}
-    exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"), namespace)
+    exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"), namespace)  # noqa: S102 - runs this repo's own source
     return namespace
 
 
 def render(namespace, css, **changes):
     """Render synthetic input through unchanged view parameters; covers: BAS-001."""
     app = SimpleNamespace(name="Synthetic app", slug="synthetic-app")
-    fields = dict(title=None, subtitle=None, logo_url=None, font_family=None,
-                  primary_color=None, secondary_color=None, background_style="default",
-                  allowed_identity_providers=[], custom_css=css)
+    fields = {"title": None, "subtitle": None, "logo_url": None, "font_family": None,
+                  "primary_color": None, "secondary_color": None, "background_style": "default",
+                  "allowed_identity_providers": [], "custom_css": css}
     fields.update(changes)
     return namespace["render_login_html"](app, SimpleNamespace(**fields))
 

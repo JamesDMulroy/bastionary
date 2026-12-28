@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import hashes, serialization
@@ -72,7 +72,7 @@ def generate_offline_license(
         "product_id": product_id,
         "expiry": expiry,
         "features": features,
-        "issued_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "issued_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     }
     if extra:
         license_data.update(extra)
@@ -146,8 +146,8 @@ def is_license_expired(bundle: dict) -> bool:
     if not expiry_str:
         return True
     try:
-        expiry = datetime.fromisoformat(expiry_str).replace(tzinfo=timezone.utc)
-        return expiry < datetime.now(timezone.utc)
+        expiry = datetime.fromisoformat(expiry_str).replace(tzinfo=UTC)
+        return expiry < datetime.now(UTC)
     except ValueError:
         logger.warning("offline_license_invalid_expiry: %s", expiry_str)
         return True

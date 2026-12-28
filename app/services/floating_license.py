@@ -10,13 +10,12 @@ Release: machine frees its slot.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-
-from sqlalchemy import select, and_, func
-from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import UTC, datetime
 
 from models.license import License
 from models.license_machine import LicenseMachine
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import NotFoundError, ValidationError
 
 logger = logging.getLogger("bastion.floating_license")
@@ -188,7 +187,7 @@ async def release_seat(
             f"Machine '{machine_fingerprint}' does not hold an active seat on this license"
         )
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     machine.is_active = False
     machine.deactivated_at = now
     if lic.activation_count > 0:

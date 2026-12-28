@@ -5,11 +5,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Table, Column, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Table, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 scim_group_members = Table(
     "scim_group_members",

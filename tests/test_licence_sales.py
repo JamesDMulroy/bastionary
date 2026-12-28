@@ -8,28 +8,28 @@ import time
 from datetime import timedelta
 from types import SimpleNamespace
 
+import commands.sales  # noqa: F401 - registers the commands
+import models  # noqa: F401 - registers every table
 import pytest
+from commands.registry import registry
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from database import Base, get_db
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
-import models  # noqa: F401 - registers every table
-from config import get_settings
-from database import Base, get_db
+from middleware.command_rate_limiter import get_command_limit
 from models.app import App
+from models.download_entitlement import DownloadEntitlement
 from models.feedback import Feedback
 from models.license import License
 from models.product import Product
-import commands.sales  # noqa: F401 - registers the commands
-from commands.registry import registry
-from middleware.command_rate_limiter import get_command_limit
-from models.download_entitlement import DownloadEntitlement
 from sales import SalesError, checkout, downloads, fulfilment, launch_offer, recovery, stripe_api, tokens
 from sales.routes import page_router, webhook_router
 from services import feedback as feedback_svc
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from config import get_settings
 
 SECRET = "whsec_test_secret"
 
@@ -227,7 +227,7 @@ async def test_fulfil_email_failure_raises(db, sales, monkeypatch):
 
 def _decode(token: str):
     body, sig = token.split(".")
-    pad = lambda s: s + "=" * (-len(s) % 4)  # noqa: E731
+    pad = lambda s: s + "=" * (-len(s) % 4)
     return base64.urlsafe_b64decode(pad(body)), base64.urlsafe_b64decode(pad(sig))
 
 
@@ -259,7 +259,9 @@ async def test_activate_app_wrong_product(db, sales, mail):
     sales["other"] = {"app_token_signing_key_file": sales["widget"]["app_token_signing_key_file"]}
     await fulfilment.fulfil_checkout(db, paid_session())
     key = (await db.execute(select(License.key))).scalar_one()
-    with pytest.raises(Exception):
+    from utils.errors import ValidationError
+
+    with pytest.raises(ValidationError, match="not for this product"):
         await tokens.activate_app(db, license_key=key, product_slug="other", machine_fingerprint="machine-aaaa")
 
 
@@ -350,7 +352,7 @@ async def test_feedback_rejects_unknown_product_and_kind(db, sales):
     got = await feedback_svc.submit_feedback(db, product_slug="nope", kind="issue", message="x")
     assert got["received"] is True  # same answer as a real product: slugs stay private
     assert (await db.scalar(select(func.count(Feedback.id)))) == 0
-    with pytest.raises(Exception):
+    with pytest.raises(feedback_svc.FeedbackError):
         await feedback_svc.submit_feedback(db, product_slug="widget", kind="rant", message="x")
 
 
@@ -414,10 +416,10 @@ def test_single_alembic_head():
     revs, downs = set(), set()
     for f in versions.glob("*.py"):
         text = f.read_text(encoding="utf-8")
-        rev = re.search(r'^revision[^=]*=\s*["\']([^"\']+)', text, re.M)
+        rev = re.search(r'^revision[^=]*=\s*["\']([^"\']+)', text, re.MULTILINE)
         if rev:
             revs.add(rev.group(1))
-        for d in re.findall(r'^down_revision[^=]*=\s*(.+)$', text, re.M):
+        for d in re.findall(r'^down_revision[^=]*=\s*(.+)$', text, re.MULTILINE):
             downs.update(re.findall(r'["\']([^"\']+)["\']', d))
     heads = revs - downs
     assert len(heads) == 1, f"expected one Alembic head, got {sorted(heads)}"
@@ -559,8 +561,8 @@ async def test_webhook_rejects_declared_oversize(db, sales):
 
 
 async def test_route_csp_is_kept():
-    from middleware.security_headers import SecurityHeadersMiddleware
     from fastapi.responses import PlainTextResponse
+    from middleware.security_headers import SecurityHeadersMiddleware
     app = FastAPI()
     app.add_middleware(SecurityHeadersMiddleware)
 
@@ -636,8 +638,9 @@ async def test_feedback_scrubs_key_variants(db, sales, text):
 # --- the real HTTP request to Stripe (not mocked at _call) ---------------------
 
 async def test_stripe_call_sends_form_body(monkeypatch):
-    import httpx
     from urllib.parse import parse_qs
+
+    import httpx
     from sales import stripe_api
 
     seen = {}
@@ -666,7 +669,7 @@ async def test_stripe_call_sends_form_body(monkeypatch):
 
 # --- refunds ----------------------------------------------------------------
 
-from sales import refunds  # noqa: E402
+from sales import refunds
 
 
 def _refund(monkeypatch, sessions, refunded=True):
@@ -776,7 +779,7 @@ async def test_recover_rejects_bad_email_and_unsold_product(db, sales):
 
 
 def test_recovery_mail_escapes_html():
-    subject, body, text = recovery.recovery_mail("<b>X</b>", ["K<1>"], "a@b.example")
+    _subject, body, _text = recovery.recovery_mail("<b>X</b>", ["K<1>"], "a@b.example")
     assert "<b>" not in body and "&lt;b&gt;" in body and "K&lt;1&gt;" in body
     assert get_command_limit("LICENSE.RECOVER") == (5, 600)
 

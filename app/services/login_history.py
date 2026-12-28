@@ -1,11 +1,9 @@
 """Login history service — track and query recent login events."""
 
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, and_
-
 from models.audit import AuditLog
-
+from sqlalchemy import and_, desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 # Login-related command codes to track
 LOGIN_COMMANDS = {

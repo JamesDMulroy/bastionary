@@ -1,23 +1,22 @@
 from __future__ import annotations
 
+import logging
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, or_, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from config import get_settings
 from models.audit import AuditLog
 from models.license import License
-from models.product import Product
-from services import download_links
-from models.download import Download
 from models.mfa import MFARecoveryCode
+from models.product import Product
 from models.user import Session, User
+from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError, NotFoundError
 from utils.security import hash_token
 
+from config import get_settings
+from services import download_links
 
 _invalidated_reset_users: dict[str, float] = {}
 
@@ -56,7 +55,7 @@ async def audit_search(db: AsyncSession, *, query: str | None = None, user_id: s
 
 
 async def audit_stats(db: AsyncSession, *, days: int = 30) -> dict[str, Any]:
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
     total = (await db.execute(select(func.count(AuditLog.id)).where(AuditLog.created_at >= cutoff))).scalar() or 0
     result_rows = (await db.execute(
         select(AuditLog.result, func.count(AuditLog.id))
@@ -151,12 +150,12 @@ async def export_user_data(db: AsyncSession, *, user_id: str, include_audit: boo
 
 
 async def invalidate_reset_tokens(*, user_id: str, jti: str | None = None) -> dict[str, Any]:
-    now = datetime.now(timezone.utc).timestamp()
+    now = datetime.now(UTC).timestamp()
     _invalidated_reset_users[user_id] = now
     try:
         from services import auth as auth_service
         if jti:
             auth_service._used_reset_jti[jti] = now + (60 * 60) + 60
     except Exception:
-        pass
+        logging.getLogger(__name__).debug("ignored error", exc_info=True)
     return {"user_id": user_id, "invalidated_at": now, "jti": jti}

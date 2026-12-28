@@ -7,12 +7,21 @@ import json
 import time
 from urllib.parse import quote
 
-from payments import http
-from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent, seal, seal_ok,
-                           PaymentProvider, PortalResult, unverified)
-from payments.registry import register
 from utils.errors import ValidationError
 
+from payments import http
+from payments.base import (
+    CheckoutResult,
+    EventType,
+    LicenseUpdate,
+    NormalizedEvent,
+    PaymentProvider,
+    PortalResult,
+    seal,
+    seal_ok,
+    unverified,
+)
+from payments.registry import register
 
 # Paddle.js can open a checkout with any custom data and price, so Bastionary
 # seals the fields it set, and the price, at checkout. Only a sealed checkout

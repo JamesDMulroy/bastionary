@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
 def test_sdk_command_table_matches_registry():
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: PLW1510 - the test reads returncode itself
         [sys.executable, str(ROOT / "scripts" / "generate_bastion_js.py"), "--check"],
         capture_output=True,
         text=True,

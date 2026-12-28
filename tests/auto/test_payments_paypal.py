@@ -1,24 +1,23 @@
 """PayPal adapter (merge plan K6): API-verified webhooks, single licence path, full refunds only."""
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
-import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-
 import models  # noqa: F401 - registers every table
+import pytest
 from database import Base
 from models.app import App
 from models.license import License
 from models.user import User
 from payments import paypal, processor, registry
 from payments.base import EventType
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import ValidationError
 
 CFG = {"paypal": {"client_id": "cid", "client_secret": "csecret", "webhook_id": "WH1",
                   "products": {"widget": {"amount": "19.5", "currency": "usd", "name": "Widget"}}}}
-HDRS = {"paypal-transmission-id": "t1", "paypal-transmission-time": datetime.now(timezone.utc).isoformat(),
+HDRS = {"paypal-transmission-id": "t1", "paypal-transmission-time": datetime.now(UTC).isoformat(),
         "paypal-transmission-sig": "sig", "paypal-cert-url": "https://evil.example/cert.pem",
         "paypal-auth-algo": "SHA256withRSA"}
 P = paypal.PayPalProvider()
@@ -27,7 +26,7 @@ P = paypal.PayPalProvider()
 @pytest.fixture(autouse=True)
 def _fresh_transmission_time():
     # PayPal refuses stale webhook times, so stamp each test, not the import.
-    HDRS["paypal-transmission-time"] = datetime.now(timezone.utc).isoformat()
+    HDRS["paypal-transmission-time"] = datetime.now(UTC).isoformat()
 
 
 def _settings(providers=CFG):
@@ -277,7 +276,7 @@ async def test_refund_and_unsupported_operations(api):
 async def test_a_stale_or_undated_transmission_is_unverified_without_calling_paypal(api):
     api.verify = "SUCCESS"
     body = _body("WH-1", "PAYMENT.CAPTURE.COMPLETED", _capture())
-    old = (datetime.now(timezone.utc) - timedelta(seconds=600)).isoformat()
+    old = (datetime.now(UTC) - timedelta(seconds=600)).isoformat()
     for stamp in (old, "2026-12-27T00:00:00", "not a time"):
         ev = await P.parse_webhook(_settings(), body, {**HDRS, "paypal-transmission-time": stamp})
         assert not ev.handled

@@ -1,27 +1,26 @@
 """REST WebAuthn routes — passkey/FIDO2 registration and authentication."""
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import get_db
-from middleware.auth import require_user, require_not_impersonating
-from models.user import User
 # Import the challenge store module at top level so its ORM models
 # (WebAuthnChallenge, WebAuthnCredentialDB) register with Base.metadata before
 # create_all runs on dev SQLite startup. Prod Postgres gets them via the
 # b4d7e91a0c33 Alembic migration.
 import services.webauthn_challenges  # noqa: F401
+from database import get_db
+from fastapi import APIRouter, Depends
+from middleware.auth import require_not_impersonating, require_user
+from models.user import User
+from pydantic import BaseModel
+from services.webauthn_rp import assertion_origin, server_rp_id, server_rp_origin
 from services.webauthn_service import (
-    generate_registration_options,
-    verify_registration,
     generate_authentication_options,
-    verify_authentication,
+    generate_registration_options,
+    get_user_credential,
     list_user_credentials,
     revoke_credential,
-    get_user_credential,
+    verify_authentication,
+    verify_registration,
 )
-from services.webauthn_rp import assertion_origin, server_rp_id, server_rp_origin
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
 
 router = APIRouter(prefix="/auth/webauthn", tags=["webauthn"])

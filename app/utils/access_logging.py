@@ -1,14 +1,14 @@
 import logging
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 class UTCFormatter(logging.Formatter):
     def formatTime(self, record, datefmt=None):
         # covers: BAS-034
         return (
-            datetime.fromtimestamp(record.created, timezone.utc)
+            datetime.fromtimestamp(record.created, UTC)
             .isoformat(timespec="milliseconds")
             .replace("+00:00", "Z")
         )

@@ -3,20 +3,19 @@
 import asyncio
 import hashlib
 import json
+import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-import uuid
 
 import pytest
 import pytest_asyncio
+from database import Base
+from models.security_audit import SecurityAuditEntry, SecurityAuditHead
+from services.security_audit import AuditPersistenceError, iter_events, record_event, verify_events
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
-
-from database import Base
-from models.security_audit import SecurityAuditEntry, SecurityAuditHead
-from services.security_audit import AuditPersistenceError, iter_events, record_event, verify_events
 
 
 @pytest_asyncio.fixture

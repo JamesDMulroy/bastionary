@@ -1,13 +1,12 @@
-from fastapi import APIRouter, Depends, Query, Request
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query, Request
 from middleware.auth import require_user
-from routers.keep_common import audit, keep_error, resolve_tenant
 from services import keep_storage
 from services.keep_names import KeepNameError, check_name
 from services.keep_search import delete_doc, index_doc, search
 from services.keep_storage import KeepError, KeepForbidden
 
+from routers.keep_common import audit, keep_error, resolve_tenant
 
 router = APIRouter(prefix="/search", tags=["keep"])
 

@@ -1,10 +1,10 @@
 """Trial commands (TRIAL.CREATE, TRIAL.STATUS, TRIAL.EXTEND): one trial per user and app."""
-from pydantic import BaseModel, Field
-
-from commands.registry import registry
 import services.app as app_svc
+from pydantic import BaseModel, Field
 from services import trials
 from utils.errors import NotFoundError, ValidationError
+
+from commands.registry import registry
 
 TRIAL_TIER, TRIAL_DAYS = "trial", 14
 

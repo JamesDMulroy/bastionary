@@ -2,19 +2,27 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
-from middleware.auth import require_user, require_superadmin
+from fastapi import APIRouter, Depends
+from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel
 from services.feature_flags import (
-    create_flag, update_flag, delete_flag, get_flag,
-    list_flags, evaluate_flag, bulk_evaluate,
-    set_user_override, remove_user_override, get_user_overrides,
-    set_team_override, remove_team_override, get_team_overrides,
+    bulk_evaluate,
+    create_flag,
+    delete_flag,
+    evaluate_flag,
+    get_flag,
+    get_team_overrides,
+    get_user_overrides,
+    list_flags,
+    remove_team_override,
+    remove_user_override,
+    set_team_override,
+    set_user_override,
+    update_flag,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import error_response, success_response
 
 router = APIRouter(prefix="/flags", tags=["feature-flags"])

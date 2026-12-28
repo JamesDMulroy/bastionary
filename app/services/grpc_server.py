@@ -31,7 +31,8 @@ import asyncio
 import logging
 import time
 import uuid
-from typing import AsyncGenerator, Optional
+from collections.abc import AsyncGenerator
+from typing import ClassVar
 
 logger = logging.getLogger("bastionary.grpc")
 
@@ -90,7 +91,7 @@ class BastionServicer:
         actor: str,
         action: str,
         target: str,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
     ) -> dict:
         event_id = str(uuid.uuid4())
         stored = False
@@ -124,9 +125,10 @@ class BastionServicer:
     ) -> dict:
         limit = max(1, min(int(limit or 50), 500))
         try:
-            from sqlalchemy import select
-            from app.models.user import User as UserRow  # type: ignore
             from app.db import get_session  # type: ignore
+            from sqlalchemy import select
+
+            from app.models.user import User as UserRow  # type: ignore
             async with get_session() as session:
                 stmt = select(UserRow).where(UserRow.tenant_id == tenant_id)
                 if cursor:
@@ -184,7 +186,7 @@ def _make_auth_interceptor():
         return None
 
     class _AuthInterceptor(grpc.aio.ServerInterceptor):  # type: ignore
-        BYPASS = {"/bastionary.v1.BastionAuth/AuthCheck"}
+        BYPASS: ClassVar[frozenset[str]] = frozenset({"/bastionary.v1.BastionAuth/AuthCheck"})
 
         async def intercept_service(self, continuation, handler_call_details):
             method = handler_call_details.method or ""

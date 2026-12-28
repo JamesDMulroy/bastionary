@@ -4,12 +4,12 @@ POST /oauth/par — push authorization request, get back request_uri.
 GET  /oauth/par/stats — diagnostic stats.
 """
 
-from fastapi import APIRouter, Request
-from pydantic import BaseModel
 from typing import Any
 
-from utils.errors import error_response, success_response
 import services.par_service as par_svc
+from fastapi import APIRouter, Request
+from pydantic import BaseModel
+from utils.errors import error_response, success_response
 
 router = APIRouter(prefix="/oauth", tags=["par"])
 

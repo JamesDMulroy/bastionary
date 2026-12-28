@@ -6,14 +6,12 @@ routing layer (not implemented here) reads these rows on startup and
 whenever it receives a reload signal.
 """
 
-from datetime import datetime, timezone
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from sqlalchemy import text
+from datetime import UTC, datetime
 
 from models.system_settings import ReadReplica
-from utils.errors import NotFoundError, ValidationError, ConflictError
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from utils.errors import ConflictError, NotFoundError, ValidationError
 
 
 async def add_replica(
@@ -42,10 +40,10 @@ async def add_replica(
             await conn.execute(text("SELECT 1"))
         await engine.dispose()
         health = "healthy"
-        last_checked = datetime.now(timezone.utc).replace(tzinfo=None)
+        last_checked = datetime.now(UTC).replace(tzinfo=None)
     except Exception:
         health = "down"
-        last_checked = datetime.now(timezone.utc).replace(tzinfo=None)
+        last_checked = datetime.now(UTC).replace(tzinfo=None)
 
     replica = ReadReplica(
         label=label,
@@ -64,7 +62,7 @@ async def add_replica(
 async def list_replicas(db: AsyncSession, include_inactive: bool = False) -> list[dict]:
     stmt = select(ReadReplica).order_by(ReadReplica.created_at.desc())
     if not include_inactive:
-        stmt = stmt.where(ReadReplica.is_active == True)  # noqa: E712
+        stmt = stmt.where(ReadReplica.is_active == True)
     result = await db.execute(stmt)
     return [_to_dict(r) for r in result.scalars().all()]
 

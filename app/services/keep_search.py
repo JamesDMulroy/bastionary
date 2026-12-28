@@ -2,15 +2,14 @@
 
 import json
 import re
-from datetime import datetime
-
-from sqlalchemy import select
+from datetime import UTC, datetime
 
 from models.keep import KeepSearchDoc
+from sqlalchemy import select
+
 from services.keep_names import check_entity_id, check_name, check_tenant_id
 from services.keep_storage import KeepNotFound, check_quota, tenant_lock
 from services.keep_sync import KeepBadRequest
-
 
 MAX_DOC_BYTES = 64 * 1024
 MAX_WORDS = 10
@@ -85,7 +84,7 @@ async def index_doc(db, *, tenant_id, app_name, doc_id, doc: dict) -> None:
         row.body = doc
         row.text = text
         row.size_bytes = size
-        row.updated_at = datetime.utcnow()
+        row.updated_at = datetime.now(UTC).replace(tzinfo=None)
     await db.commit()
 
 

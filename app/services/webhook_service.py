@@ -1,21 +1,20 @@
 """Webhook delivery engine — DB-backed registration, HMAC signing, async delivery with retries."""
 
-import json
+import asyncio
 import hashlib
 import hmac
+import json
+import logging
 import os
 import time
-import asyncio
-import logging
-from datetime import datetime, timezone
 from collections import defaultdict
+from datetime import UTC, datetime
 
 import httpx
-from sqlalchemy import select, func, and_
+from models.webhook import WebhookDeadLetter, WebhookDelivery, WebhookEndpoint, WebhookQueueItem
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from models.webhook import WebhookEndpoint, WebhookDelivery, WebhookDeadLetter, WebhookQueueItem
-from utils.ssrf import validate_outbound_url, pinned_async_client
+from utils.ssrf import pinned_async_client, validate_outbound_url
 
 logger = logging.getLogger("bastion.webhooks")
 
@@ -222,7 +221,7 @@ class WebhookService:
         sanitized = _sanitize_payload(payload)
         payload_bytes = json.dumps({
             "event": event_type,
-            "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+            "timestamp": datetime.now(UTC).replace(tzinfo=None).isoformat(),
             "data": sanitized,
         }, default=str).encode("utf-8")
 
@@ -346,7 +345,7 @@ class WebhookService:
         *,
         limit: int = 100,
     ) -> dict:
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        now = datetime.now(UTC).replace(tzinfo=None)
         items = (
             await db.execute(
                 select(WebhookQueueItem)
@@ -516,7 +515,7 @@ class WebhookService:
                         "X-Webhook-Event": "ping",
                         "User-Agent": "Bastionary-Webhooks/1.0",
                     },
-                    content=json.dumps({"event": "ping", "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat()}).encode(),
+                    content=json.dumps({"event": "ping", "timestamp": datetime.now(UTC).replace(tzinfo=None).isoformat()}).encode(),
                 )
                 WebhookService._reject_internal_redirect(resp)
                 elapsed = round((time.monotonic() - start) * 1000, 2)
@@ -562,7 +561,7 @@ class WebhookService:
         buf = _batch_buffers[endpoint.id]
         buf.append({
             "event": event_type,
-            "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+            "timestamp": datetime.now(UTC).replace(tzinfo=None).isoformat(),
             "data": _sanitize_payload(payload),
         })
         task = _batch_tasks.get(endpoint.id)

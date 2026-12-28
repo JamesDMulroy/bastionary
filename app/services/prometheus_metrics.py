@@ -1,24 +1,25 @@
-from starlette.middleware.base import BaseHTTPMiddleware
+import math
 import time
+
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from typing import Dict, Optional
 
 # Series are keyed by their complete label set. An empty tuple is unlabeled.
 counters: dict[str, dict[tuple[tuple[str, str], ...], int]] = {}
 gauges: dict[str, dict[tuple[tuple[str, str], ...], float]] = {}
 
 
-def increment(name: str, labels: Optional[Dict[str, str]] = None):
+def increment(name: str, labels: dict[str, str] | None = None):
     series = tuple(sorted((labels or {}).items()))
     samples = counters.setdefault(name, {})
     samples[series] = samples.get(series, 0) + 1
 
 
-def observe(name: str, value: float, labels: Optional[Dict[str, str]] = None):
+def observe(name: str, value: float, labels: dict[str, str] | None = None):
     gauges.setdefault(name, {})[tuple(sorted((labels or {}).items()))] = value
 
 
-def set_gauge(name: str, value: float, labels: Optional[Dict[str, str]] = None):
+def set_gauge(name: str, value: float, labels: dict[str, str] | None = None):
     gauges.setdefault(name, {})[tuple(sorted((labels or {}).items()))] = value
 
 
@@ -40,7 +41,7 @@ def format_prometheus() -> str:
                     value = "+Inf"
                 elif value == float("-inf"):
                     value = "-Inf"
-                elif value != value:
+                elif isinstance(value, float) and math.isnan(value):
                     value = "NaN"
                 lines.append(f"{name}_{kind}{label_set} {value}")
     return "\n".join(lines)

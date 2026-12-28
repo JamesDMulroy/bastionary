@@ -4,10 +4,10 @@ Persisted (not in-memory) so a used magic link is rejected cross-worker and
 across restarts. ``jti`` is the primary key, so consuming a link is an atomic
 INSERT and a duplicate INSERT (a replay) raises IntegrityError.
 """
+from database import Base
 from sqlalchemy import DateTime, Float, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from database import Base
 
 class MagicLinkUsedJti(Base):
     __tablename__ = "magic_link_used_jti"

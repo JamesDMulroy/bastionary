@@ -9,10 +9,9 @@ lands on another worker loses the race and is treated as a duplicate.
 import uuid
 from datetime import datetime
 
+from database import Base
 from sqlalchemy import JSON, DateTime, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class ExecuteIdempotencyKey(Base):

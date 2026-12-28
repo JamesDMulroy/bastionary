@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import ipaddress
 from functools import lru_cache
-from typing import TypeAlias
 
 from starlette.requests import Request
 
 from config import get_settings
 
-IPNetwork: TypeAlias = ipaddress.IPv4Network | ipaddress.IPv6Network
+type IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
 def _peer_host(request: Request) -> str | None:

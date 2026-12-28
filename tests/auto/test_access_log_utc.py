@@ -1,9 +1,9 @@
 import io
 import logging
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from utils.access_logging import UTCFormatter, configure_access_logging

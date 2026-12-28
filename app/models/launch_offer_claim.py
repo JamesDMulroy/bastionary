@@ -9,10 +9,9 @@ claims once per product. ``seq`` runs 1..limit.
 import uuid
 from datetime import datetime
 
+from database import Base
 from sqlalchemy import DateTime, Integer, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
-
-from database import Base
 
 
 class LaunchOfferClaim(Base):

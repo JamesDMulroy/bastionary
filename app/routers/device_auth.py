@@ -8,21 +8,20 @@ Endpoints:
 - POST /device/token     — client polls for token after approval
 """
 
-from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from database import get_db
+from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_not_impersonating
 from models.user import User
-from utils.errors import error_response, success_response
+from pydantic import BaseModel
 from services.device_auth import (
-    create_device_authorization,
-    verify_user_code,
     approve_device,
+    create_device_authorization,
     deny_device,
     poll_device_token,
+    verify_user_code,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import error_response, success_response
 
 router = APIRouter(prefix="/device", tags=["device-auth"])
 

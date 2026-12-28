@@ -5,7 +5,6 @@ with simple offset/limit pagination. Backed by `services.anomaly_detection`.
 """
 
 from fastapi import APIRouter, Depends, Query
-
 from middleware.auth import require_superadmin
 from models.user import User
 from utils.errors import success_response

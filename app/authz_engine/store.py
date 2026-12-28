@@ -35,9 +35,7 @@ def _is_active(starts_at: datetime | None, expires_at: datetime | None, now: dat
     """
     if starts_at is not None and not (starts_at <= now):
         return False
-    if expires_at is not None and not (expires_at > now):
-        return False
-    return True
+    return not (expires_at is not None and not expires_at > now)
 
 # Mutating store methods accept an optional opaque ``session`` transaction handle.
 # When None (the default), the store manages and commits its own transaction.

@@ -14,15 +14,15 @@ import shutil
 import time
 from typing import Any
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
-
-from config import get_settings
 from database import async_session
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from utils.errors import success_response
+
+from config import get_settings
 
 router = APIRouter(prefix="/cluster-health", tags=["cluster_health"])
 

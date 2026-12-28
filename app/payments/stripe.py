@@ -11,12 +11,20 @@ from __future__ import annotations
 
 import re
 
-from config import Settings
-from payments.base import (CheckoutResult, EventType, LicenseUpdate, NormalizedEvent,
-                           PaymentProvider, PortalResult, unverified)
-from payments.registry import register
 from sales import SalesError, stripe_api
 from utils.errors import ValidationError
+
+from config import Settings
+from payments.base import (
+    CheckoutResult,
+    EventType,
+    LicenseUpdate,
+    NormalizedEvent,
+    PaymentProvider,
+    PortalResult,
+    unverified,
+)
+from payments.registry import register
 
 _SUB_ID = re.compile(r"^sub_[A-Za-z0-9]{1,64}$")
 

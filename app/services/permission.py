@@ -12,14 +12,12 @@ Mutation boundary:
   "create-a-role-with-sys.admin-then-self-assign" escalation chain.
 """
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func, or_, delete
-
-from models.permission import Role, Permission, RolePermission, UserRole
-from models.user import User
+from models.permission import Permission, Role, RolePermission, UserRole
 from models.team import Team, TeamMember
-from utils.errors import NotFoundError, ConflictError, ForbiddenError
-
+from models.user import User
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import ConflictError, ForbiddenError, NotFoundError
 
 SYS_ADMIN_CODE = "sys.admin"
 

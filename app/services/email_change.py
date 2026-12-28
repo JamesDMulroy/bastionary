@@ -1,15 +1,15 @@
 """Verified email change service."""
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
-
-from models.user import User
 from models.email_change import EmailChangeRequest
-from utils.errors import ValidationError, NotFoundError, AuthError, ConflictError
-from utils.security import verify_password, hash_token
+from models.user import User
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+from utils.errors import AuthError, ConflictError, NotFoundError, ValidationError
+from utils.security import hash_token, verify_password
+
 import services.email_sender as mailer
 
 # Token valid for 1 hour
@@ -22,8 +22,8 @@ async def _cancel_pending(db: AsyncSession, user_id: str) -> None:
         update(EmailChangeRequest)
         .where(
             EmailChangeRequest.user_id == user_id,
-            EmailChangeRequest.verified == False,  # noqa: E712
-            EmailChangeRequest.cancelled == False,  # noqa: E712
+            EmailChangeRequest.verified == False,
+            EmailChangeRequest.cancelled == False,
         )
         .values(cancelled=True)
     )
@@ -54,12 +54,12 @@ async def request_email_change(
         raise ConflictError("That email address is already in use")
 
     # Also check for an in-flight request targeting the same address
-    now_naive = datetime.now(timezone.utc).replace(tzinfo=None)
+    now_naive = datetime.now(UTC).replace(tzinfo=None)
     inflight = await db.execute(
         select(EmailChangeRequest).where(
             EmailChangeRequest.new_email == new_email,
-            EmailChangeRequest.verified == False,  # noqa: E712
-            EmailChangeRequest.cancelled == False,  # noqa: E712
+            EmailChangeRequest.verified == False,
+            EmailChangeRequest.cancelled == False,
             EmailChangeRequest.expires_at > now_naive,
         )
     )
@@ -71,7 +71,7 @@ async def request_email_change(
 
     raw_token = secrets.token_urlsafe(48)
     token_hash = hash_token(raw_token)
-    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=_TOKEN_TTL_MINUTES)).replace(tzinfo=None)
+    expires_at = (datetime.now(UTC) + timedelta(minutes=_TOKEN_TTL_MINUTES)).replace(tzinfo=None)
 
     req = EmailChangeRequest(
         user_id=user.id,
@@ -86,6 +86,7 @@ async def request_email_change(
 
     # Build verify URL — clients can override via env; default to localhost for dev
     import os
+
     from config import get_settings
     base_url = os.environ.get("BASTION_APP_URL", get_settings().app_url)
     verify_url = f"{base_url}/auth/email/change/verify?token={raw_token}"
@@ -113,13 +114,13 @@ async def request_email_change(
 async def verify_email_change(db: AsyncSession, raw_token: str) -> dict:
     """Apply the email change after the user clicks the verification link."""
     token_hash = hash_token(raw_token)
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
 
     result = await db.execute(
         select(EmailChangeRequest).where(
             EmailChangeRequest.token_hash == token_hash,
-            EmailChangeRequest.verified == False,  # noqa: E712
-            EmailChangeRequest.cancelled == False,  # noqa: E712
+            EmailChangeRequest.verified == False,
+            EmailChangeRequest.cancelled == False,
         )
     )
     req: EmailChangeRequest | None = result.scalar_one_or_none()
@@ -161,8 +162,8 @@ async def cancel_email_change(db: AsyncSession, user: User) -> dict:
     result = await db.execute(
         select(EmailChangeRequest).where(
             EmailChangeRequest.user_id == user.id,
-            EmailChangeRequest.verified == False,  # noqa: E712
-            EmailChangeRequest.cancelled == False,  # noqa: E712
+            EmailChangeRequest.verified == False,
+            EmailChangeRequest.cancelled == False,
         )
     )
     req: EmailChangeRequest | None = result.scalar_one_or_none()

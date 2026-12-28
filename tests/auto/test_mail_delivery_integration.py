@@ -6,16 +6,17 @@ import asyncio
 import logging
 import smtplib
 import ssl
+
 import httpx
 import pytest
 import pytest_asyncio
+from models.mail_delivery import MailDeliveryJob
+from models.user import User
+from services import mail_dispatcher as mail
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from config import get_settings
-from models.mail_delivery import MailDeliveryJob
-from models.user import User
-from services import mail_dispatcher as mail
 
 
 def _prepared(provider="resend", **extra):
@@ -174,7 +175,7 @@ async def test_smtp_exception_is_uncertain_and_cancellation_joins_owned_thread(m
     monkeypatch.setattr(settings, "smtp_host", "smtp.example.invalid")
     monkeypatch.setattr(settings, "smtp_port", 2525)
     monkeypatch.setattr(mail, "get_settings", lambda: settings)
-    started, release, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    started, _release, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()
 
     started_loop = asyncio.get_running_loop()
     finished_loop = started_loop
@@ -279,8 +280,8 @@ async def test_smtp_certificate_and_ambiguous_failures_do_not_retry_remotely_or_
 # covers: BAS-035
 async def registration_db(tmp_path, monkeypatch):
     # covers: BAS-035
-    from models.audit import AuditLog
     from database import create_database_engine
+    from models.audit import AuditLog
     engine = create_database_engine("sqlite+aiosqlite:///" + str(tmp_path / "mail-registration.sqlite"))
     async with engine.begin() as connection:
         await connection.run_sync(User.__table__.create)
@@ -350,15 +351,15 @@ async def test_register_enqueue_failure_rolls_back_with_registration(registratio
 async def _registration_route(surface, session, suffix):
     # covers: BAS-035
     import inspect
+
     from starlette.requests import Request
-    params = dict(email=f"synthetic-{suffix}@example.com", username=f"synthetic-{suffix}", password="synthetic-password")
+    params = {"email": f"synthetic-{suffix}@example.com", "username": f"synthetic-{suffix}", "password": "synthetic-password"}
     request = Request({"type": "http", "method": "POST", "path": "/api/v1/execute",
         "headers": [], "client": ("127.0.0.1", 1234), "server": ("localhost", 80), "scheme": "http"})
     if surface == "rest":
         from routers.auth import register
         from schemas.auth import RegisterParams
         return await register(RegisterParams(**params), request, session)
-    import commands.definitions  # actual registered AUTH.REGISTER handler
     from routers.execute import execute_command
     from schemas.common import CommandRequest
     return await inspect.unwrap(execute_command)(CommandRequest(command="AUTH.REGISTER", params=params), request, session, None)

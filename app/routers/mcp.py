@@ -10,16 +10,15 @@ POST   /mcp/token/verify         — Verify an MCP token
 POST   /mcp/token/revoke         — Revoke an MCP token by jti
 GET    /mcp/tokens               — List tokens for a client
 """
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import Optional
 
+import services.mcp_auth as mcp_svc
 from database import get_db
+from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin, require_user
 from models.user import User
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, error_response, success_response
-import services.mcp_auth as mcp_svc
 
 router = APIRouter(prefix="/mcp", tags=["mcp"])
 
@@ -30,7 +29,7 @@ router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 class MCPClientRegisterRequest(BaseModel):
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     allowed_scopes: list[str] = ["tool.call"]
     capabilities: dict = {}
 
@@ -38,7 +37,7 @@ class MCPTokenRequest(BaseModel):
     client_id: str
     client_secret: str
     scopes: list[str] = ["tool.call"]
-    subject: Optional[str] = None
+    subject: str | None = None
     ttl_minutes: int = 60
 
 class MCPTokenVerifyRequest(BaseModel):
@@ -48,7 +47,7 @@ class MCPTokenRevokeRequest(BaseModel):
     jti: str
 
 class MCPTokenListQuery(BaseModel):
-    client_id: Optional[str] = None
+    client_id: str | None = None
     include_revoked: bool = False
 
 
@@ -183,7 +182,7 @@ async def revoke_mcp_token(
 
 @router.get("/tokens")
 async def list_mcp_tokens(
-    client_id: Optional[str] = None,
+    client_id: str | None = None,
     include_revoked: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_user),

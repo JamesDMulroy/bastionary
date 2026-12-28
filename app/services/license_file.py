@@ -14,7 +14,7 @@ air-gapped install survives renewal lag. Both are inside the signature.
 import base64
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.serialization import load_pem_private_key, load_pem_public_key
@@ -59,7 +59,7 @@ def generate_license_file(
         "product": product_slug,
         "tier": tier,
         "max_activations": max_activations,
-        "issued_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat(),
+        "issued_at": datetime.now(UTC).replace(tzinfo=None).isoformat(),
     }
     if expires_at:
         payload["expires_at"] = expires_at
@@ -100,8 +100,8 @@ def verify_license_file(lic_content: str, machine: str | None = None) -> tuple[b
         except (TypeError, ValueError):
             return False, None
         if exp.tzinfo is None:
-            exp = exp.replace(tzinfo=timezone.utc)
-        now = datetime.now(timezone.utc)
+            exp = exp.replace(tzinfo=UTC)
+        now = datetime.now(UTC)
         until = exp + timedelta(days=grace)
         if now > until:
             return False, {"error": "license_expired", **payload}
