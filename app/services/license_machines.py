@@ -19,6 +19,18 @@ from utils.errors import NotFoundError, ValidationError, ForbiddenError
 logger = logging.getLogger("bastion.license_machines")
 
 
+def ensure_can_manage(lic: License, requester) -> None:
+    """Refuse a signed-in user who is neither the licence owner nor a superadmin.
+
+    requester is None for app calls made without a login (LICENSE.DEACTIVATE):
+    there, holding the licence key is the proof, as for LICENSE.ACTIVATE_APP.
+    """
+    if requester is None or getattr(requester, "is_superadmin", False):
+        return
+    if str(getattr(lic, "user_id", "")) != str(getattr(requester, "id", "")):
+        raise ForbiddenError("Cannot access another user's license")
+
+
 async def list_machines(db: AsyncSession, license_key: str, requester) -> list[dict]:
     """Return all machines (active and deactivated) for a license."""
     lic_result = await db.execute(
@@ -27,8 +39,7 @@ async def list_machines(db: AsyncSession, license_key: str, requester) -> list[d
     lic = lic_result.scalar_one_or_none()
     if not lic:
         raise NotFoundError("License", license_key)
-    if not getattr(requester, "is_superadmin", False) and str(getattr(lic, "user_id", "")) != str(requester.id):
-        raise ForbiddenError("Cannot access another user's license")
+    ensure_can_manage(lic, requester)
 
     result = await db.execute(
         select(LicenseMachine)
@@ -105,8 +116,7 @@ async def deactivate_machine(
     lic = lic_result.scalar_one_or_none()
     if not lic:
         raise NotFoundError("License", license_key)
-    if not getattr(requester, "is_superadmin", False) and str(getattr(lic, "user_id", "")) != str(requester.id):
-        raise ForbiddenError("Cannot access another user's license")
+    ensure_can_manage(lic, requester)
 
     machine_result = await db.execute(
         select(LicenseMachine).where(

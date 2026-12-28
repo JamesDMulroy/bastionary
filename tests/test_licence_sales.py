@@ -373,6 +373,7 @@ def test_commands_registered_with_limits():
     assert get_command_limit("FEEDBACK.SUBMIT") == (10, 3600)
     assert get_command_limit("CHECKOUT.CREATE_GUEST_SESSION") == (5, 60)
     assert get_command_limit("DOWNLOAD.GET_URL") == (10, 60)
+    assert get_command_limit("LICENSE.DEACTIVATE") == (5, 60)
     assert registry.get("DOWNLOAD.GET_URL").inject_client_ip is True
 
 
@@ -778,3 +779,26 @@ def test_recovery_mail_escapes_html():
     subject, body, text = recovery.recovery_mail("<b>X</b>", ["K<1>"], "a@b.example")
     assert "<b>" not in body and "&lt;b&gt;" in body and "K&lt;1&gt;" in body
     assert get_command_limit("LICENSE.RECOVER") == (5, 600)
+
+
+async def test_app_deactivate_without_login_frees_a_device(db, sales, mail):
+    """LICENSE.DEACTIVATE is called by apps with no login: the key is the proof."""
+    from services.license import deactivate_license
+    from utils.errors import ForbiddenError
+
+    await make_product(db)
+    await fulfilment.fulfil_checkout(db, paid_session())
+    key = (await db.execute(select(License.key))).scalar_one()
+    await tokens.activate_app(db, license_key=key, product_slug="widget", machine_fingerprint="machine-aaaa")
+    await tokens.activate_app(db, license_key=key, product_slug="widget", machine_fingerprint="machine-bbbb")
+
+    out = await deactivate_license(db, key=key, machine_fingerprint="machine-aaaa", requester=None)
+    assert out["deactivated"] is True
+    machines = await tokens.my_machines(db, license_key=key)
+    assert machines["activation_count"] == 1 and len(machines["machines"]) == 1
+    # The freed slot can be used again.
+    await tokens.activate_app(db, license_key=key, product_slug="widget", machine_fingerprint="machine-cccc")
+
+    stranger = SimpleNamespace(id="someone-else", is_superadmin=False)
+    with pytest.raises(ForbiddenError):
+        await deactivate_license(db, key=key, machine_fingerprint="machine-bbbb", requester=stranger)

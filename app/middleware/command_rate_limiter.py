@@ -143,6 +143,7 @@ _command_limits: dict[str, tuple[int, int]] = {
     "MFA.DISABLE": (10, 60),            # 10 MFA disable attempts per minute
     "LICENSE.VALIDATE": (10, 60),       # 10 validates per minute per org
     "LICENSE.ACTIVATE": (1, 60),        # 1 activation per minute per machine (via fingerprint)
+    "LICENSE.DEACTIVATE": (5, 60),      # 5 app deactivations per minute per identity (no login)
     "EXPORT.USERS": (2, 60),            # 2 exports per minute per org
     "EXPORT.LICENSES": (2, 60),         # 2 exports per minute per org
 }

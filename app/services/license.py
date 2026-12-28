@@ -235,7 +235,7 @@ async def deactivate_license(
     tracking. Falls back to legacy single-fingerprint deactivation for licenses that
     predate the license_machines table.
     """
-    from services.license_machines import deactivate_machine as machines_deactivate
+    from services.license_machines import deactivate_machine as machines_deactivate, ensure_can_manage
 
     # Prefer the per-machine table which validates fingerprint ownership.
     try:
@@ -259,9 +259,7 @@ async def deactivate_license(
     lic = result.scalar_one_or_none()
     if not lic:
         raise NotFoundError("License", key)
-    if not getattr(requester, "is_superadmin", False) and str(getattr(lic, "user_id", "")) != str(requester.id):
-        from utils.errors import ForbiddenError
-        raise ForbiddenError("Cannot access another user's license")
+    ensure_can_manage(lic, requester)
 
     if lic.status != "active":
         raise ValidationError(f"License is {lic.status}")
