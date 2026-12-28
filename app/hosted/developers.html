@@ -222,9 +222,10 @@
 curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
   -d <span class="s">'{
-    "command": "AUTH.SIGNUP",
+    "command": "AUTH.REGISTER",
     "params": {
       "email": "you@example.com",
+      "username": "you",
       "password": "CorrectHorseBatteryStaple!",
       "display_name": "You"
     }
@@ -393,14 +394,14 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       <h2 class="h-lg">Authentication commands</h2>
       <p class="muted mt-1 text-sm">Primitives for login, signup, MFA, password resets, and OAuth bridges.</p>
       <div class="mt-4 grid md:grid-cols-2 gap-2">
-        <div class="cmd-row"><span class="cmd-name">AUTH.SIGNUP</span><span class="cmd-desc">Create account + tokens</span></div>
+        <div class="cmd-row"><span class="cmd-name">AUTH.REGISTER</span><span class="cmd-desc">Create an account</span></div>
         <div class="cmd-row"><span class="cmd-name">AUTH.LOGIN</span><span class="cmd-desc">Password login → tokens</span></div>
         <div class="cmd-row"><span class="cmd-name">AUTH.REFRESH</span><span class="cmd-desc">Rotate access token</span></div>
         <div class="cmd-row"><span class="cmd-name">AUTH.LOGOUT</span><span class="cmd-desc">Revoke current session</span></div>
         <div class="cmd-row"><span class="cmd-name">AUTH.FORGOT_PASSWORD</span><span class="cmd-desc">Send reset email</span></div>
         <div class="cmd-row"><span class="cmd-name">AUTH.RESET_PASSWORD</span><span class="cmd-desc">Consume reset token</span></div>
-        <div class="cmd-row"><span class="cmd-name">AUTH.MFA_SETUP_TOTP</span><span class="cmd-desc">Begin TOTP enrollment</span></div>
-        <div class="cmd-row"><span class="cmd-name">AUTH.MFA_VERIFY</span><span class="cmd-desc">Submit 2FA code</span></div>
+        <div class="cmd-row"><span class="cmd-name">MFA.SETUP</span><span class="cmd-desc">Begin TOTP enrollment</span></div>
+        <div class="cmd-row"><span class="cmd-name">MFA.VERIFY</span><span class="cmd-desc">Submit 2FA code</span></div>
       </div>
     </section>
 
@@ -413,7 +414,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
         <div class="cmd-row"><span class="cmd-name">USER.UPDATE</span><span class="cmd-desc">Patch display_name, avatar</span></div>
         <div class="cmd-row"><span class="cmd-name">USER.CHANGE_PASSWORD</span><span class="cmd-desc">Rotate password in-session</span></div>
         <div class="cmd-row"><span class="cmd-name">USER.DELETE</span><span class="cmd-desc">Hard delete account</span></div>
-        <div class="cmd-row"><span class="cmd-name">USER.SET_ROLE</span><span class="cmd-desc">Assign RBAC role</span></div>
+        <div class="cmd-row"><span class="cmd-name">PERM.ASSIGN_ROLE</span><span class="cmd-desc">Assign RBAC role</span></div>
       </div>
     </section>
 
@@ -432,10 +433,10 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       <p class="muted mt-1 text-sm">Multi-tenant workspaces with per-team roles and fine-grained permissions.</p>
       <div class="mt-4 grid md:grid-cols-2 gap-2">
         <div class="cmd-row"><span class="cmd-name">TEAM.CREATE</span><span class="cmd-desc">Create workspace</span></div>
-        <div class="cmd-row"><span class="cmd-name">TEAM.INVITE</span><span class="cmd-desc">Email invite with role</span></div>
-        <div class="cmd-row"><span class="cmd-name">TEAM.LIST_MEMBERS</span><span class="cmd-desc">Roster of a workspace</span></div>
+        <div class="cmd-row"><span class="cmd-name">MEMBER.INVITE</span><span class="cmd-desc">Email invite with role</span></div>
+        <div class="cmd-row"><span class="cmd-name">MEMBER.LIST</span><span class="cmd-desc">Roster of a workspace</span></div>
         <div class="cmd-row"><span class="cmd-name">ROLE.LIST</span><span class="cmd-desc">Available roles</span></div>
-        <div class="cmd-row"><span class="cmd-name">PERMISSION.CHECK</span><span class="cmd-desc">Can user X do Y on Z?</span></div>
+        <div class="cmd-row"><span class="cmd-name">PERM.CHECK</span><span class="cmd-desc">Can user X do Y on Z?</span></div>
       </div>
     </section>
 
@@ -460,10 +461,9 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       <h2 class="h-lg">Webhooks</h2>
       <p class="muted mt-1 text-sm">HMAC-signed, at-least-once outbound deliveries with automatic retries and a dead-letter view.</p>
       <div class="mt-4 grid md:grid-cols-2 gap-2">
-        <div class="cmd-row"><span class="cmd-name">WEBHOOK.CREATE</span><span class="cmd-desc">Register endpoint + secret</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.REGISTER</span><span class="cmd-desc">Register endpoint + secret</span></div>
         <div class="cmd-row"><span class="cmd-name">WEBHOOK.LIST</span><span class="cmd-desc">Configured endpoints</span></div>
-        <div class="cmd-row"><span class="cmd-name">WEBHOOK.DELIVERY_LIST</span><span class="cmd-desc">Delivery attempts + status</span></div>
-        <div class="cmd-row"><span class="cmd-name">WEBHOOK.REPLAY</span><span class="cmd-desc">Retry a failed delivery</span></div>
+        <div class="cmd-row"><span class="cmd-name">WEBHOOK.DELIVERIES</span><span class="cmd-desc">Delivery attempts + status</span></div>
       </div>
     </section>
 
@@ -471,7 +471,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       <h2 class="h-lg">Licensing</h2>
       <p class="muted mt-1 text-sm">Software licenses with feature flags, seat counts, expiration, and offline activation. Replaces Keygen / Cryptlex.</p>
       <div class="mt-4 grid md:grid-cols-2 gap-2">
-        <div class="cmd-row"><span class="cmd-name">LICENSE.ISSUE</span><span class="cmd-desc">Mint a new license key</span></div>
+        <div class="cmd-row"><span class="cmd-name">LICENSE.CREATE</span><span class="cmd-desc">Mint a new license key</span></div>
         <div class="cmd-row"><span class="cmd-name">LICENSE.VALIDATE</span><span class="cmd-desc">Verify + bump last_seen</span></div>
         <div class="cmd-row"><span class="cmd-name">LICENSE.REVOKE</span><span class="cmd-desc">Kill an active key</span></div>
         <div class="cmd-row"><span class="cmd-name">LICENSE.TRANSFER</span><span class="cmd-desc">Move a key between machines</span></div>

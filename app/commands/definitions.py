@@ -3,7 +3,9 @@ Command definitions — wires all command codes to service handlers.
 Import this module at startup to register all commands.
 """
 from commands.registry import registry
-from utils.errors import ForbiddenError, NotFoundError, ValidationError
+from config import get_settings
+from services.captcha import verify_captcha, is_captcha_enabled
+from utils.errors import BastionError, ForbiddenError, NotFoundError, ValidationError
 from schemas.auth import LoginParams, RegisterParams, RefreshParams, ForgotPasswordParams, ResetPasswordParams, LogoutParams
 from schemas.user import UserOut, UserUpdateParams, ChangePasswordParams, UserSearchParams, UserGetParams, UserDeleteParams
 from schemas.team import (
@@ -107,7 +109,13 @@ def _product_dict(product) -> dict:
 # ── AUTH ──────────────────────────────────────────────────────────────────────
 
 async def auth_register(db, user, **params):
-    params.pop("captcha_token", None)
+    # Same gates as POST /auth/register: the command API is not a way around them.
+    if not get_settings().enable_public_registration:
+        raise BastionError("REGISTRATION_DISABLED",
+                           "Public registration is disabled on this instance. Contact your administrator.", 403)
+    token = params.pop("captcha_token", None)
+    if is_captcha_enabled() and not (await verify_captcha(token))["success"]:
+        raise BastionError("CAPTCHA_FAILED", "CAPTCHA verification failed")
     u = await auth_svc.register(db, **params)
     return _user_dict(u)
 
