@@ -60,20 +60,49 @@ async def get_db() -> AsyncSession:
             raise
 
 
-async def init_db():
-    # Import the models package so EVERY registered model is in Base.metadata
-    # before create_all. Some models were previously only imported lazily inside
-    # command handlers, leaving their tables uncreated until first use (which then
-    # errored with "no such table"). Importing the package here keeps create_all
-    # complete and future-proof.
+# Every module outside the models/ package that defines a table. Both
+# init_db() and the Alembic env import these through register_models(), so
+# Base.metadata is complete before create_all. A fresh install bootstraps its
+# schema with create_all and stamps the migration heads, so a table missing
+# from this list is never created anywhere (that broke sign-in: the pre-login
+# hook lookup hit a missing auth_hooks table). tests/auto/test_model_registry.py
+# fails if a module defines a table that is not listed here.
+TABLE_MODULES = (
+    "authz_engine.persistence",
+    "services.agent_auth",
+    "services.anomaly_detection",
+    "services.auth_hooks",
+    "services.branding",
+    "services.config_audit",
+    "services.custom_claims",
+    "services.dpop_tokens",
+    "services.impersonation",
+    "services.managed_login",
+    "services.mcp_auth",
+    "services.password_expiry",
+    "services.policy_engine",
+    "services.sms_auth",
+    "services.token_rotation",
+    "services.trusted_devices",
+    "services.user_metadata",
+    "services.username_cooldown",
+    "services.webauthn_challenges",
+)
+
+
+def register_models():
+    """Import every table-defining module so Base.metadata holds all tables."""
+    import importlib
+
     import models  # noqa: F401
 
-    # Three models are defined inside SERVICE modules (not the models/ package) and
-    # were only imported lazily inside command handlers, so their tables were never
-    # created by create_all and no migration covered them (B5 class). Import them
-    # here so create_all is complete: RefreshTokenRecord (token rotation/reuse),
-    # ConfigAuditLog, UsernameChangeLog.
-    from services import config_audit, token_rotation, username_cooldown  # noqa: F401
+    for name in TABLE_MODULES:
+        importlib.import_module(name)
+    return Base.metadata
+
+
+async def init_db():
+    register_models()
 
     # create_all is for dev/SQLite ONLY. On production Postgres the schema is
     # owned by the 16 Alembic migrations; running create_all there silently

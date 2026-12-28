@@ -10,13 +10,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 # Add parent dir to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Import all models so they register with Base.metadata
-import models  # noqa: F401
-from database import Base
+# Register every table (models/ plus the service modules that define tables)
+# so autogenerate and the empty-database create_all see the whole schema.
+from database import Base, register_models
 
-# Three models live in service modules (not the models/ package); import them so
-# autogenerate + target_metadata see them (B5 — matches database.init_db).
-from services import config_audit, token_rotation, username_cooldown  # noqa: F401
+register_models()
 
 from config import get_settings
 
