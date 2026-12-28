@@ -6,7 +6,7 @@ Bastionary includes the following open-source components.
 
 ## Python Dependencies
 
-All production dependencies are MIT, BSD, or Apache-2.0 licensed. One dependency (`ldap3`) carries an LGPLv3 license; see the note below for why this is compatible with SaaS distribution.
+All production dependencies are MIT, BSD, or Apache-2.0 licensed. One dependency (`ldap3`) carries an LGPLv3 license; see the note below.
 
 | Package | Version | License | Notes |
 |---------|---------|---------|-------|
@@ -35,7 +35,7 @@ All production dependencies are MIT, BSD, or Apache-2.0 licensed. One dependency
 
 ### Note on ldap3 (LGPLv3)
 
-`ldap3` is licensed under the GNU Lesser General Public License v3. Bastionary uses it as an unmodified, dynamically-linked library dependency. Under the LGPL linking exception, using an LGPLv3 library in a larger application without modifying the library itself is permitted for proprietary and SaaS applications. No source-code disclosure obligations apply to Bastionary code. If `ldap3` is ever replaced or removed, this note should be deleted.
+`ldap3` is licensed under the GNU Lesser General Public License v3. Bastionary uses it as an unmodified, dynamically-linked library dependency. Using an unmodified LGPLv3 library from an MIT-licensed application is permitted; anyone who redistributes Bastionary can swap in their own build of `ldap3`. If `ldap3` is ever replaced or removed, this note should be deleted.
 
 ---
 
@@ -54,6 +54,8 @@ Full license texts for the dependencies above are available from their respectiv
 - **BSD-2-Clause** — https://opensource.org/license/bsd-2-clause
 - **BSD-3-Clause** — https://opensource.org/license/bsd-3-clause
 - **LGPLv3** — https://www.gnu.org/licenses/lgpl-3.0.html
+- **ISC** — https://opensource.org/license/isc-license-txt
+- **OFL-1.1** — https://openfontlicense.org
 
 ---
 

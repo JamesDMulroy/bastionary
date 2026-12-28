@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.oidc import OIDCClient, OIDCClientSecret
-from utils.errors import NotFoundError
+from utils.errors import NotFoundError, ValidationError
 from utils.security import hash_token
 
 # How long an old secret remains valid after a rotation.
@@ -47,6 +47,8 @@ async def rotate_client_secret(
     4. Return the new raw secret to the caller.
     """
     client = await _get_client(db, client_id)
+    if (client.token_endpoint_auth_method or "") == "none":
+        raise ValidationError("A public client has no secret to rotate")
 
     grace_expiry = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=grace_hours)
 
@@ -179,8 +181,8 @@ async def validate_client_secret_with_rotation(
         if grace_row.expires_at is None:
             return True  # Current secret stored in rotation table
         exp = grace_row.expires_at
-        if exp.tzinfo is None:
-            exp = exp.replace(tzinfo=timezone.utc)
+        if exp.tzinfo is not None:
+            exp = exp.astimezone(timezone.utc).replace(tzinfo=None)
         return now <= exp
 
     return False

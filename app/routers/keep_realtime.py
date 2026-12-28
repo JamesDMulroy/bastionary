@@ -313,6 +313,14 @@ async def _reader(conn: Conn) -> int | None:
             return CLOSE_SLOW
 
 
+async def _close(ws: WebSocket, code: int) -> None:
+    """Close the socket; a client that already left needs no close frame."""
+    try:
+        await asyncio.wait_for(ws.close(code=code), 5)
+    except Exception:
+        pass
+
+
 @router.websocket("")
 async def realtime(ws: WebSocket):
     await ws.accept()
@@ -325,12 +333,12 @@ async def realtime(ws: WebSocket):
     if isinstance(frame, dict) and frame.get("action") == "auth":
         auth = await _authenticate(ws, frame.get("token"))
     if auth is None:
-        await ws.close(code=CLOSE_AUTH)
+        await _close(ws, CLOSE_AUTH)
         return
     user, payload = auth
     user_id = str(user.id)
     if hub.sockets.get(user_id, 0) >= MAX_SOCKETS_PER_USER:
-        await ws.close(code=CLOSE_TOO_MANY)
+        await _close(ws, CLOSE_TOO_MANY)
         return
     hub.sockets[user_id] = hub.sockets.get(user_id, 0) + 1
     conn = Conn(ws=ws, user_id=user_id, session_id=str(payload.get("sid")))
@@ -373,10 +381,7 @@ async def realtime(ws: WebSocket):
             hub.sockets[user_id] = count
         else:
             hub.sockets.pop(user_id, None)
-        try:
-            await asyncio.wait_for(ws.close(code=close_code), 5)
-        except Exception:
-            pass
+        await _close(ws, close_code)
 
 
 @router.get("/presence")

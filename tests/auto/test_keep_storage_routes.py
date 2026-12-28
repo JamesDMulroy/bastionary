@@ -158,6 +158,17 @@ async def test_bad_bucket_is_refused_before_any_audit_row(client_for):
         assert not any(junk in str(row.params) for row in rows)
 
 
+
+async def test_star_is_not_a_bucket_name(client_for):
+    """'*' means the whole tenant only on the usage route; as a bucket it is a bad name."""
+    client = client_for
+    owner_id = str(client.owner.id)
+    for method in ("put", "get", "delete"):
+        kwargs = {"content": b"x"} if method == "put" else {}
+        reply = await getattr(client, method)(f"/api/keep/v1/storage/*/k?tenant={owner_id}", **kwargs)
+        assert reply.status_code == 400, method
+        assert reply.json()["error"] == "BAD_NAME"
+
 async def test_delete_removes_the_row_even_if_the_file_is_gone(client_for, tmp_path):
     client = client_for
     assert (await client.put("/api/keep/v1/storage/docs/lost", content=b"x")).status_code == 200

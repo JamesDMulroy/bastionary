@@ -136,6 +136,22 @@ The server replies `{"type": "ok", "action", "channel"}` or `{"type": "error", "
 
 When a session is revoked in the process that holds its sockets, they close at once. A check every 60 seconds closes the rest: sockets whose session was revoked in another process, and sockets of a disabled user. A socket that cannot keep up (more than 1 MiB or 256 messages waiting) is closed with 1013 rather than slowing the channel.
 
+### Running realtime
+
+Channels and presence live in the memory of one process. Run realtime as a single worker and send only `/api/keep/v1/realtime*` to it, while the rest of the API runs with as many workers as you like. For example:
+
+```
+uvicorn main:app --host 127.0.0.1 --port 8401 --workers 1 --ws-max-size 72000
+```
+
+and in Caddy, inside the site block and before the main `reverse_proxy`:
+
+```
+reverse_proxy /api/keep/v1/realtime* 127.0.0.1:8401
+```
+
+With one worker for the whole app no split is needed.
+
 ## Errors
 
 Every error is JSON: `{"error": CODE, "message": "..."}`.

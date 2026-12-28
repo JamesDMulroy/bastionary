@@ -2,7 +2,6 @@
 revocation, RP-initiated logout, client secret rotation, front/back-channel logout."""
 
 import base64
-import hmac
 import logging
 import time
 from urllib.parse import urlencode
@@ -58,8 +57,10 @@ async def register_client(
     """Register a new OIDC client (NXT-36 F5 — the advertised registration_endpoint).
 
     Superadmin-gated (controlled IdP, not open RFC 7591 dynamic registration).
-    Body: {client_name, redirect_uris: [..]|str, scopes?, require_consent?}.
-    Returns client_id + client_secret (the secret is shown only once).
+    Body: {client_name, redirect_uris: [..]|str, scopes?, require_consent?,
+    token_endpoint_auth_method?}. "none" registers a public client (no
+    secret, S256 PKCE required). Otherwise returns client_id + client_secret
+    (the secret is shown only once).
     """
     try:
         body = await request.json()
@@ -72,6 +73,7 @@ async def register_client(
             redirect_uris=body.get("redirect_uris", []),
             scopes=body.get("scopes", "openid email profile"),
             require_consent=bool(body.get("require_consent", True)),
+            public=body.get("token_endpoint_auth_method") == "none",
         )
         return JSONResponse(status_code=201, content=success_response("OIDC.REGISTER", result))
     except BastionError as e:
@@ -171,9 +173,11 @@ async def token(
             decoded = base64.b64decode(auth_header[6:]).decode()
             if ":" in decoded:
                 client_id, client_secret = decoded.split(":", 1)
-        if not refresh_token or not client_id or not client_secret:
+        # client_secret may be absent: public clients have none, and the
+        # service refuses a confidential client that leaves it out.
+        if not refresh_token or not client_id:
             return error_response("OIDC.TOKEN", "INVALID_REQUEST",
-                                  "Missing refresh_token, client_id, or client_secret")
+                                  "Missing refresh_token or client_id")
         try:
             result = await oidc_svc.refresh_token_exchange(db, refresh_token, client_id, client_secret)
             return result
@@ -263,9 +267,10 @@ async def token(
         if ":" in decoded:
             client_id, client_secret = decoded.split(":", 1)
 
-    if not code or not client_id or not client_secret:
+    # client_secret may be absent for a public client; the service decides.
+    if not code or not client_id:
         return error_response("OIDC.TOKEN", "INVALID_REQUEST",
-                              "Missing required parameters: code, client_id, client_secret")
+                              "Missing required parameters: code, client_id")
 
     try:
         result = await oidc_svc.token_exchange(
@@ -328,12 +333,10 @@ async def introspect(request: Request, db: AsyncSession = Depends(get_db)):
     # any token state (previously any non-empty client_id/secret was accepted — an
     # unauthenticated token oracle).
     try:
-        client = await oidc_svc.get_client(db, client_id)
+        client = await oidc_svc.authenticate_client(db, client_id, client_secret, allow_public=False)
     except Exception:
         client = None
-    if client is None or not hmac.compare_digest(
-        hash_token(client_secret), client.client_secret_hash or ""
-    ):
+    if client is None:
         return JSONResponse(
             status_code=401,
             content={"error": "invalid_client", "error_description": "Client authentication failed"},

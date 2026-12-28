@@ -130,6 +130,10 @@ merge, retire `keep-staging.service`, `sf-pg-keep` and the Keep Caddy hosts
 
 ## Bastionary Mail (webmail and mobile clients)
 
+Status: on hold. The clients are not in this release; they come back once
+their dependencies have no known vulnerabilities and their message view,
+attachment and sign-in handling pass a security review.
+
 1. Licence scan of the pnpm lockfile; confirm no LGPL/GPL (check for openpgp).
 2. Clean copy into `clients/mail/` as its own pnpm workspace, without
    `_archive` and generated docs.

@@ -37,6 +37,16 @@ def doc_text(doc) -> str:
     return " ".join(values).casefold()
 
 
+def _has_nul(value) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(_has_nul(k) or _has_nul(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_nul(v) for v in value)
+    return False
+
+
 async def index_doc(db, *, tenant_id, app_name, doc_id, doc: dict) -> None:
     check_tenant_id(tenant_id)
     check_name(app_name, field="app")
@@ -44,9 +54,14 @@ async def index_doc(db, *, tenant_id, app_name, doc_id, doc: dict) -> None:
     if not isinstance(doc, dict):
         raise KeepBadRequest("doc must be an object")
     try:
-        encoded = json.dumps(doc).encode("utf-8")
+        # ensure_ascii=False so a lone surrogate fails here, not in the database.
+        raw = json.dumps(doc, ensure_ascii=False)
+        encoded = raw.encode("utf-8")
     except (TypeError, ValueError) as exc:
         raise KeepBadRequest("doc must be JSON serializable") from exc
+    if _has_nul(doc):
+        # PostgreSQL text and JSON columns cannot hold a NUL character.
+        raise KeepBadRequest("doc must not contain NUL characters")
     if len(encoded) > MAX_DOC_BYTES:
         raise KeepBadRequest("doc is too large")
 

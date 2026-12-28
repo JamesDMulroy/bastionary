@@ -52,7 +52,7 @@ from routers import (
     updates, user_bulk, user_metadata, webhook_replay,
     webhook_retention, webhook_test, webhooks, well_known, agent_auth,
     execute, admin_extended, contact,
-    provision, resend_webhook,
+    resend_webhook,
     branding, captcha, breached_password, anomaly,
     audit,
     rate_limiter, encryption, jwt_keys, password_policy, bot_detection,
@@ -507,8 +507,6 @@ _ALL_API_ROUTERS = (
     compliance, gdpr, consent, retention,
     # Website-facing
     contact,
-    # Cloud customer provisioning
-    provision,
     # Previously-orphan routers (no explicit mount before)
     auth_hooks, config_mgmt, cross_org, custom_claims, delegated_admin,
     device_auth, domain_verification, fga, fga_model, fga_review, authz_v1, authzen, flags, guest,

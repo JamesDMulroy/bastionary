@@ -7,7 +7,6 @@ per-client custom claims mapping, and consent gate.
 
 import base64
 import hashlib
-import hmac
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
@@ -19,6 +18,7 @@ from config import get_settings
 from models.oidc import OIDCClient, OIDCAuthorizationCode, OIDCRefreshToken
 from models.user import User, Session
 from models.oidc_consent import OidcConsentGrant
+import services.oidc_client_secrets as secret_svc
 from utils.security import create_access_token, decode_token, hash_token
 from utils.errors import AuthError, NotFoundError, ValidationError
 
@@ -67,7 +67,7 @@ def get_discovery_document() -> dict:
         "subject_types_supported": ["public"],
         "id_token_signing_alg_values_supported": ["RS256", "ES256", "EdDSA", s.jwt_algorithm],
         "scopes_supported": ["openid", "email", "profile", "offline_access"],
-        "token_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post"],
+        "token_endpoint_auth_methods_supported": ["client_secret_basic", "client_secret_post", "none"],
         "claims_supported": [
             "sub", "iss", "aud", "exp", "iat", "name", "email", "email_verified",
             "preferred_username", "picture", "nonce", "auth_time",
@@ -134,9 +134,12 @@ async def create_client(
     redirect_uris: list[str] | str,
     scopes: str = "openid email profile",
     require_consent: bool = True,
+    public: bool = False,
 ) -> dict:
     """Register a new OIDC client and return its credentials (NXT-36 F5).
 
+    A public client (public=True) gets no secret and must use S256 PKCE; it is
+    for apps that cannot keep a secret, such as a phone app.
     The plaintext client_secret is returned ONCE — only its hash is stored. The
     discovery document advertises this as registration_endpoint; the route gates
     it to superadmins (controlled IdP, not open dynamic registration).
@@ -151,10 +154,12 @@ async def create_client(
         raise ValidationError("at least one redirect_uri is required")
 
     client_id = secrets.token_urlsafe(24)
-    raw_secret = secrets.token_urlsafe(32)
+    raw_secret = None if public else secrets.token_urlsafe(32)
+    method = "none" if public else "client_secret_post"
     client = OIDCClient(
         client_id=client_id,
-        client_secret_hash=hash_token(raw_secret),
+        client_secret_hash="" if public else hash_token(raw_secret),
+        token_endpoint_auth_method=method,
         client_name=client_name.strip(),
         redirect_uris="\n".join(uris),
         scopes=scopes or "openid email profile",
@@ -163,15 +168,47 @@ async def create_client(
     )
     db.add(client)
     await db.flush()
-    return {
+    out = {
         "client_id": client_id,
-        "client_secret": raw_secret,  # shown once
         "client_name": client.client_name,
         "redirect_uris": uris,
         "scopes": client.scopes,
         "require_consent": client.require_consent,
-        "token_endpoint_auth_method": "client_secret_post",
+        "token_endpoint_auth_method": method,
     }
+    if raw_secret is not None:
+        out["client_secret"] = raw_secret  # shown once
+    return out
+
+
+def is_public_client(client: OIDCClient) -> bool:
+    return (client.token_endpoint_auth_method or "") == "none"
+
+
+async def authenticate_client(
+    db: AsyncSession,
+    client_id: str,
+    client_secret: str | None,
+    *,
+    allow_public: bool,
+    message: str = "Invalid client credentials",
+) -> OIDCClient:
+    """Check a client at the token endpoint (RFC 6749 §2.3, OAuth 2.1 §2.4).
+
+    A confidential client must present its current secret, or a rotated one
+    still inside its grace period. A public client presents no secret, and only
+    the grants that allow_public permits may use it.
+    """
+    client = await get_client(db, client_id)
+    if is_public_client(client):
+        if not allow_public or client_secret:
+            raise AuthError(message)
+        return client
+    if not client_secret or not await secret_svc.validate_client_secret_with_rotation(
+        db, client_id, client_secret
+    ):
+        raise AuthError(message)
+    return client
 
 
 # ── Client validation ─────────────────────────────────────────────────────────
@@ -218,9 +255,7 @@ async def client_credentials_grant(
 
     No user context; sub = client_id. No refresh token issued.
     """
-    client = await get_client(db, client_id)
-    if not hmac.compare_digest(hash_token(client_secret), client.client_secret_hash or ""):
-        raise AuthError("Invalid client credentials")
+    client = await authenticate_client(db, client_id, client_secret, allow_public=False)
 
     granted_scope = _validate_scopes(scope or "openid", client.scopes)
     token = create_access_token(
@@ -262,6 +297,8 @@ async def authorize(
 
     if code_challenge_method and code_challenge_method != "S256":
         raise ValidationError("Only S256 code_challenge_method is supported")
+    if is_public_client(client) and not code_challenge:
+        raise ValidationError("code_challenge is required for public clients (PKCE)")
 
     # Consent gate — check if user has previously approved this client+scope
     if client.require_consent:
@@ -323,9 +360,7 @@ async def token_exchange(
     Returns dict with access_token, id_token, token_type, expires_in, scope.
     """
     # Validate client credentials
-    client = await get_client(db, client_id)
-    if not hmac.compare_digest(hash_token(client_secret), client.client_secret_hash or ""):
-        raise AuthError("Invalid client credentials")
+    client = await authenticate_client(db, client_id, client_secret, allow_public=True)
 
     # Fetch and validate the authorization code
     result = await db.execute(
@@ -347,7 +382,10 @@ async def token_exchange(
     if auth_code.redirect_uri != redirect_uri:
         raise AuthError("redirect_uri mismatch")
 
-    # PKCE verification
+    # PKCE verification. A public client has no secret, so PKCE is its only
+    # proof that it started this flow.
+    if is_public_client(client) and not auth_code.code_challenge:
+        raise AuthError("PKCE is required for public clients")
     if auth_code.code_challenge:
         if not code_verifier:
             raise AuthError("code_verifier required (PKCE)")
@@ -492,9 +530,7 @@ async def refresh_token_exchange(
     If the presented token is already revoked, the entire token family is
     revoked (reuse detection). Returns same shape as token_exchange().
     """
-    client = await get_client(db, client_id)
-    if not hmac.compare_digest(hash_token(client_secret), client.client_secret_hash or ""):
-        raise AuthError("Invalid client credentials")
+    client = await authenticate_client(db, client_id, client_secret, allow_public=True)
 
     token_hash = hash_token(refresh_token)
     result = await db.execute(
@@ -672,9 +708,10 @@ async def rfc8693_token_exchange(
         )
 
     # Validate OIDC client
-    client = await get_client(db, client_id)
-    if not hmac.compare_digest(hash_token(client_secret), client.client_secret_hash or ""):
-        raise AuthError("invalid_client: client authentication failed")
+    client = await authenticate_client(
+        db, client_id, client_secret, allow_public=False,
+        message="invalid_client: client authentication failed",
+    )
 
     # Decode and validate the subject token
     payload = decode_token(subject_token)

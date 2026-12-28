@@ -42,6 +42,12 @@ class OIDCClient(Base):
     custom_claims: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # Whether consent is required (false = skip consent screen for trusted clients)
     require_consent: Mapped[bool] = mapped_column(Boolean, default=True)
+    # "none" marks a public client (a phone or browser app that cannot keep a
+    # secret): it has no secret and must use S256 PKCE. Anything else is a
+    # confidential client that authenticates with its secret.
+    token_endpoint_auth_method: Mapped[str] = mapped_column(
+        String(32), default="client_secret_post", server_default="client_secret_post"
+    )
     created_by: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())

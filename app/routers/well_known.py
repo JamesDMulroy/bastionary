@@ -4,12 +4,20 @@ Exposes:
   GET /.well-known/oauth-authorization-server   RFC 8414 AS metadata
   GET /.well-known/jwks.json                    JWKS public key set
   GET /.well-known/authzen-configuration        AuthZEN PDP metadata
+  GET /.well-known/openid-configuration         OpenID Connect discovery, at the
+                                                issuer root as the spec requires
 """
 from fastapi import APIRouter, Request
 from config import get_settings
 import services.jwt_keys as jwt_key_svc
+from routers.oidc import discovery as _oidc_discovery
 
 router = APIRouter(tags=["well-known"])
+
+# OpenID Connect Discovery 1.0 §4: clients fetch <issuer>/.well-known/openid-configuration.
+# The issuer is the site root, so the document must be served here too, not only
+# under /api/oidc. Same handler, same document.
+router.add_api_route("/openid-configuration", _oidc_discovery, methods=["GET"])
 
 
 def _base_url(request: Request) -> str:

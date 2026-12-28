@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Public OIDC clients for apps that cannot keep a secret, such as phone apps: register with `token_endpoint_auth_method: "none"`; they sign in and refresh with S256 PKCE and no secret, and cannot use machine grants or introspection (`docs/OIDC-CLIENTS.md`).
+- OIDC discovery is also served at the issuer's root, `/.well-known/openid-configuration`, as the OpenID Discovery spec requires.
+- Removed `POST /api/provision/setup` and `GET /api/provision/my-apps`, left over from the hosted service. They always failed (their table never existed) and let any signed-in user register a sign-in client that skipped the consent screen. Register clients with `POST /api/oidc/register` (`docs/OIDC-CLIENTS.md`).
+- Fixed: after a client secret was rotated, the old secret stopped working at once instead of at the end of its grace period.
+- Keep, a backend for apps built on Bastionary, now runs inside the main app under `/api/keep/v1` (`docs/KEEP.md`): per-tenant object storage with quotas, offline-first sync, full-text search, realtime channels with presence, and sharing through authorization tuples. Realtime runs as a single worker; `docs/KEEP.md` shows how to run it beside a multi-worker API.
+- **Breaking:** the old Keep integration routes are removed: `POST /api/rebac/check`, `GET /api/license/{tenant}`, `POST /api/audit/append` and `GET /api/sessions/revocation-stream`. For access checks use `POST /api/authz/v1/check` or the AuthZEN `/api/access/v1/evaluation`; Keep now checks access, writes its audit rows and closes revoked sockets itself.
 - Optional seller payments through your own Stripe, Paddle, PayPal, Lemon Squeezy or Coinbase Commerce account (`docs/PAYMENTS.md`): a verified webhook per provider issues a licence on purchase and revokes it on refund or cancel; `PAYMENT.PROVIDERS`, `PAYMENT.CHECKOUT`, `PAYMENT.PORTAL`, `PAYMENT.REFUND` and `PAYMENT.CANCEL` commands. Off until a provider is configured.
 - Admin pages for trials (`/trials`) and offline activation (`/offline`: issue, release and check signed licence files).
 - The command-line client gains `trial`, `payment` and `offline` command groups.

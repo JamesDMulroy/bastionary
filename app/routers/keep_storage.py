@@ -18,8 +18,9 @@ from routers.keep_common import audit, keep_error, resolve_tenant
 router = APIRouter(prefix="/storage", tags=["keep"])
 
 
-async def _access(db, request, user, tenant_id, bucket, relation, action):
-    if bucket != "*":
+async def _access(db, request, user, tenant_id, bucket, relation, action, *, tenant_wide=False):
+    # "*" (the whole tenant) is the server's own value for the usage route, never a client's bucket.
+    if not tenant_wide:
         # Validate first, so a refused request never writes an unchecked name to the audit log.
         check_name(bucket, field="bucket")
     try:
@@ -192,7 +193,7 @@ async def storage_usage(
 ):
     try:
         tenant_id = resolve_tenant(user, tenant)
-        await _access(db, request, user, tenant_id, "*", "admin", "USAGE")
+        await _access(db, request, user, tenant_id, "*", "admin", "USAGE", tenant_wide=True)
         return await keep_storage.tenant_usage(db, tenant_id=tenant_id)
     except (KeepError, KeepNameError) as exc:
         return keep_error(exc)

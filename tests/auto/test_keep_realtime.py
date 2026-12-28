@@ -325,3 +325,24 @@ def test_session_check_error_keeps_socket_open(env, monkeypatch):
     finally:
         ws_a.__exit__(None, None, None)
         ws_b.__exit__(None, None, None)
+
+
+def test_client_leaving_before_auth_is_not_an_error():
+    """A client that disconnects before signing in must not make the server close twice."""
+
+    class GoneSocket:
+        closed = 0
+
+        async def accept(self):
+            pass
+
+        async def receive_text(self):
+            raise WebSocketDisconnect(code=1001)
+
+        async def close(self, code=1000):
+            self.closed += 1
+            raise RuntimeError("Unexpected ASGI message 'websocket.close'")
+
+    sock = GoneSocket()
+    asyncio.run(keep_realtime.realtime(sock))
+    assert sock.closed == 1

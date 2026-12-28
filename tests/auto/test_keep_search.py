@@ -86,3 +86,11 @@ async def test_search_docs_count_toward_the_quota(db, monkeypatch):
     await index_doc(db, tenant_id="t", app_name="notes", doc_id="one", doc={"title": "b" * 40})
     with pytest.raises(KeepQuotaExceeded):
         await index_doc(db, tenant_id="t", app_name="notes", doc_id="two", doc={"title": "c" * 200})
+
+
+async def test_nul_and_lone_surrogates_are_refused(db):
+    """PostgreSQL cannot store either; refuse them as a bad request, not a server error."""
+    for doc in ({"x": "a\x00b"}, {"a\x00": "b"}, {"x": ["ok", "\x00"]}, {"x": "\ud800"}):
+        with pytest.raises(KeepBadRequest):
+            await index_doc(db, tenant_id="tenant-a", app_name="notes", doc_id="bad", doc=doc)
+    await index_doc(db, tenant_id="tenant-a", app_name="notes", doc_id="fine", doc={"x": "back\\u0000slash"})
