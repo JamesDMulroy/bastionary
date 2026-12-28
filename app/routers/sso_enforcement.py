@@ -7,7 +7,7 @@ from middleware.auth import require_superadmin
 from models.user import User
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/sso", tags=["sso"])
 
@@ -31,7 +31,7 @@ async def enforce_sso(
     except BastionError as e:
         return error_response("SSO.ENFORCE", e.code, e.message)
     except Exception as e:
-        return error_response("SSO.ENFORCE", "INTERNAL_ERROR", str(e))
+        return error_response("SSO.ENFORCE", "INTERNAL_ERROR", internal_message("SSO.ENFORCE", e))
 
 
 @router.get("/status/{org_id}")
@@ -47,4 +47,4 @@ async def sso_status(
     except BastionError as e:
         return error_response("SSO.STATUS", e.code, e.message)
     except Exception as e:
-        return error_response("SSO.STATUS", "INTERNAL_ERROR", str(e))
+        return error_response("SSO.STATUS", "INTERNAL_ERROR", internal_message("SSO.STATUS", e))

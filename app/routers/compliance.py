@@ -24,9 +24,9 @@ async def get_status(
     _: User = Depends(require_superadmin),
 ):
     try:
-        return success_response(await svc.get_compliance_status(db))
+        return success_response("COMPLIANCE.STATUS", await svc.get_compliance_status(db))
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.STATUS", e.code, e.message)
 
 
 @router.put("/status")
@@ -46,9 +46,9 @@ async def set_status(
             updated_by=str(admin.id),
         )
         await db.commit()
-        return success_response(result)
+        return success_response("COMPLIANCE.STATUS.UPDATE", result)
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.STATUS.UPDATE", e.code, e.message)
 
 
 @router.get("/audit-streams")
@@ -57,9 +57,9 @@ async def list_audit_streams(
     _: User = Depends(require_superadmin),
 ):
     try:
-        return success_response(await svc.list_audit_stream_targets(db))
+        return success_response("COMPLIANCE.AUDIT_STREAMS.LIST", await svc.list_audit_stream_targets(db))
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.AUDIT_STREAMS.LIST", e.code, e.message)
 
 
 @router.post("/audit-streams")
@@ -80,9 +80,9 @@ async def create_audit_stream(
             timeout_ms=body.timeout_ms,
         )
         await db.commit()
-        return success_response(result)
+        return success_response("COMPLIANCE.AUDIT_STREAMS.UPSERT", result)
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.AUDIT_STREAMS.UPSERT", e.code, e.message)
 
 
 @router.delete("/audit-streams/{name}")
@@ -94,9 +94,9 @@ async def delete_audit_stream(
     try:
         result = await svc.delete_audit_stream_target(db, name)
         await db.commit()
-        return success_response(result)
+        return success_response("COMPLIANCE.AUDIT_STREAMS.DELETE", result)
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.AUDIT_STREAMS.DELETE", e.code, e.message)
 
 
 @router.post("/audit-streams/{name}/test")
@@ -106,9 +106,9 @@ async def test_audit_stream(
     _: User = Depends(require_superadmin),
 ):
     try:
-        return success_response(await svc.test_audit_stream_target(db, name))
+        return success_response("COMPLIANCE.AUDIT_STREAMS.TEST", await svc.test_audit_stream_target(db, name))
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.AUDIT_STREAMS.TEST", e.code, e.message)
 
 
 @router.get("/dpas")
@@ -117,9 +117,9 @@ async def list_dpas(
     _: User = Depends(require_superadmin),
 ):
     try:
-        return success_response(await svc.list_dpas(db))
+        return success_response("COMPLIANCE.DPAS.LIST", await svc.list_dpas(db))
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.DPAS.LIST", e.code, e.message)
 
 
 @router.post("/dpas")
@@ -139,9 +139,9 @@ async def create_dpa(
             active=body.active,
         )
         await db.commit()
-        return success_response(result)
+        return success_response("COMPLIANCE.DPAS.CREATE", result)
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.DPAS.CREATE", e.code, e.message)
 
 
 @router.post("/dpas/accept")
@@ -161,9 +161,9 @@ async def accept_dpa(
             user_agent=request.headers.get("user-agent"),
         )
         await db.commit()
-        return success_response(result)
+        return success_response("COMPLIANCE.DPAS.ACCEPT", result)
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.DPAS.ACCEPT", e.code, e.message)
 
 
 @router.get("/dpas/acceptances")
@@ -174,6 +174,6 @@ async def list_dpa_acceptances(
     _: User = Depends(require_superadmin),
 ):
     try:
-        return success_response(await svc.list_dpa_acceptances(db, team_id=team_id, user_id=user_id))
+        return success_response("COMPLIANCE.DPAS.ACCEPTANCES", await svc.list_dpa_acceptances(db, team_id=team_id, user_id=user_id))
     except BastionError as e:
-        return error_response(e)
+        return error_response("COMPLIANCE.DPAS.ACCEPTANCES", e.code, e.message)

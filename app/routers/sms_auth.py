@@ -13,7 +13,7 @@ from middleware.auth import require_user
 from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/sms", tags=["mfa"])
 
@@ -54,7 +54,7 @@ async def send_code(
     except BastionError as e:
         return error_response("SMS.SEND_CODE", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.SEND_CODE", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.SEND_CODE", "INTERNAL_ERROR", internal_message("SMS.SEND_CODE", e))
 
 
 @router.post("/verify-code")
@@ -71,7 +71,7 @@ async def verify_code(
     except BastionError as e:
         return error_response("SMS.VERIFY_CODE", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.VERIFY_CODE", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.VERIFY_CODE", "INTERNAL_ERROR", internal_message("SMS.VERIFY_CODE", e))
 
 
 @router.post("/enroll")
@@ -88,7 +88,7 @@ async def enroll_phone(
     except BastionError as e:
         return error_response("SMS.ENROLL", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.ENROLL", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.ENROLL", "INTERNAL_ERROR", internal_message("SMS.ENROLL", e))
 
 
 @router.post("/confirm-enrollment")
@@ -105,7 +105,7 @@ async def confirm_enrollment(
     except BastionError as e:
         return error_response("SMS.CONFIRM_ENROLLMENT", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.CONFIRM_ENROLLMENT", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.CONFIRM_ENROLLMENT", "INTERNAL_ERROR", internal_message("SMS.CONFIRM_ENROLLMENT", e))
 
 
 @router.get("/status")
@@ -120,4 +120,4 @@ async def mfa_status(
     except BastionError as e:
         return error_response("SMS.STATUS", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.STATUS", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.STATUS", "INTERNAL_ERROR", internal_message("SMS.STATUS", e))

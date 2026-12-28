@@ -9,7 +9,7 @@ from typing import Any
 import services.par_service as par_svc
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
-from utils.errors import error_response, success_response
+from utils.errors import error_response, internal_message, success_response
 
 router = APIRouter(prefix="/oauth", tags=["par"])
 
@@ -57,7 +57,7 @@ async def pushed_authorization_request(body: PARRequest, request: Request):
         )
         return success_response("PAR.CREATE", result)
     except Exception as exc:
-        return error_response("PAR.CREATE", "PAR_ERROR", str(exc))
+        return error_response("PAR.CREATE", "PAR_ERROR", internal_message("PAR.CREATE", exc))
 
 
 @router.get("/par/stats")

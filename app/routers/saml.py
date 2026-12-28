@@ -24,7 +24,14 @@ from services.saml_auth import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
-from utils.errors import BastionError, NotFoundError, ValidationError, error_response, success_response
+from utils.errors import (
+    BastionError,
+    NotFoundError,
+    ValidationError,
+    error_response,
+    internal_message,
+    success_response,
+)
 from utils.redirect_safety import is_safe_return_url, saml_return_url_allowlist
 
 router = APIRouter(prefix="/auth/saml", tags=["saml"])
@@ -213,7 +220,7 @@ async def saml_acs(
     except BastionError as e:
         return error_response("SAML.ACS", e.code, e.message)
     except Exception as e:
-        return error_response("SAML.ACS", "SAML_ERROR", str(e))
+        return error_response("SAML.ACS", "SAML_ERROR", internal_message("SAML.ACS", e))
 
 
 @router.post("/slo")

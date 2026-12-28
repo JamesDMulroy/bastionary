@@ -2,6 +2,7 @@ from fastapi.responses import JSONResponse
 from services import audit as audit_service
 from services.keep_names import KeepNameError, check_tenant_id
 from services.keep_storage import KeepError
+from utils.errors import public_message
 
 
 def resolve_tenant(user, tenant: str | None) -> str:
@@ -14,7 +15,7 @@ def keep_error(exc) -> JSONResponse:
     if isinstance(exc, KeepNameError):
         return JSONResponse(
             status_code=400,
-            content={"error": "BAD_NAME", "message": str(exc), "field": exc.field},
+            content={"error": "BAD_NAME", "message": public_message(exc, "Invalid name"), "field": exc.field},
         )
     if isinstance(exc, KeepError):
         return JSONResponse(

@@ -26,7 +26,7 @@ from services.audit import log_command
 from services.fga_service import store_for
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import success_response
+from utils.errors import public_message, success_response
 
 router = APIRouter(prefix="/fga/model", tags=["fga"])
 require_fga_admin = require_permission("sys.admin")
@@ -141,7 +141,7 @@ async def validate_model(body: ValidateModelRequest, user=Depends(require_fga_ad
     try:
         model = parse_model(body.dsl)
     except DSLParseError as exc:
-        return success_response("FGA.MODEL.VALIDATE", {"valid": False, "errors": [str(exc)]})
+        return success_response("FGA.MODEL.VALIDATE", {"valid": False, "errors": [public_message(exc, "Invalid model")]})
     except (KeyError, ValueError, TypeError, AttributeError, RecursionError) as exc:
         return success_response("FGA.MODEL.VALIDATE",
                                 {"valid": False, "errors": [f"invalid model ({type(exc).__name__})"]})

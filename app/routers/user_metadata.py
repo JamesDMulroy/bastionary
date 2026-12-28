@@ -14,7 +14,7 @@ from services.user_metadata import (
     set_user_metadata,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, public_message, success_response
 
 router = APIRouter(prefix="/metadata", tags=["user-metadata"])
 
@@ -48,7 +48,7 @@ async def set_my_user_metadata(
         data = await set_user_metadata(db, user.id, body.metadata)
         return success_response("METADATA.SET", data)
     except ValueError as e:
-        return error_response("METADATA.SET", "VALIDATION_ERROR", str(e))
+        return error_response("METADATA.SET", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("METADATA.SET", e.code, e.message)
 
@@ -63,7 +63,7 @@ async def merge_my_user_metadata(
         data = await merge_user_metadata(db, user.id, body.metadata)
         return success_response("METADATA.MERGE", data)
     except ValueError as e:
-        return error_response("METADATA.MERGE", "VALIDATION_ERROR", str(e))
+        return error_response("METADATA.MERGE", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("METADATA.MERGE", e.code, e.message)
 
@@ -95,7 +95,7 @@ async def admin_set_app_metadata(
         data = await set_app_metadata(db, user_id, body.metadata)
         return success_response("METADATA.ADMIN.SET_APP", data)
     except ValueError as e:
-        return error_response("METADATA.ADMIN.SET_APP", "VALIDATION_ERROR", str(e))
+        return error_response("METADATA.ADMIN.SET_APP", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("METADATA.ADMIN.SET_APP", e.code, e.message)
 
@@ -111,7 +111,7 @@ async def admin_merge_app_metadata(
         data = await merge_app_metadata(db, user_id, body.metadata)
         return success_response("METADATA.ADMIN.MERGE_APP", data)
     except ValueError as e:
-        return error_response("METADATA.ADMIN.MERGE_APP", "VALIDATION_ERROR", str(e))
+        return error_response("METADATA.ADMIN.MERGE_APP", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("METADATA.ADMIN.MERGE_APP", e.code, e.message)
 
@@ -127,7 +127,7 @@ async def admin_set_user_metadata(
         data = await set_user_metadata(db, user_id, body.metadata)
         return success_response("METADATA.ADMIN.SET_USER", data)
     except ValueError as e:
-        return error_response("METADATA.ADMIN.SET_USER", "VALIDATION_ERROR", str(e))
+        return error_response("METADATA.ADMIN.SET_USER", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("METADATA.ADMIN.SET_USER", e.code, e.message)
 

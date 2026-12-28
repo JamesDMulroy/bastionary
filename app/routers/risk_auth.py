@@ -14,7 +14,7 @@ from services.anomaly_detection import check_login_anomaly
 from services.risk_engine import RiskEngine
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
-from utils.errors import BastionError, error_response
+from utils.errors import BastionError, error_response, internal_message
 
 router = APIRouter(tags=["auth", "risk"])
 
@@ -130,4 +130,4 @@ async def risk_auth(
     except BastionError as e:
         return error_response("RISK.AUTH", e.code, e.message)
     except Exception as e:
-        return error_response("RISK.AUTH", "RISK_ENGINE_ERROR", str(e))
+        return error_response("RISK.AUTH", "RISK_ENGINE_ERROR", internal_message("RISK.AUTH", e))

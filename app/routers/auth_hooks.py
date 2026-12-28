@@ -15,7 +15,7 @@ from services.auth_hooks import (
     update_hook,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, public_message, success_response
 
 router = APIRouter(prefix="/auth-hooks", tags=["auth-hooks"])
 
@@ -70,7 +70,7 @@ async def create_auth_hook(
         hook = await create_hook(db, **body.model_dump())
         return success_response("AUTH_HOOKS.CREATE", hook)
     except ValueError as e:
-        return error_response("AUTH_HOOKS.CREATE", "VALIDATION_ERROR", str(e))
+        return error_response("AUTH_HOOKS.CREATE", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("AUTH_HOOKS.CREATE", e.code, e.message)
 
@@ -103,7 +103,7 @@ async def update_auth_hook(
             return error_response("AUTH_HOOKS.UPDATE", "NOT_FOUND", f"Hook {hook_id} not found")
         return success_response("AUTH_HOOKS.UPDATE", hook)
     except ValueError as e:
-        return error_response("AUTH_HOOKS.UPDATE", "VALIDATION_ERROR", str(e))
+        return error_response("AUTH_HOOKS.UPDATE", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("AUTH_HOOKS.UPDATE", e.code, e.message)
 

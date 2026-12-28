@@ -17,7 +17,7 @@ from services.compliance import (
 )
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, NotFoundError, error_response, success_response
+from utils.errors import BastionError, NotFoundError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -373,7 +373,7 @@ async def admin_dashboard(
     except BastionError as e:
         return error_response("ADMIN.GET_DASHBOARD_STATS", e.code, e.message)
     except Exception as e:
-        return error_response("ADMIN.GET_DASHBOARD_STATS", "INTERNAL_ERROR", str(e))
+        return error_response("ADMIN.GET_DASHBOARD_STATS", "INTERNAL_ERROR", internal_message("ADMIN.GET_DASHBOARD_STATS", e))
 
 
 @router.get("/audit-log/integrity")

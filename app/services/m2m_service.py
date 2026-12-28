@@ -114,7 +114,8 @@ def introspect_m2m_token(token: str) -> dict:
             options={"verify_aud": False},
         )
     except JWTError as exc:
-        return {"active": False, "error": str(exc)}
+        logger.info("m2m.introspect_rejected reason=%s", type(exc).__name__)
+        return {"active": False, "error": "invalid_token"}
 
     jti = claims.get("jti", "")
     if jti in _REVOKED_JTIS:

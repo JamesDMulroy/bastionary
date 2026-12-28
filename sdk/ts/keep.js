@@ -16,7 +16,9 @@ export class KeepClient {
   constructor(baseUrl, { apiKey, token, tenant, fetch: fetchImpl, timeoutMs = 10000 } = {}) {
     if (typeof baseUrl !== "string" || !/^https?:\/\//.test(baseUrl)) throw new TypeError("baseUrl must use http or https");
     if (apiKey !== undefined && token !== undefined) throw new TypeError("apiKey and token are mutually exclusive");
-    this.#baseUrl = baseUrl.replace(/\/+$/, "");
+    let end = baseUrl.length;
+    while (end > 0 && baseUrl[end - 1] === "/") end -= 1;
+    this.#baseUrl = baseUrl.slice(0, end);
     this.#headers = { Accept: "application/json" };
     if (apiKey !== undefined) this.#headers["X-API-Key"] = apiKey;
     if (token !== undefined) this.#headers.Authorization = `Bearer ${token}`;

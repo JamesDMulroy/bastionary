@@ -12,7 +12,7 @@ require_admin = require_superadmin
 import services.backup as backup_svc
 from models.user import User
 from services.branding import branding_to_dict, get_or_create_branding, update_branding
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -53,7 +53,7 @@ async def create_backup(
     except BastionError as e:
         return error_response("ADMIN.BACKUP.CREATE", e.code, e.message)
     except Exception as e:
-        return error_response("ADMIN.BACKUP.CREATE", "BACKUP_ERROR", str(e))
+        return error_response("ADMIN.BACKUP.CREATE", "BACKUP_ERROR", internal_message("ADMIN.BACKUP.CREATE", e))
 
 
 @router.get("/backups")
@@ -117,7 +117,7 @@ async def get_organization_branding(
     except BastionError as e:
         return error_response("ADMIN.BRANDING.GET", e.code, e.message)
     except Exception as e:
-        return error_response("ADMIN.BRANDING.GET", "NOT_FOUND", str(e))
+        return error_response("ADMIN.BRANDING.GET", "NOT_FOUND", internal_message("ADMIN.BRANDING.GET", e))
 
 
 @router.put("/organizations/{id}/branding")
@@ -135,7 +135,7 @@ async def update_organization_branding_route(
     except BastionError as e:
         return error_response("ADMIN.BRANDING.UPDATE", e.code, e.message)
     except Exception as e:
-        return error_response("ADMIN.BRANDING.UPDATE", "NOT_FOUND", str(e))
+        return error_response("ADMIN.BRANDING.UPDATE", "NOT_FOUND", internal_message("ADMIN.BRANDING.UPDATE", e))
 
 
 # ── DB reset endpoint ─────────────────────────────────────────────────────────
@@ -188,7 +188,7 @@ async def reset_database(
     except BastionError as e:
         return error_response("ADMIN.RESET", e.code, e.message)
     except Exception as e:
-        return error_response("ADMIN.RESET", "RESET_ERROR", str(e))
+        return error_response("ADMIN.RESET", "RESET_ERROR", internal_message("ADMIN.RESET", e))
 
 
 # ── Per-tenant rate limit admin endpoints ─────────────────────────────────────

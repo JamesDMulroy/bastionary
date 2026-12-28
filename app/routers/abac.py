@@ -12,7 +12,7 @@ from middleware.auth import require_superadmin, require_user
 from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/abac", tags=["abac", "permissions"])
 
@@ -73,7 +73,7 @@ async def create_policy(
     except BastionError as e:
         return error_response("ABAC.CREATE_POLICY", e.code, e.message)
     except Exception as e:
-        return error_response("ABAC.CREATE_POLICY", "INTERNAL_ERROR", str(e))
+        return error_response("ABAC.CREATE_POLICY", "INTERNAL_ERROR", internal_message("ABAC.CREATE_POLICY", e))
 
 
 @router.get("/policies")
@@ -104,7 +104,7 @@ async def list_policies(
     except BastionError as e:
         return error_response("ABAC.LIST_POLICIES", e.code, e.message)
     except Exception as e:
-        return error_response("ABAC.LIST_POLICIES", "INTERNAL_ERROR", str(e))
+        return error_response("ABAC.LIST_POLICIES", "INTERNAL_ERROR", internal_message("ABAC.LIST_POLICIES", e))
 
 
 @router.put("/policies/{policy_id}")
@@ -131,7 +131,7 @@ async def update_policy(
     except BastionError as e:
         return error_response("ABAC.UPDATE_POLICY", e.code, e.message)
     except Exception as e:
-        return error_response("ABAC.UPDATE_POLICY", "INTERNAL_ERROR", str(e))
+        return error_response("ABAC.UPDATE_POLICY", "INTERNAL_ERROR", internal_message("ABAC.UPDATE_POLICY", e))
 
 
 @router.delete("/policies/{policy_id}")
@@ -147,7 +147,7 @@ async def delete_policy(
     except BastionError as e:
         return error_response("ABAC.DELETE_POLICY", e.code, e.message)
     except Exception as e:
-        return error_response("ABAC.DELETE_POLICY", "INTERNAL_ERROR", str(e))
+        return error_response("ABAC.DELETE_POLICY", "INTERNAL_ERROR", internal_message("ABAC.DELETE_POLICY", e))
 
 
 @router.post("/evaluate")
@@ -172,4 +172,4 @@ async def evaluate_access(
     except BastionError as e:
         return error_response("ABAC.EVALUATE", e.code, e.message)
     except Exception as e:
-        return error_response("ABAC.EVALUATE", "INTERNAL_ERROR", str(e))
+        return error_response("ABAC.EVALUATE", "INTERNAL_ERROR", internal_message("ABAC.EVALUATE", e))

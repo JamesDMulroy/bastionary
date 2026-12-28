@@ -213,13 +213,20 @@ def _serialize_user(user: User) -> dict[str, Any]:
     }
 
 
+_SCIM_ATTR = re.compile(r"[A-Za-z][\w.]*")
+
+
 def _parse_filter(filter_str: str | None) -> tuple[str | None, str | None]:
     if not filter_str:
         return None, None
-    match = re.match(r'^\s*([A-Za-z][\w.]*)\s+eq\s+"?([^"]+)"?\s*$', filter_str)
-    if not match:
-        raise ValidationError("Unsupported SCIM filter; only '<attr> eq <value>' is supported")
-    return match.group(1), match.group(2)
+    # Split by hand: one pass, no backtracking on hostile input.
+    parts = filter_str.strip().split(None, 2)
+    if len(parts) == 3 and parts[1] == "eq":
+        attr, value = parts[0], parts[2]
+        value = value.removeprefix('"').removesuffix('"')
+        if _SCIM_ATTR.fullmatch(attr) and value and '"' not in value:
+            return attr, value
+    raise ValidationError("Unsupported SCIM filter; only '<attr> eq <value>' is supported")
 
 
 async def scim_list_users(

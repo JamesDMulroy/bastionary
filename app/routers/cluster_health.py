@@ -20,7 +20,7 @@ from middleware.auth import require_superadmin
 from models.user import User
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from utils.errors import success_response
+from utils.errors import internal_message, success_response
 
 from config import get_settings
 
@@ -48,7 +48,8 @@ async def _check_postgres_replica_lag() -> dict[str, Any]:
             rows = [dict(r._mapping) for r in result]
         return {"backend": "postgres", "checked": True, "replicas": rows}
     except SQLAlchemyError as exc:
-        return {"backend": "postgres", "checked": False, "error": str(exc)[:200]}
+        internal_message("CLUSTER_HEALTH.REPLICATION", exc)
+        return {"backend": "postgres", "checked": False, "error": "replication query failed"}
 
 
 def _check_disk_usage(path: str = "/") -> dict[str, Any]:
@@ -67,7 +68,8 @@ def _check_disk_usage(path: str = "/") -> dict[str, Any]:
             "used_pct": round(pct, 2),
         }
     except OSError as exc:
-        return {"path": target, "error": str(exc)[:200]}
+        internal_message("CLUSTER_HEALTH.DISK", exc)
+        return {"path": target, "error": "disk usage unavailable"}
 
 
 def _check_redis_sentinel() -> dict[str, Any]:

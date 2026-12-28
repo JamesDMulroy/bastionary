@@ -84,9 +84,9 @@ async def send_code(
     # Dispatch SMS
     sent = await _dispatch_sms(target_phone, f"Your verification code is: {code}")
     if not sent:
-        logger.error("sms_send_failed user_id=%s phone=%s", user_id, _mask_phone(target_phone))
+        logger.error("sms_send_failed user_id=%s", user_id)
 
-    logger.info("sms_code_sent user_id=%s phone=%s", user_id, _mask_phone(target_phone))
+    logger.info("sms_code_sent user_id=%s", user_id)
     return {
         "sent": sent,
         "expires_at": expires_at.isoformat(),
@@ -239,7 +239,7 @@ async def _dispatch_sms(phone: str, message: str) -> bool:
         logger.warning("sms_provider_error: %s", exc)
 
     # Dev/test fallback — log code to console only
-    logger.info("SMS_DEV_FALLBACK to=%s (message not logged)", _mask_phone(phone))
+    logger.info("SMS_DEV_FALLBACK (recipient and message not logged)")
     return True  # Treat as sent in dev
 
 

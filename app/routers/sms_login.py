@@ -5,7 +5,7 @@ from database import get_db
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/auth/sms", tags=["sms-auth"])
 
@@ -37,7 +37,7 @@ async def send_code(
     except BastionError as e:
         return error_response("SMS.SEND_CODE", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.SEND_CODE", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.SEND_CODE", "INTERNAL_ERROR", internal_message("SMS.SEND_CODE", e))
 
 
 @router.post("/verify")
@@ -53,7 +53,7 @@ async def verify_code(
     except BastionError as e:
         return error_response("SMS.VERIFY_CODE", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.VERIFY_CODE", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.VERIFY_CODE", "INTERNAL_ERROR", internal_message("SMS.VERIFY_CODE", e))
 
 
 @router.post("/login")
@@ -69,4 +69,4 @@ async def sms_login(
     except BastionError as e:
         return error_response("SMS.LOGIN", e.code, e.message)
     except Exception as e:
-        return error_response("SMS.LOGIN", "INTERNAL_ERROR", str(e))
+        return error_response("SMS.LOGIN", "INTERNAL_ERROR", internal_message("SMS.LOGIN", e))

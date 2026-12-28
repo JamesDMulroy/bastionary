@@ -14,7 +14,7 @@ from middleware.auth import require_user
 from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, NotFoundError, error_response, success_response
+from utils.errors import BastionError, NotFoundError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/progressive-profile", tags=["profile"])
 
@@ -142,7 +142,7 @@ async def complete_step(
     except BastionError as e:
         return error_response("PROFILE.COMPLETE_STEP", e.code, e.message)
     except Exception as e:
-        return error_response("PROFILE.COMPLETE_STEP", "INTERNAL_ERROR", str(e))
+        return error_response("PROFILE.COMPLETE_STEP", "INTERNAL_ERROR", internal_message("PROFILE.COMPLETE_STEP", e))
 
 
 @router.post("/profile-picture")
@@ -164,7 +164,7 @@ async def set_profile_picture(
     except BastionError as e:
         return error_response("PROFILE.SET_PICTURE", e.code, e.message)
     except Exception as e:
-        return error_response("PROFILE.SET_PICTURE", "INTERNAL_ERROR", str(e))
+        return error_response("PROFILE.SET_PICTURE", "INTERNAL_ERROR", internal_message("PROFILE.SET_PICTURE", e))
 
 
 @router.get("/profile-picture")

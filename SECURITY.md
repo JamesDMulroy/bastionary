@@ -11,7 +11,7 @@
 
 **Do not open a public issue for security vulnerabilities.**
 
-Report security issues privately to: **https://github.com/JamesDMulroy/bastionary/security/advisories/new**
+Report security issues privately with GitHub private vulnerability reporting: **https://github.com/JamesDMulroy/bastionary/security/advisories/new**
 (also published at https://bastionary.com/.well-known/security.txt)
 
 Include:

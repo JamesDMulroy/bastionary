@@ -52,7 +52,11 @@ class LocalBackend:
 
     def _file(self, path: str) -> Path:
         root = self.root.resolve()
-        target = (root / path).resolve()
+        base = os.path.realpath(root)
+        joined = os.path.normpath(os.path.join(base, path))
+        if not joined.startswith(base + os.sep):
+            raise AssertionError("storage path escapes backend root")
+        target = Path(joined).resolve()
         try:
             target.relative_to(root)
         except ValueError:

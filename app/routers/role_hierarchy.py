@@ -12,7 +12,7 @@ from services.role_hierarchy import (
     set_parent_role,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, public_message, success_response
 
 router = APIRouter(prefix="/roles/hierarchy", tags=["roles", "hierarchy"])
 
@@ -45,7 +45,7 @@ async def get_hierarchy(
         data = await get_role_hierarchy(db, role_id)
         return success_response("ROLE.HIERARCHY.GET", data)
     except ValueError as e:
-        return error_response("ROLE.HIERARCHY.GET", "NOT_FOUND", str(e))
+        return error_response("ROLE.HIERARCHY.GET", "NOT_FOUND", public_message(e))
     except BastionError as e:
         return error_response("ROLE.HIERARCHY.GET", e.code, e.message)
 
@@ -62,7 +62,7 @@ async def set_role_parent(
         result = await set_parent_role(db, role_id, body.parent_role_id)
         return success_response("ROLE.HIERARCHY.SET_PARENT", result)
     except ValueError as e:
-        return error_response("ROLE.HIERARCHY.SET_PARENT", "VALIDATION_ERROR", str(e))
+        return error_response("ROLE.HIERARCHY.SET_PARENT", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("ROLE.HIERARCHY.SET_PARENT", e.code, e.message)
 
@@ -82,6 +82,6 @@ async def get_role_effective_permissions(
             "count": len(permissions),
         })
     except ValueError as e:
-        return error_response("ROLE.HIERARCHY.PERMISSIONS", "NOT_FOUND", str(e))
+        return error_response("ROLE.HIERARCHY.PERMISSIONS", "NOT_FOUND", public_message(e))
     except BastionError as e:
         return error_response("ROLE.HIERARCHY.PERMISSIONS", e.code, e.message)

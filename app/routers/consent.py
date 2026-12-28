@@ -24,7 +24,7 @@ from services.consent import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.client_ip import get_client_ip
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, public_message, success_response
 
 router = APIRouter(prefix="/consent", tags=["consent", "gdpr"])
 
@@ -142,7 +142,7 @@ async def record_my_consent(
                                        body.granted, ip=ip, user_agent=ua)
         return success_response("CONSENT.RECORD", result)
     except ValueError as e:
-        return error_response("CONSENT.RECORD", "VALIDATION_ERROR", str(e))
+        return error_response("CONSENT.RECORD", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("CONSENT.RECORD", e.code, e.message)
 

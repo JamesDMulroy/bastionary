@@ -27,7 +27,7 @@ Our community is dedicated to being inclusive and respectful. We welcome contrib
 
 ### Reporting and Confronting Unacceptable Behavior
 
-If you witness or encounter unacceptable behavior, please report it immediately to https://jamesmulroy.com. This will help us address the issue promptly and effectively.
+If you witness or encounter unacceptable behavior, please report it immediately through the contact page at https://jamesmulroy.com. This will help us address the issue promptly and effectively.
 
 ### Enforcement
 

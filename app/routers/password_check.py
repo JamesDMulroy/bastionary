@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 from services.password_strength import score_password, validate_password
-from utils.errors import error_response, success_response
+from utils.errors import error_response, internal_message, success_response
 
 router = APIRouter(prefix="/password", tags=["auth"])
 
@@ -24,4 +24,4 @@ async def check_password_strength(body: PasswordCheckRequest):
             result = score_password(body.password)
         return success_response("PASSWORD.CHECK", result)
     except Exception as e:
-        return error_response("PASSWORD.CHECK", "CHECK_FAILED", str(e))
+        return error_response("PASSWORD.CHECK", "CHECK_FAILED", internal_message("PASSWORD.CHECK", e))

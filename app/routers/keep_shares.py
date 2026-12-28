@@ -6,6 +6,7 @@ from models.user import User
 from services import fga_service
 from services.keep_names import KeepNameError, check_name, check_tenant_id
 from sqlalchemy import func, select
+from utils.errors import public_message
 
 from routers.keep_common import audit
 
@@ -23,7 +24,7 @@ class _ShareError(ValueError):
 
 def _bad(exc):
     if isinstance(exc, KeepNameError):
-        return JSONResponse(status_code=400, content={"error": "BAD_NAME", "message": str(exc), "field": exc.field})
+        return JSONResponse(status_code=400, content={"error": "BAD_NAME", "message": public_message(exc, "Invalid name"), "field": exc.field})
     return JSONResponse(status_code=400, content={"error": "BAD_REQUEST", "message": exc.message, "field": exc.field})
 
 

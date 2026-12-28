@@ -1,6 +1,10 @@
 
 
+import logging
+
 from fastapi.responses import JSONResponse
+
+_log = logging.getLogger("bastionary.errors")
 
 
 class BastionError(Exception):
@@ -54,3 +58,29 @@ def success_response(command: str, data: dict | list | None = None) -> dict:
 
 def api_error(command: str, e: BastionError) -> JSONResponse:
     return JSONResponse(status_code=e.status, content=error_response(command, e.code, e.message))
+
+
+def internal_message(command: str, exc: BaseException, message: str = "An internal error occurred") -> str:
+    """Log an unexpected failure and return a fixed message for the client.
+
+    The exception text stays in the server log: it can carry SQL, paths or
+    upstream responses that a caller has no business seeing.
+    """
+    _log.error("%s failed", command, exc_info=(type(exc), exc, exc.__traceback__))
+    return message
+
+
+_PUBLIC_MAX = 300
+
+
+def public_message(exc: BaseException, fallback: str = "Invalid request") -> str:
+    """Return the message a validation error was raised with, or a fallback.
+
+    Only a short single-line message that the code itself raised is passed
+    through; anything that looks like a rendered traceback is replaced.
+    """
+    args = getattr(exc, "args", ())
+    msg = args[0] if args and isinstance(args[0], str) else ""
+    if not msg or len(msg) > _PUBLIC_MAX or chr(10) in msg or "Traceback" in msg:
+        return fallback
+    return msg

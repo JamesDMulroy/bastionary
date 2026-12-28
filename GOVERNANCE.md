@@ -30,4 +30,4 @@ Bastionary is a single-maintainer model, where decisions are made by the primary
 
 ### Contact
 
-* For any questions, concerns, or contributions, please reach out to the maintainer at [jamesmulroy.com](https://jamesmulroy.com).
+* For any questions, concerns, or contributions, please reach out to the maintainer through [jamesmulroy.com](https://jamesmulroy.com).

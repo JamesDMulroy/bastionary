@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import error_response, success_response
+from utils.errors import error_response, internal_message, success_response
 
 router = APIRouter(prefix="/m2m", tags=["m2m"])
 
@@ -49,7 +49,7 @@ async def issue_m2m_token(
         )
         return success_response("M2M.TOKEN", result)
     except Exception as exc:
-        return error_response("M2M.TOKEN", "M2M_ERROR", str(exc))
+        return error_response("M2M.TOKEN", "M2M_ERROR", internal_message("M2M.TOKEN", exc))
 
 
 @router.post("/introspect")

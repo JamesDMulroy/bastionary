@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from middleware.auth import require_superadmin
 from models.user import User
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/admin/tenant", tags=["admin"])
 
@@ -23,4 +23,4 @@ async def verify_tenant_isolation(
     except BastionError as e:
         return error_response("SYS.TENANT.VERIFY_ISOLATION", e.code, e.message)
     except Exception as e:
-        return error_response("SYS.TENANT.VERIFY_ISOLATION", "INTERNAL_ERROR", str(e))
+        return error_response("SYS.TENANT.VERIFY_ISOLATION", "INTERNAL_ERROR", internal_message("SYS.TENANT.VERIFY_ISOLATION", e))

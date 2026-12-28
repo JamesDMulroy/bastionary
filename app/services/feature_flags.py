@@ -238,7 +238,7 @@ async def get_team_overrides(db: AsyncSession, team_id: str) -> dict[str, bool]:
 
 def _hash_user_to_bucket(user_id: str, flag_code: str) -> int:
     """Deterministic hash of user+flag to 0-99 for percentage rollout."""
-    h = hashlib.md5(f"{user_id}:{flag_code}".encode()).hexdigest()
+    h = hashlib.sha256(f"{user_id}:{flag_code}".encode()).hexdigest()
     return int(h[:8], 16) % 100
 
 

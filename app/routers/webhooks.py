@@ -8,7 +8,7 @@ from models.webhook import WebhookDeadLetter
 from pydantic import BaseModel, Field
 from services.webhook_service import EVENT_TYPES, WebhookService
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import error_response, success_response
+from utils.errors import error_response, internal_message, public_message, success_response
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -102,7 +102,7 @@ async def create_webhook(
         )
         return success_response("WEBHOOKS.CREATE", _serialize_endpoint(endpoint))
     except ValueError as e:
-        return error_response("WEBHOOKS.CREATE", "VALIDATION_ERROR", str(e))
+        return error_response("WEBHOOKS.CREATE", "VALIDATION_ERROR", public_message(e))
 
 
 @router.get("")
@@ -158,7 +158,7 @@ async def update_webhook(
             return error_response("WEBHOOKS.UPDATE", "NOT_FOUND", "Webhook endpoint not found")
         return success_response("WEBHOOKS.UPDATE", _serialize_endpoint(endpoint))
     except ValueError as e:
-        return error_response("WEBHOOKS.UPDATE", "VALIDATION_ERROR", str(e))
+        return error_response("WEBHOOKS.UPDATE", "VALIDATION_ERROR", public_message(e))
 
 
 @router.delete("/{endpoint_id}")
@@ -277,9 +277,9 @@ async def pause_webhook(
             return error_response("WEBHOOKS.PAUSE", "NOT_FOUND", f"Endpoint {endpoint_id} not found")
         return success_response("WEBHOOKS.PAUSE", {**_serialize_endpoint(ep), "paused": True})
     except ValueError as e:
-        return error_response("WEBHOOKS.PAUSE", "VALIDATION_ERROR", str(e))
+        return error_response("WEBHOOKS.PAUSE", "VALIDATION_ERROR", public_message(e))
     except Exception as e:
-        return error_response("WEBHOOKS.PAUSE", "INTERNAL_ERROR", str(e))
+        return error_response("WEBHOOKS.PAUSE", "INTERNAL_ERROR", internal_message("WEBHOOKS.PAUSE", e))
 
 
 @router.post("/{endpoint_id}/resume")
@@ -298,9 +298,9 @@ async def resume_webhook(
             return error_response("WEBHOOKS.RESUME", "NOT_FOUND", f"Endpoint {endpoint_id} not found")
         return success_response("WEBHOOKS.RESUME", {**_serialize_endpoint(ep), "paused": False})
     except ValueError as e:
-        return error_response("WEBHOOKS.RESUME", "VALIDATION_ERROR", str(e))
+        return error_response("WEBHOOKS.RESUME", "VALIDATION_ERROR", public_message(e))
     except Exception as e:
-        return error_response("WEBHOOKS.RESUME", "INTERNAL_ERROR", str(e))
+        return error_response("WEBHOOKS.RESUME", "INTERNAL_ERROR", internal_message("WEBHOOKS.RESUME", e))
 
 
 @router.post("/queue/process")
@@ -351,4 +351,4 @@ async def verify_signature(body: VerifySignatureRequest):
         valid = _hmac.compare_digest(expected, provided)
         return success_response("WEBHOOK.SIGNATURE.VERIFY", {"valid": valid})
     except Exception as e:
-        return error_response("WEBHOOK.SIGNATURE.VERIFY", "INTERNAL_ERROR", str(e))
+        return error_response("WEBHOOK.SIGNATURE.VERIFY", "INTERNAL_ERROR", internal_message("WEBHOOK.SIGNATURE.VERIFY", e))

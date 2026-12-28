@@ -13,7 +13,7 @@ from services.custom_claims import (
     set_public_claims,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, public_message, success_response
 
 router = APIRouter(prefix="/claims", tags=["custom-claims"])
 
@@ -62,7 +62,7 @@ async def admin_set_public_claims(
         data = await set_public_claims(db, user_id, body.claims)
         return success_response("CLAIMS.SET_PUBLIC", data)
     except ValueError as e:
-        return error_response("CLAIMS.SET_PUBLIC", "VALIDATION_ERROR", str(e))
+        return error_response("CLAIMS.SET_PUBLIC", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("CLAIMS.SET_PUBLIC", e.code, e.message)
 
@@ -78,7 +78,7 @@ async def admin_set_private_claims(
         data = await set_private_claims(db, user_id, body.claims)
         return success_response("CLAIMS.SET_PRIVATE", data)
     except ValueError as e:
-        return error_response("CLAIMS.SET_PRIVATE", "VALIDATION_ERROR", str(e))
+        return error_response("CLAIMS.SET_PRIVATE", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("CLAIMS.SET_PRIVATE", e.code, e.message)
 
@@ -94,7 +94,7 @@ async def admin_merge_public_claims(
         data = await merge_public_claims(db, user_id, body.claims)
         return success_response("CLAIMS.MERGE_PUBLIC", data)
     except ValueError as e:
-        return error_response("CLAIMS.MERGE_PUBLIC", "VALIDATION_ERROR", str(e))
+        return error_response("CLAIMS.MERGE_PUBLIC", "VALIDATION_ERROR", public_message(e))
     except BastionError as e:
         return error_response("CLAIMS.MERGE_PUBLIC", e.code, e.message)
 

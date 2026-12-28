@@ -7,7 +7,7 @@ from models.user import User
 from pydantic import BaseModel
 from services.access_control import AccessControlService
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import error_response, success_response
+from utils.errors import error_response, public_message, success_response
 
 router = APIRouter(prefix="/access", tags=["access-control"])
 
@@ -46,7 +46,7 @@ async def create_rule(
             created_by=user.id,
         )
     except ValueError as e:
-        return error_response("ACCESS.CREATE_RULE", "VALIDATION_ERROR", str(e))
+        return error_response("ACCESS.CREATE_RULE", "VALIDATION_ERROR", public_message(e))
     return success_response("ACCESS.CREATE_RULE", rule)
 
 

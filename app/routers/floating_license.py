@@ -9,7 +9,7 @@ from middleware.auth import require_superadmin, require_user
 from models.user import User
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import BastionError, error_response, success_response
+from utils.errors import BastionError, error_response, internal_message, success_response
 
 router = APIRouter(prefix="/licenses/floating", tags=["license", "floating"])
 
@@ -65,7 +65,7 @@ async def create_floating_license(
     except BastionError as e:
         return error_response("LICENSE.CREATE_FLOATING", e.code, e.message)
     except Exception as e:
-        return error_response("LICENSE.CREATE_FLOATING", "INTERNAL_ERROR", str(e))
+        return error_response("LICENSE.CREATE_FLOATING", "INTERNAL_ERROR", internal_message("LICENSE.CREATE_FLOATING", e))
 
 
 @router.get("/{license_id}/active-seats")
