@@ -39,6 +39,12 @@ class HostedPagesShipped(unittest.TestCase):
                 hits.append(page.name)
         self.assertEqual(hits, [])
 
+    def test_no_page_points_at_a_hosted_service(self):
+        """Bastionary is download-only: examples point at your own server."""
+        root = APP.parent
+        files = sorted(HOSTED.glob("*.html")) + sorted((root / "docs").rglob("*.md")) + [root / "README.md"]
+        hits = [str(f.relative_to(root)) for f in files if "app.bastionary.com" in f.read_text(encoding="utf-8")]
+        self.assertEqual(hits, [])
 
 if __name__ == "__main__":
     unittest.main()

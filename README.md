@@ -3,6 +3,9 @@
 Free, open-source, self-hosted identity, authorization and licensing for your apps.
 You run it on your own infrastructure and you own your data.
 
+There is no hosted service and nothing to sign up for: you download it and run it on your own
+Linux server, with Docker or Python 3.12 and PostgreSQL 16.
+
 Bastionary is a FastAPI backend that gives your product:
 
 - **Authentication**: passwords, JWT access/refresh tokens, MFA (TOTP, email OTP, WebAuthn), magic links, API keys, device flow.

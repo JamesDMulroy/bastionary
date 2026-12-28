@@ -25,7 +25,7 @@ what it may call: `decision-only` for checks, `tuple-writer` for tuples,
 ```python
 from bastionary_authz import BastionaryClient, BastionaryError
 
-bz = BastionaryClient("https://app.bastionary.com", api_key="bk_...")
+bz = BastionaryClient("https://auth.example.com", api_key="bk_...")
 if bz.check("user:42", "viewer", "doc:readme")["allowed"]:
     ...
 bz.write_tuple("doc", "readme", "editor", "user", "42")
@@ -39,7 +39,7 @@ Install from the repository: `pip install ./sdk/python`.
 ```js
 import { BastionaryClient, BastionaryError } from "@bastionary/authz";
 
-const bz = new BastionaryClient("https://app.bastionary.com", { apiKey: "bk_..." });
+const bz = new BastionaryClient("https://auth.example.com", { apiKey: "bk_..." });
 const { allowed } = await bz.check("user:42", "viewer", "doc:readme");
 await bz.writeTuple({ objectType: "doc", objectId: "readme", relation: "editor",
                       subjectType: "user", subjectId: "42" });
@@ -76,7 +76,7 @@ space, whatever `tenant` is set to.
 ```python
 from bastionary_authz import KeepClient
 
-keep = KeepClient("https://app.bastionary.com", token=access_token)
+keep = KeepClient("https://auth.example.com", token=access_token)
 keep.put_object("photos", "2026/cat.png", png_bytes, content_type="image/png")
 data = keep.get_object("photos", "2026/cat.png")
 page = keep.list_keys("photos", prefix="2026/")
@@ -91,7 +91,7 @@ keep.share("bucket", "photos", friend_id, "read")  # friend reads with tenant=yo
 ```js
 import { KeepClient } from "@bastionary/authz";
 
-const keep = new KeepClient("https://app.bastionary.com", { token: accessToken });
+const keep = new KeepClient("https://auth.example.com", { token: accessToken });
 await keep.putObject("photos", "2026/cat.png", pngBytes, { contentType: "image/png" });
 const data = await keep.getObject("photos", "2026/cat.png"); // Uint8Array
 const { items, next_cursor } = await keep.listKeys("photos", { prefix: "2026/" });

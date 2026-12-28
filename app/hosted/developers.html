@@ -218,8 +218,8 @@
           <button class="copy-btn" data-copy-group="qs">Copy</button>
         </div>
         <pre class="code-body mono" data-group="qs" data-lang="curl">
-<span class="c"># 1. Sign up (or skip if you already have an account)</span>
-curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+<span class="c"># 1. Create a user on your server (skip if you already have one)</span>
+curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
   -d <span class="s">'{
     "command": "AUTH.SIGNUP",
@@ -231,7 +231,7 @@ curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
   }'</span>
 
 <span class="c"># 2. Log in → you get access_token + refresh_token</span>
-curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
   -d <span class="s">'{
     "command": "AUTH.LOGIN",
@@ -242,13 +242,13 @@ curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
   }'</span>
 
 <span class="c"># 3. Use the token on any protected command</span>
-curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
+curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
   -H <span class="s">"Authorization: Bearer $ACCESS_TOKEN"</span> \
   -d <span class="s">'{"command":"USER.ME","params":{}}'</span></pre>
 
         <pre class="code-body mono hide" data-group="qs" data-lang="js">
-<span class="k">const</span> BASE = <span class="s">"https://app.bastionary.com/api/v1/execute"</span>;
+<span class="k">const</span> BASE = <span class="s">"https://auth.example.com/api/v1/execute"</span>;
 
 <span class="k">async function</span> <span class="p">exec</span>(command, params = {}, token = <span class="k">null</span>) {
   <span class="k">const</span> headers = { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> };
@@ -273,7 +273,7 @@ curl <span class="s">"https://app.bastionary.com/api/v1/execute"</span> \
         <pre class="code-body mono hide" data-group="qs" data-lang="py">
 <span class="k">import</span> httpx
 
-BASE = <span class="s">"https://app.bastionary.com/api/v1/execute"</span>
+BASE = <span class="s">"https://auth.example.com/api/v1/execute"</span>
 
 <span class="k">def</span> <span class="p">exec_cmd</span>(command, params=<span class="k">None</span>, token=<span class="k">None</span>):
     headers = {<span class="s">"Content-Type"</span>: <span class="s">"application/json"</span>}
@@ -303,7 +303,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
     token: <span class="p">Option</span>&lt;&amp;<span class="k">str</span>&gt;,
 ) -&gt; <span class="p">anyhow::Result</span>&lt;serde_json::Value&gt; {
     <span class="k">let mut</span> req = client
-        .post(<span class="s">"https://app.bastionary.com/api/v1/execute"</span>)
+        .post(<span class="s">"https://auth.example.com/api/v1/execute"</span>)
         .json(&amp;json!({ <span class="s">"command"</span>: command, <span class="s">"params"</span>: params }));
     <span class="k">if let</span> <span class="p">Some</span>(t) = token {
         req = req.bearer_auth(t);
@@ -668,7 +668,7 @@ await fetch('/api/v1/execute', {
   "command": "SOCIAL.AUTH_URL",
   "params": {
     "provider": "google",
-    "redirect_uri": "https://app.bastionary.com/api/auth/social/google/callback"
+    "redirect_uri": "https://auth.example.com/api/auth/social/google/callback"
   }
 }</pre>
       <pre class="code-body mono mt-3" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">GET /api/auth/social/google
@@ -680,7 +680,7 @@ POST /api/v1/execute
   "params": {
     "provider": "google",
     "code": "&lt;provider callback code&gt;",
-    "redirect_uri": "https://app.bastionary.com/api/auth/social/google/callback"
+    "redirect_uri": "https://auth.example.com/api/auth/social/google/callback"
   }
 }</pre>
       <p class="muted mt-3 text-sm">Linked-account management lives under <span class="mono text-white">AUTH.SOCIAL_LINKED</span> and <span class="mono text-white">AUTH.SOCIAL_UNLINK</span>. On first social login, Bastionary normalizes the upstream profile into the same user/session pipeline as password login.</p>
@@ -711,7 +711,7 @@ POST /api/v1/execute
 
       <div class="h-md mt-6 mb-2">Step 2 — Exchange credentials for a token</div>
       <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># curl</span>
-curl -X POST https://app.bastionary.com/api/m2m/token \
+curl -X POST https://auth.example.com/api/m2m/token \
   -H "Content-Type: application/json" \
   -d '{
     "client_id": "demo-worker",
@@ -722,7 +722,7 @@ curl -X POST https://app.bastionary.com/api/m2m/token \
   }'
 
 <span style="color:#f4a56a"># Python</span>
-resp = requests.post("https://app.bastionary.com/api/m2m/token", json={
+resp = requests.post("https://auth.example.com/api/m2m/token", json={
     "client_id": os.environ["BASTION_CLIENT_ID"],
     "client_secret": os.environ["BASTION_CLIENT_SECRET"],
     "scopes": ["read"],
@@ -731,7 +731,7 @@ resp = requests.post("https://app.bastionary.com/api/m2m/token", json={
 token = resp.json()["data"]["access_token"]</pre>
 
       <div class="h-md mt-6 mb-2">Step 3 — Call the API</div>
-      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">curl -X POST https://app.bastionary.com/api/v1/execute \
+      <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto">curl -X POST https://auth.example.com/api/v1/execute \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"command":"USER.LIST","limit":50}'</pre>
@@ -766,7 +766,7 @@ POST /api/v1/execute
       <p class="muted mt-6 text-sm">Introspection validates an M2M token's signature, revocation state, and <span class="mono text-white">m2m</span> token type. It requires no auth, so resource servers can call it freely to verify a presented token before honoring a request. An expired, revoked, or non-M2M token returns <span class="mono text-white">{"active": false, "error": "..."}</span>.</p>
       <div class="h-md mt-6 mb-2">Step 4 — Introspect a token</div>
       <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Introspect — no auth required</span>
-curl -X POST https://app.bastionary.com/api/m2m/introspect \
+curl -X POST https://auth.example.com/api/m2m/introspect \
   -H "Content-Type: application/json" \
   -d '{"token": "&lt;access_token&gt;"}'
 
@@ -785,7 +785,7 @@ curl -X POST https://app.bastionary.com/api/m2m/introspect \
       <p class="muted mt-6 text-sm">Revocation requires a superadmin Bearer token. It takes the token's <span class="mono text-white">jti</span> — returned by <span class="mono text-white">M2M.TOKEN</span> at issuance or surfaced by introspection — and takes effect immediately, so every later introspection of that <span class="mono text-white">jti</span> returns <span class="mono text-white">active: false</span>.</p>
       <div class="h-md mt-6 mb-2">Step 5 — Revoke a token</div>
       <pre class="code-body mono mt-2" style="background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;font-size:12px;overflow-x:auto"><span style="color:#f4a56a"># Revoke — superadmin token required</span>
-curl -X POST https://app.bastionary.com/api/m2m/revoke \
+curl -X POST https://auth.example.com/api/m2m/revoke \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"jti": "&lt;jti from token issuance&gt;"}'
@@ -819,7 +819,7 @@ curl -X POST https://app.bastionary.com/api/m2m/revoke \
       <ol class="mt-4 space-y-3 text-sm text-white/80" style="padding-left:1.2em;list-style:decimal">
         <li><strong class="text-white">Export users</strong> — Use the Auth0 Management API: <span class="mono">GET /api/v2/users?per_page=100</span>. Export email, sub, app_metadata, and user_metadata fields.</li>
         <li><strong class="text-white">Import users</strong> — Call <span class="mono text-white">USER.BULK_IMPORT</span> with the exported JSON. Map: <span class="mono">sub → external_id</span>, <span class="mono">email → email</span>, <span class="mono">app_metadata → metadata_json</span>.</li>
-        <li><strong class="text-white">Update OIDC config</strong> — Replace your Auth0 domain (<span class="mono">yourapp.auth0.com</span>) with <span class="mono text-white">app.bastionary.com</span> in your application config.</li>
+        <li><strong class="text-white">Update OIDC config</strong> — Replace your Auth0 domain (<span class="mono">yourapp.auth0.com</span>) with your own Bastionary server&rsquo;s address in your application config.</li>
         <li><strong class="text-white">Swap SDK</strong> — Replace <span class="mono">auth0</span> package with <span class="mono text-white">@bastionary/sdk</span>. The command surface maps 1:1 for login, signup, token refresh, and MFA.</li>
         <li><strong class="text-white">Update redirect URIs</strong> — In your OAuth app config, update the allowed callback URL to your Bastionary instance. Test the full login → token → verify flow.</li>
       </ol>
@@ -947,7 +947,7 @@ curl -X POST $BASTION_HOST/api/v1/execute \
 npm install bastionary-js
 
 <span style="color:#f4a56a"># .env.local</span>
-NEXT_PUBLIC_BASTIONARY_URL=https://app.bastionary.com
+NEXT_PUBLIC_BASTIONARY_URL=https://auth.example.com
 BASTIONARY_APP_ID=your_app_id</pre>
       <div class="mt-4">
         <div class="h-md mb-2">middleware.ts</div>
@@ -985,7 +985,7 @@ npm install bastionary-js</pre>
 <span style="color:#7dd3fc">import</span> App <span style="color:#7dd3fc">from</span> <span style="color:#86efac">'./App'</span>
 
 createRoot(document.getElementById(<span style="color:#86efac">'root'</span>)!).render(
-  &lt;BastionaryProvider url=<span style="color:#86efac">"https://app.bastionary.com"</span>&gt;
+  &lt;BastionaryProvider url=<span style="color:#86efac">"https://auth.example.com"</span>&gt;
     &lt;App /&gt;
   &lt;/BastionaryProvider&gt;
 )</pre>
@@ -1017,7 +1017,7 @@ pip install bastionary python-jose[cryptography] httpx</pre>
 <span style="color:#7dd3fc">from</span> fastapi <span style="color:#7dd3fw">import</span> Depends, HTTPException, status
 <span style="color:#7dd3fc">from</span> fastapi.security <span style="color:#7dd3fw">import</span> OAuth2PasswordBearer
 
-BASTIONARY_URL = <span style="color:#86efac">"https://app.bastionary.com"</span>
+BASTIONARY_URL = <span style="color:#86efac">"https://auth.example.com"</span>
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span style="color:#86efac">"/token"</span>)
 
 <span style="color:#f4a56a">_jwks_cache</span> = None
@@ -1063,7 +1063,7 @@ go get github.com/MicahParks/keyfunc/v3</pre>
     jwt <span style="color:#86efac">"github.com/golang-jwt/jwt/v5"</span>
 )
 
-<span style="color:#7dd3fc">const</span> jwksURL = <span style="color:#86efac">"https://app.bastionary.com/.well-known/jwks.json"</span>
+<span style="color:#7dd3fc">const</span> jwksURL = <span style="color:#86efac">"https://auth.example.com/.well-known/jwks.json"</span>
 
 <span style="color:#7dd3fc">var</span> jwks, _ = keyfunc.NewDefaultCtx(context.Background(), []<span style="color:#7dd3fc">string</span>{jwksURL})
 
