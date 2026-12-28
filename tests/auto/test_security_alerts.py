@@ -65,9 +65,6 @@ async def alert_db(monkeypatch):
             listed = {table.name for table in tables}
             tables.extend(t for t in Base.metadata.sorted_tables if t.name not in listed)
             await connection.run_sync(lambda sync: Base.metadata.create_all(sync, tables=tables))
-            await connection.execute(text(
-                "INSERT INTO security_alert_cursor (id, start_event_id, last_event_id) VALUES (1, 0, 0)"
-            ))
         maker = async_sessionmaker(engine, expire_on_commit=False)
         # Out-of-band writers (failed-attempt counters) open their own session:
         # point them at this test schema, not the default application database.
@@ -103,6 +100,16 @@ async def _add_events(factory, events: list[SecurityAuditEntry]) -> list[int]:
 
 @pytest.mark.asyncio
 # covers: BAS-037
+async def test_create_all_seeds_the_alert_cursor(alert_db):
+    # covers: BAS-037
+    """A fresh install is built by create_all, not by the seeding migration."""
+    async with alert_db() as db:
+        cursor = await db.get(SecurityAlertCursor, 1)
+        assert cursor is not None and cursor.start_event_id == 0 and cursor.last_event_id == 0
+        assert await process_denial_event(alert_db) is False
+
+
+@pytest.mark.asyncio
 async def test_privileged_signin_requires_fresh_active_platform_superadmin_and_session(alert_db, monkeypatch):
     # covers: BAS-037
     from config import get_settings
