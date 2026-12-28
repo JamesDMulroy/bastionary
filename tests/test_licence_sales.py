@@ -797,6 +797,9 @@ async def test_app_deactivate_without_login_frees_a_device(db, sales, mail):
 
     out = await deactivate_license(db, key=key, machine_fingerprint="machine-aaaa", requester=None)
     assert out["deactivated"] is True
+    # The reply counts active machines, not free slots (it once echoed activations_remaining).
+    assert out["activation_count"] == 1
+    assert out["tier"] is not None
     machines = await tokens.my_machines(db, license_key=key)
     assert machines["activation_count"] == 1 and len(machines["machines"]) == 1
     # The freed slot can be used again.

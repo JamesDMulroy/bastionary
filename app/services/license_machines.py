@@ -155,5 +155,7 @@ async def deactivate_machine(
         "license_key": license_key,
         "machine_fingerprint": machine_fingerprint,
         "deactivated_at": now.isoformat(),
+        "tier": lic.tier,
+        "activation_count": lic.activation_count,
         "activations_remaining": lic.max_activations - lic.activation_count,
     }

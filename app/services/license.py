@@ -245,8 +245,8 @@ async def deactivate_license(
         return {
             "deactivated": True,
             "license_id": result["license_id"],
-            "tier": None,  # not tracked in machines service result
-            "activation_count": result.get("activations_remaining", 0),
+            "tier": result["tier"],
+            "activation_count": result["activation_count"],
             "activations_remaining": result["activations_remaining"],
         }
     except ValidationError:
