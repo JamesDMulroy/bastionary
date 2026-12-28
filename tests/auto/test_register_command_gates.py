@@ -49,6 +49,53 @@ async def test_command_refuses_missing_captcha(db_session, monkeypatch):
     assert exc.value.code == "CAPTCHA_FAILED"
 
 
+async def test_command_passes_client_ip_to_captcha(db_session, monkeypatch):
+    monkeypatch.setattr(definitions, "get_settings", lambda: _Settings(True))
+    monkeypatch.setattr(definitions, "is_captcha_enabled", lambda: True)
+    seen = {}
+
+    async def ok(token, ip=None):
+        seen.update(token=token, ip=ip)
+        return {"success": True}
+
+    monkeypatch.setattr(definitions, "verify_captcha", ok)
+    await definitions.auth_register(db_session, None, captcha_token="t1", client_ip="203.0.113.7", **PARAMS)
+    assert seen == {"token": "t1", "ip": "203.0.113.7"}
+
+
+async def test_login_command_requires_captcha(db_session, monkeypatch):
+    monkeypatch.setattr(definitions, "is_captcha_enabled", lambda: True)
+
+    async def fail(token, ip=None):
+        return {"success": False, "error": "captcha_token_required"}
+
+    monkeypatch.setattr(definitions, "verify_captcha", fail)
+    with pytest.raises(BastionError) as exc:
+        await definitions.auth_login(db_session, None, email="a@example.com", password="x", client_ip="203.0.113.7")
+    assert exc.value.code == "CAPTCHA_FAILED"
+
+
+async def test_login_command_passes_client_ip(db_session, monkeypatch):
+    monkeypatch.setattr(definitions, "is_captcha_enabled", lambda: False)
+    seen = {}
+
+    async def fake_login(db, **kw):
+        seen.update(kw)
+        return {"ok": True}
+
+    monkeypatch.setattr(definitions.auth_svc, "login", fake_login)
+    await definitions.auth_login(db_session, None, email="a@example.com", password="x", client_ip="203.0.113.7")
+    assert seen["ip"] == "203.0.113.7"
+    assert "client_ip" not in seen
+
+
+def test_auth_commands_receive_client_ip():
+    from commands.registry import registry
+
+    assert registry.get("AUTH.REGISTER").inject_client_ip
+    assert registry.get("AUTH.LOGIN").inject_client_ip
+
+
 async def test_command_registers_when_open(db_session, monkeypatch):
     monkeypatch.setattr(definitions, "get_settings", lambda: _Settings(True))
     monkeypatch.setattr(definitions, "is_captcha_enabled", lambda: False)

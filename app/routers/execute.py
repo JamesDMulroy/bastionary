@@ -230,9 +230,12 @@ async def execute_command(
         except Exception:
             logger.debug("ignored error", exc_info=True)
         try:
-            await log_command(db, body.command, "error",
+            await log_command(db, body.command,
+                              "captcha_failed" if e.code == "CAPTCHA_FAILED" else "error",
                               user_id=actor_user_id,
-                              params=body.params, error_message=e.message)
+                              params=body.params, error_message=e.message,
+                              ip_address=get_client_ip(request, default=None),
+                              user_agent=request.headers.get("user-agent"))
         except Exception:
             logger.debug("ignored error", exc_info=True)
         return error_response(body.command, e.code, e.message)

@@ -181,14 +181,22 @@ async def auth_register(db, user, **params):
         raise BastionError("REGISTRATION_DISABLED",
                            "Public registration is disabled on this instance. Contact your administrator.", 403)
     token = params.pop("captcha_token", None)
-    if is_captcha_enabled() and not (await verify_captcha(token))["success"]:
-        raise BastionError("CAPTCHA_FAILED", "CAPTCHA verification failed")
+    ip = params.pop("client_ip", None)
+    await _require_captcha(token, ip)
     u = await auth_svc.register(db, **params)
     return _user_dict(u)
 
+async def _require_captcha(token, ip):
+    """The CAPTCHA gate POST /auth/register and /auth/login apply, for the command API."""
+    if is_captcha_enabled() and not (await verify_captcha(token, ip))["success"]:
+        raise BastionError("CAPTCHA_FAILED", "CAPTCHA verification failed")
+
 async def auth_login(db, user, **params):
-    params.pop("captcha_token", None)
-    result = await auth_svc.login(db, **params)
+    # Same gates as POST /auth/login: CAPTCHA, and the caller's IP for lockout and login records.
+    token = params.pop("captcha_token", None)
+    ip = params.pop("client_ip", None)
+    await _require_captcha(token, ip)
+    result = await auth_svc.login(db, ip=ip, **params)
     return _serialize_result(result)
 
 async def auth_logout(db, user, **params):
@@ -1006,8 +1014,8 @@ async def saml_config_update_handler(db, user, **params):
 
 def register_all_commands():
     # AUTH
-    registry.register("AUTH.REGISTER", auth_register, RegisterParams, auth_required=False, description="Register a new user account", category="AUTH")
-    registry.register("AUTH.LOGIN", auth_login, LoginParams, auth_required=False, description="Login with email and password", category="AUTH")
+    registry.register("AUTH.REGISTER", auth_register, RegisterParams, auth_required=False, inject_client_ip=True, description="Register a new user account", category="AUTH")
+    registry.register("AUTH.LOGIN", auth_login, LoginParams, auth_required=False, inject_client_ip=True, description="Login with email and password", category="AUTH")
     registry.register("AUTH.LOGOUT", auth_logout, LogoutParams, auth_required=True, description="Logout and revoke session", category="AUTH")
     registry.register("AUTH.REFRESH", auth_refresh, RefreshParams, auth_required=False, description="Refresh access token", category="AUTH")
     registry.register("AUTH.FORGOT_PASSWORD", auth_forgot, ForgotPasswordParams, auth_required=False, description="Request password reset", category="AUTH")
