@@ -36,7 +36,8 @@ export function toJmapCalendar(c) {
 }
 
 export function toJmapEvent(e, properties) {
-  const full = { ...e, "@type": "Event" };
+  const { ics: _raw, davName: _name, ...rest } = e; // CalDAV-only fields are not JMAP properties
+  const full = { ...rest, "@type": "Event" };
   if (!Array.isArray(properties)) return full;
   const out = { id: e.id };
   for (const p of properties) {

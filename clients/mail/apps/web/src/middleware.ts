@@ -25,18 +25,6 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
 
-  const pathname = request.nextUrl.pathname;
-
-  // CalDAV (RFC 4791) requests pass through middleware untouched. The
-  // route handler at `/api/caldav/[[...path]]` accepts POST + the
-  // `X-CalDAV-Method: PROPFIND|REPORT` tunnel header (because Next.js
-  // App Router only allows standard HTTP verbs as named exports);
-  // production deploys behind Caddy translate real PROPFIND/REPORT
-  // verbs into the tunneled form using a small reverse-proxy shim.
-  if (pathname.startsWith("/api/caldav")) {
-    return withSecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }));
-  }
-
   const accessToken = request.cookies.get(AUTH_COOKIE_NAMES.accessToken)?.value;
   const refreshToken = request.cookies.get(AUTH_COOKIE_NAMES.refreshToken)?.value;
 
@@ -50,5 +38,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/inbox/:path*", "/mail/:path*"],
+  matcher: ["/inbox/:path*", "/mail/:path*", "/calendar/:path*"],
 };

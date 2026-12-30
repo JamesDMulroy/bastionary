@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ComposerProvider, useComposer } from "./ComposerContext";
 import { FolderSidebar } from "./FolderSidebar";
@@ -52,7 +53,15 @@ export function MailViewport({ children }: { children: React.ReactNode }) {
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--bm-fg-muted)]">
               Bastionary Mail
             </p>
-            <ComposeLauncher />
+            <div className="flex items-center gap-2">
+              <Link
+                href="/calendar"
+                className="rounded-full border border-[var(--bm-border)] px-4 py-2 text-sm text-[var(--bm-fg-muted)] hover:text-[var(--bm-fg)]"
+              >
+                Calendar
+              </Link>
+              <ComposeLauncher />
+            </div>
           </div>
           <div className="flex flex-1 items-center justify-center md:justify-start">
             <SearchBar />

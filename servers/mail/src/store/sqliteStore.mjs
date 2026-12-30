@@ -14,22 +14,8 @@ import { MailboxInvariantError } from "./errors.mjs";
 import { SCHEMA } from "./sqliteSchema.mjs";
 import { VACATION_DEFAULT, pickVacation } from "./vacation.mjs";
 import { attachmentMeta, cleanMediaType, newBlobId, referencedBlobIds } from "./blobs.mjs";
+import { eventRange, newEvent, patchEvent } from "./events.mjs";
 
-// ISO8601 duration (P[nW][nD][T[nH][nM][nS]]) -> milliseconds; unparsable -> 0.
-const durationMs = (d) => {
-  const m = /^P(?:(\d+(?:\.\d+)?)W)?(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(
-    d ?? "PT0S",
-  );
-  if (!m) return 0;
-  const [w, dy, h, mi, s] = m.slice(1).map((x) => Number(x ?? 0));
-  return (((w * 7 + dy) * 24 + h) * 60 + mi) * 60000 + s * 1000;
-};
-
-// Range mirror columns for an event; unparsable start -> 0.
-const eventRange = (ev) => {
-  const startMs = Date.parse(ev.start) || 0;
-  return { startMs, endMs: startMs + durationMs(ev.duration) };
-};
 
 // entity: mailbox
 export function createSqliteStore(path = ":memory:") {
@@ -349,20 +335,7 @@ export function createSqliteStore(path = ":memory:") {
       return transaction(() => {
         requireAccount(accountId);
         if (!this.getCalendar(accountId, fields.calendarId)) throw new Error("calendar not found");
-        const ev = {
-          id: nextId("ev"),
-          calendarId: fields.calendarId,
-          uid: fields.uid ?? null,
-          title: fields.title ?? null,
-          start: fields.start,
-          duration: fields.duration ?? "PT0S",
-          timeZone: fields.timeZone ?? null,
-          participants: fields.participants ?? {},
-          status: fields.status ?? null,
-          location: fields.location ?? null,
-          description: fields.description ?? null,
-          sequence: fields.sequence ?? 0,
-        };
+        const ev = newEvent(nextId("ev"), fields);
         const { startMs, endMs } = eventRange(ev);
         insEvent.run(accountId, ev.id, ev.calendarId, ev.uid ?? ev.id, startMs, endMs, JSON.stringify(ev));
         bump(accountId, "CalendarEvent", ev.id, "created");
@@ -403,8 +376,7 @@ export function createSqliteStore(path = ":memory:") {
         const r = selEvent.get(id, accountId);
         if (!r) return false;
         const e = JSON.parse(r.json);
-        const MUTABLE = ["uid", "title", "start", "duration", "timeZone", "participants", "status", "location", "description", "sequence"];
-        for (const k of MUTABLE) if (fields[k] !== undefined) e[k] = fields[k];
+        patchEvent(e, fields);
         const { startMs, endMs } = eventRange(e);
         upEvent.run(e.uid ?? e.id, startMs, endMs, JSON.stringify(e), id, accountId);
         bump(accountId, "CalendarEvent", id, "updated");
@@ -678,6 +650,37 @@ export function createSqliteStore(path = ":memory:") {
         requireAccount(accountId);
         db.prepare("DELETE FROM forwarding WHERE account_id=?").run(accountId);
         bump(accountId, "Forwarding", "fwd", "updated");
+      });
+    },
+
+    addAppPassword(accountId, { label, hash }) {
+      return transaction(() => {
+        requireAccount(accountId);
+        const id = nextId("app-");
+        const createdAt = Date.now();
+        db.prepare("INSERT INTO app_passwords(account_id,id,label,hash,created_at,last_used_at) VALUES(?,?,?,?,?,NULL)")
+          .run(accountId, id, label, hash, createdAt);
+        return { id, label, hash, createdAt, lastUsedAt: null };
+      });
+    },
+
+    listAppPasswords(accountId) {
+      requireAccount(accountId);
+      return db.prepare("SELECT id, label, hash, created_at, last_used_at FROM app_passwords WHERE account_id=? ORDER BY created_at ASC, rowid ASC")
+        .all(accountId).map((r) => ({ id: r.id, label: r.label, hash: r.hash, createdAt: r.created_at, lastUsedAt: r.last_used_at ?? null }));
+    },
+
+    deleteAppPassword(accountId, id) {
+      return transaction(() => {
+        requireAccount(accountId);
+        return !!db.prepare("DELETE FROM app_passwords WHERE account_id=? AND id=?").run(accountId, id).changes;
+      });
+    },
+
+    touchAppPassword(accountId, id, ms) {
+      return transaction(() => {
+        requireAccount(accountId);
+        db.prepare("UPDATE app_passwords SET last_used_at=? WHERE account_id=? AND id=?").run(ms, accountId, id);
       });
     },
 

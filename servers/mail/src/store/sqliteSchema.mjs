@@ -17,6 +17,7 @@ CREATE INDEX IF NOT EXISTS idx_events_range ON calendar_events (account_id, star
 CREATE TABLE IF NOT EXISTS blobs (account_id TEXT NOT NULL, id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, id));
 CREATE INDEX IF NOT EXISTS ix_blobs_created ON blobs (created_at);
 CREATE TABLE IF NOT EXISTS forwarding (account_id TEXT PRIMARY KEY, address TEXT NOT NULL, keep_copy INTEGER NOT NULL DEFAULT 1, verified INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS app_passwords (account_id TEXT NOT NULL, id TEXT NOT NULL, label TEXT NOT NULL, hash TEXT NOT NULL, created_at INTEGER NOT NULL, last_used_at INTEGER, PRIMARY KEY (account_id, id));
 CREATE TABLE IF NOT EXISTS vacation (account_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS vacation_replies (account_id TEXT NOT NULL, address TEXT NOT NULL, replied_at INTEGER NOT NULL, PRIMARY KEY (account_id, address));
 `;

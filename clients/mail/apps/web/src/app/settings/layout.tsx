@@ -12,6 +12,7 @@ type SettingsLayoutProps = {
 const navigationItems = [
   { href: "/settings/access", label: "Access" },
   { href: "/settings/automation", label: "Automation" },
+  { href: "/settings/calendar-sync", label: "Calendar sync" },
   { href: "/settings/crypto", label: "Encryption" },
   { href: "/settings/interop", label: "Interoperability" },
   { href: "/settings/migration", label: "Data Migration" },

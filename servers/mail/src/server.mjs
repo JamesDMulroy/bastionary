@@ -8,6 +8,7 @@
 //   GET  /jmap/download/...       blob download (auth)
 //   POST /jmap/upload/{accountId} blob upload for attachments (auth)
 //   GET  /jmap/eventsource        push of state changes, text/event-stream (auth)
+//   /.well-known/caldav, /dav/... CalDAV calendar sync (Basic app password or Bearer)
 // Auth is a Bearer token, resolved to an account by the injected resolveToken
 // (in production, the OIDC verifier in auth/jwtResolver.mjs).
 //
@@ -18,6 +19,8 @@ import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { createHandlers } from "./jmap/handlers.mjs";
 import { dispatch } from "./jmap/dispatch.mjs";
+import { createCalDav } from "./dav/caldav.mjs";
+import { createAppPassword, publicAppPassword } from "./auth/appPassword.mjs";
 import { resolveBlob } from "./jmap/blob.mjs";
 import { sessionDoc, API_PATH, MAX_BODY_BYTES, MAX_CALLS_IN_REQUEST } from "./session.mjs";
 import { cleanMediaType } from "./store/blobs.mjs";
@@ -107,6 +110,13 @@ export function createJmapApp({
   const handlers = createHandlers(store, { transport, messageIdDomain, quotaBytes, sendLimits });
   const submission = !!transport; // only advertise send when a transport is wired
   const openStreams = new Map(); // accountId -> open event-source streams
+  // The client address for sign-in limits: the proxy's X-Forwarded-For only when trusted.
+  const clientIp = (req) => {
+    const peer = req.socket?.remoteAddress ?? "";
+    if (!trustsForwardedHeaders(trustProxy, peer)) return peer;
+    return String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() || peer;
+  };
+  const caldav = createCalDav({ store, resolveToken, clientIp });
 
   return async function handle(req, res) {
     let url;
@@ -120,6 +130,9 @@ export function createJmapApp({
     if (path === "/healthz" || path === "/health") {
       return send(res, 200, { status: "ok", operational: true });
     }
+
+    // CalDAV signs in on its own (app passwords over Basic, for phones and desktop apps).
+    if (await caldav(req, res, path)) return;
 
     // Everything below requires a valid bearer token.
     const token = bearer(req);
@@ -137,6 +150,34 @@ export function createJmapApp({
       return send(res, 401, { type: "urn:ietf:params:jmap:error:unauthorized", status: 401 }, {
         "WWW-Authenticate": 'Bearer realm="bastionary-mail"',
       });
+    }
+
+    // App passwords: one per phone or desktop calendar app, shown once, revocable.
+    if (path === "/account/app-passwords") {
+      if (req.method === "GET") {
+        return send(res, 200, { list: store.listAppPasswords(accountId).map(publicAppPassword) });
+      }
+      if (req.method === "POST") {
+        let label = "";
+        try {
+          label = JSON.parse((await readBody(req)) || "{}")?.label ?? "";
+        } catch (err) {
+          return send(res, err?.statusCode ?? 400, { error: "bad request" });
+        }
+        try {
+          return send(res, 201, createAppPassword(store, accountId, label));
+        } catch (err) {
+          if (/^limit/.test(err?.message)) return send(res, 409, { error: "too many app passwords" });
+          throw err;
+        }
+      }
+      return send(res, 405, { error: "method not allowed" }, { Allow: "GET, POST" });
+    }
+    if (path.startsWith("/account/app-passwords/") && req.method === "DELETE") {
+      const id = decodeURIComponent(path.slice("/account/app-passwords/".length));
+      const gone = store.deleteAppPassword(accountId, id);
+      caldav.forgetSignIns(); // a revoked password stops working at once, not after the cache
+      return gone ? send(res, 200, { removed: id }) : send(res, 404, { error: "not found" });
     }
 
     if (path === "/.well-known/jmap" && req.method === "GET") {

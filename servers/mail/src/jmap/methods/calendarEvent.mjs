@@ -4,6 +4,7 @@ import { jmapError } from "../dispatch.mjs";
 import { acctOf, toIso } from "../common.mjs";
 import { normalizeEventFilter } from "../calendarFilter.mjs";
 import { eventFromCreate, toJmapEvent } from "../calendarView.mjs";
+import { buildSchedulingMail, schedulingPlan } from "../../calendar/schedule.mjs";
 
 const TYPE = "CalendarEvent";
 const nonEmpty = (o) => (Object.keys(o).length ? o : null);
@@ -30,7 +31,33 @@ function createOne(store, accountId, props, shared) {
   }
 }
 
+// The account's own addresses: its login address and every sending identity.
+function ownAddresses(store, accountId) {
+  const account = store.getAccount?.(accountId);
+  const identities = store.listIdentities?.(accountId) ?? [];
+  return new Set([account?.email, ...identities.map((i) => i.email)].filter(Boolean).map((a) => String(a).trim().toLowerCase()));
+}
+
+/**
+ * shared: { newUid, transport?, now? }. With a transport, a set call that passes
+ * sendSchedulingMessages: true mails invitations, updates, cancellations and
+ * replies to the other people on the event (JMAP Calendars, iMIP).
+ */
 export function createCalendarEventHandlers(store, shared) {
+  const now = shared.now ?? (() => Date.now());
+  const schedule = async (accountId, before, after, id) => {
+    if (!shared.transport) return;
+    const plan = schedulingPlan(before, after, ownAddresses(store, accountId));
+    if (plan.sequence != null && after) store.updateEvent(accountId, id, { sequence: plan.sequence });
+    for (const m of plan.messages) {
+      try {
+        await shared.transport.send(buildSchedulingMail(m, { now: now() }));
+      } catch (err) {
+        // The event is saved either way; a failed send must not undo it.
+        console.error(`[calendar] ${m.method} for ${id} not sent: ${err?.message ?? err}`);
+      }
+    }
+  };
   return {
     "CalendarEvent/get": (args, ctx) => {
       const accountId = acctOf(args, ctx);
@@ -68,7 +95,7 @@ export function createCalendarEventHandlers(store, shared) {
       return { accountId, oldState: args.sinceState, ...delta };
     },
 
-    "CalendarEvent/set": (args, ctx) => {
+    "CalendarEvent/set": async (args, ctx) => {
       const accountId = acctOf(args, ctx);
       const oldState = store.stateOf(accountId, TYPE);
       if (args.ifInState != null && args.ifInState !== oldState) throw jmapError("stateMismatch");
@@ -78,19 +105,33 @@ export function createCalendarEventHandlers(store, shared) {
       const notUpdated = {};
       const destroyed = [];
       const notDestroyed = {};
+      const sends = []; // [before, after, id] for scheduling, after the writes
+      const mail = args.sendSchedulingMessages === true && !!shared.transport;
+      const one = (id) => store.getEvents(accountId, [id])[0] ?? null;
       for (const [cid, props] of Object.entries(args.create ?? {})) {
         const r = createOne(store, accountId, props, shared);
-        if (r.ok) created[cid] = r.ok;
-        else notCreated[cid] = r.err;
+        if (r.ok) {
+          created[cid] = r.ok;
+          if (mail) sends.push([null, one(r.ok.id), r.ok.id]);
+        } else notCreated[cid] = r.err;
       }
       for (const [id, patch] of Object.entries(args.update ?? {})) {
-        if (store.updateEvent(accountId, id, patch)) updated[id] = null;
-        else notUpdated[id] = { type: "notFound" };
+        // A JMAP edit makes the saved CalDAV text stale: drop it so it is rebuilt.
+        const { ics: _ignored, davName: _name, ...fields } = patch ?? {};
+        const before = mail ? one(id) : null;
+        if (store.updateEvent(accountId, id, { ...fields, ics: null })) {
+          updated[id] = null;
+          if (before) sends.push([before, one(id), id]);
+        } else notUpdated[id] = { type: "notFound" };
       }
       for (const id of args.destroy ?? []) {
-        if (store.destroyEvent(accountId, id)) destroyed.push(id);
-        else notDestroyed[id] = { type: "notFound" };
+        const before = mail ? one(id) : null;
+        if (store.destroyEvent(accountId, id)) {
+          destroyed.push(id);
+          if (before) sends.push([before, null, id]);
+        } else notDestroyed[id] = { type: "notFound" };
       }
+      for (const [before, after, id] of sends) await schedule(accountId, before, after, id);
       return {
         accountId,
         oldState,

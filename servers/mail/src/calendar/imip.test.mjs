@@ -176,3 +176,71 @@ test("PUBLISH follows the same sequence rules as REQUEST", () => {
   assert.equal(ignored.action, "ignored");
   assert.equal(findByUid(store, accountId, UID).title, "Planning v2");
 });
+
+function raw(method, ...vevents) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `METHOD:${method}`];
+  for (const v of vevents) lines.push("BEGIN:VEVENT", ...v, "END:VEVENT");
+  lines.push("END:VCALENDAR");
+  return parseIcs(lines.join("\r\n") + "\r\n");
+}
+
+const SERIES = [
+  "UID:series-1@example.com",
+  "SUMMARY:Standup",
+  "DTSTART;TZID=Europe/London:20261207T090000",
+  "DURATION:PT15M",
+  "RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20270301T000000Z",
+  "EXDATE;TZID=Europe/London:20261209T090000",
+  "SEQUENCE:0",
+  "ORGANIZER:mailto:olivia@example.com",
+  "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@mail.example.net",
+];
+
+test("a repeating REQUEST stores its rule, duration, time zone and exclusions", () => {
+  const { store, accountId } = setup();
+  applyInvitation(store, accountId, raw("REQUEST", SERIES));
+  const ev = findByUid(store, accountId, "series-1@example.com");
+  assert.equal(ev.duration, "PT15M");
+  assert.equal(ev.timeZone, "Europe/London");
+  assert.equal(ev.recurrenceRules[0].frequency, "weekly");
+  assert.deepEqual(ev.recurrenceOverrides, { "2026-12-09T09:00:00": { excluded: true } });
+});
+
+test("a RECURRENCE-ID instance in the same object becomes an override, not a second event", () => {
+  const { store, accountId } = setup();
+  const moved = ["UID:series-1@example.com", "RECURRENCE-ID;TZID=Europe/London:20261214T090000",
+    "DTSTART;TZID=Europe/London:20261214T100000", "DURATION:PT15M", "SUMMARY:Standup (late)", "SEQUENCE:0"];
+  applyInvitation(store, accountId, raw("REQUEST", SERIES, moved));
+  const all = allEvents(store, accountId);
+  assert.equal(all.length, 1);
+  assert.deepEqual(all[0].recurrenceOverrides["2026-12-14T09:00:00"],
+    { start: "2026-12-14T10:00:00", duration: "PT15M", title: "Standup (late)" });
+  assert.equal(all[0].title, "Standup");
+});
+
+test("a later instance-only REQUEST or CANCEL changes one occurrence and keeps the series", () => {
+  const { store, accountId } = setup();
+  applyInvitation(store, accountId, raw("REQUEST", SERIES));
+  const inst = ["UID:series-1@example.com", "RECURRENCE-ID;TZID=Europe/London:20261216T090000",
+    "DTSTART;TZID=Europe/London:20261216T110000", "DURATION:PT15M", "SEQUENCE:1"];
+  const r1 = applyInvitation(store, accountId, raw("REQUEST", inst));
+  assert.equal(r1.action, "updated-occurrence");
+  const r2 = applyInvitation(store, accountId, raw("CANCEL", ["UID:series-1@example.com",
+    "RECURRENCE-ID;TZID=Europe/London:20261221T090000", "SEQUENCE:2"]));
+  assert.equal(r2.action, "cancelled-occurrence");
+  const ev = findByUid(store, accountId, "series-1@example.com");
+  assert.notEqual(ev.status, "cancelled");
+  assert.equal(ev.title, "Standup");
+  assert.equal(ev.recurrenceOverrides["2026-12-16T09:00:00"].start, "2026-12-16T11:00:00");
+  assert.deepEqual(ev.recurrenceOverrides["2026-12-21T09:00:00"], { excluded: true });
+  assert.equal(ev.sequence, 2);
+});
+
+test("an all-day invite with no end lasts one day", () => {
+  const { store, accountId } = setup();
+  applyInvitation(store, accountId, raw("REQUEST", ["UID:allday@example.com", "SUMMARY:Holiday",
+    "DTSTART;VALUE=DATE:20261225"]));
+  const ev = findByUid(store, accountId, "allday@example.com");
+  assert.equal(ev.isAllDay, true);
+  assert.equal(ev.duration, "P1D");
+});

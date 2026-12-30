@@ -83,6 +83,8 @@ export function createHandlers(store, deps = {}) {
   };
 
   const calendarShared = { newUid: deps.newUid ?? (() => randomUUID()) };
+  // Only event writes mail people (iMIP); calendar writes never do.
+  const calendarEventShared = { ...calendarShared, transport, now };
 
   return {
     "Core/echo": (args) => args,
@@ -103,7 +105,7 @@ export function createHandlers(store, deps = {}) {
 
     ...createCalendarHandlers(store, calendarShared),
 
-    ...createCalendarEventHandlers(store, calendarShared),
+    ...createCalendarEventHandlers(store, calendarEventShared),
   };
 }
 

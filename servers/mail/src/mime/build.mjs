@@ -97,10 +97,42 @@ function bodyEntity(text, html, boundary) {
   };
 }
 
+// iMIP (RFC 6047): an invite travels as a text/calendar part with the iTIP method,
+// beside a plain-text summary, so Gmail, Outlook and Apple Mail show RSVP buttons.
+const IMIP_METHODS = new Set(["REQUEST", "REPLY", "CANCEL"]);
+function calendarOf(c) {
+  if (c == null) return null;
+  const method = String(c.method ?? "").toUpperCase();
+  if (!IMIP_METHODS.has(method) || typeof c.ics !== "string" || !c.ics) {
+    throw new Error("calendar needs a method of REQUEST, REPLY or CANCEL and ics text");
+  }
+  return { method, ics: c.ics };
+}
+
+function calendarEntity(text, cal, boundary) {
+  return {
+    headers: [`Content-Type: multipart/alternative; boundary="${boundary}"`],
+    body: [
+      `--${boundary}`,
+      textPart("text/plain", text),
+      `--${boundary}`,
+      [
+        `Content-Type: text/calendar; charset=utf-8; method=${cal.method}`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        wrap76(b64(cal.ics)),
+      ].join(CRLF),
+      `--${boundary}--`,
+      "",
+    ].join(CRLF),
+  };
+}
+
 /**
  * @param {object} email  stored record: from/to/cc[], subject, textBody/htmlBody
  *   (strings), attachments[] ({blobId,name,type,disposition,cid}), messageId,
- *   inReplyTo, references[], sentAt (epoch ms)
+ *   inReplyTo, references[], sentAt (epoch ms); calendar ({method, ics}) makes it
+ *   an iMIP message: text plus text/calendar, and the ics again as invite.ics
  * @param {object} [opts]
  * @param {(blobId: string) => ({bytes: Buffer}|null)} [opts.getBlob]  attachment bytes;
  *   required when the email has attachments (a missing blob throws, so a message
@@ -124,9 +156,12 @@ export function buildMime(email, opts = {}) {
   push("MIME-Version", "1.0");
 
   const tag = (email.messageId ?? "b").replace(/[^A-Za-z0-9]/g, "").slice(0, 24) || "b";
-  const entity = bodyEntity(email.textBody ?? null, email.htmlBody ?? null, `=_bm_${tag}`);
+  const cal = calendarOf(email.calendar);
+  const entity = cal
+    ? calendarEntity(email.textBody ?? "", cal, `=_bm_${tag}`)
+    : bodyEntity(email.textBody ?? null, email.htmlBody ?? null, `=_bm_${tag}`);
   const attachments = Array.isArray(email.attachments) ? email.attachments : [];
-  if (!attachments.length) {
+  if (!attachments.length && !cal) {
     for (const line of entity.headers) headers.push(line);
     return `${headers.join(CRLF)}${CRLF}${CRLF}${entity.body}`;
   }
@@ -137,6 +172,10 @@ export function buildMime(email, opts = {}) {
     const blob = opts.getBlob ? opts.getBlob(att.blobId) : null;
     if (!blob) throw new Error(`attachment blob ${att.blobId} is not available`);
     parts.push(`--${mixed}`, attachmentPart(att, blob.bytes));
+  }
+  if (cal) {
+    // The same invite as a file, for clients that only look at attachments.
+    parts.push(`--${mixed}`, attachmentPart({ name: "invite.ics", type: "application/ics" }, Buffer.from(cal.ics, "utf8")));
   }
   parts.push(`--${mixed}--`, "");
   headers.push(`Content-Type: multipart/mixed; boundary="${mixed}"`);

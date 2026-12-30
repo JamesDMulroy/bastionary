@@ -1,5 +1,5 @@
 import { SettingsInfoPage } from "@/components/SettingsInfoPage";
-import { MAIL_SERVER_HOST, MAIL_SITE_URL } from "@/lib/config/site";
+import { MAIL_SERVER_HOST } from "@/lib/config/site";
 
 export default function InteropSettingsPage() {
   return (
@@ -20,7 +20,13 @@ export default function InteropSettingsPage() {
         },
         {
           heading: "Calendars",
-          body: <p>CalDAV: {MAIL_SITE_URL}/api/caldav/</p>,
+          body: (
+            <>
+              <p>CalDAV: https://{MAIL_SERVER_HOST}/dav/ (apps find it from {MAIL_SERVER_HOST} alone).</p>
+              <p>Sign in with your email address and an app password from Calendar sync.</p>
+            </>
+          ),
+          link: { href: "/settings/calendar-sync", label: "Make an app password" },
         },
       ]}
     />

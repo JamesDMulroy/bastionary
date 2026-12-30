@@ -122,3 +122,45 @@ test("text with no VEVENT returns events []", () => {
   const { events } = parseIcs(ics("BEGIN:VCALENDAR", "VERSION:2.0", "END:VCALENDAR"));
   assert.deepEqual(events, []);
 });
+
+test("weekly RRULE parses recurrence fields", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT", "DTSTART:20261207T090000Z",
+    "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270101T000000Z", "END:VEVENT", "END:VCALENDAR"));
+  assert.deepEqual(events[0].recurrenceRules, [{
+    "@type": "RecurrenceRule", frequency: "weekly", interval: 2,
+    until: "2027-01-01T00:00:00Z",
+    byDay: [{ "@type": "NDay", day: "mo" }, { "@type": "NDay", day: "we" }],
+  }]);
+});
+
+test("monthly RRULE parses nth day and count", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT", "RRULE:FREQ=MONTHLY;BYDAY=-1FR;COUNT=6",
+    "END:VEVENT", "END:VCALENDAR"));
+  assert.deepEqual(events[0].recurrenceRules, [{ "@type": "RecurrenceRule", frequency: "monthly", count: 6,
+    byDay: [{ "@type": "NDay", day: "fr", nthOfPeriod: -1 }] }]);
+});
+
+test("unknown RRULE frequency is skipped", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT", "RRULE:FREQ=FORTNIGHTLY", "END:VEVENT", "END:VCALENDAR"));
+  assert.deepEqual(events[0].recurrenceRules, []);
+});
+
+test("EXDATE supports parameters and multiple values", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT",
+    "EXDATE;TZID=Europe/London:20261209T090000,20261210T090000", "EXDATE;VALUE=DATE:20261211", "END:VEVENT", "END:VCALENDAR"));
+  assert.deepEqual(events[0].excluded, ["2026-12-09T09:00:00", "2026-12-10T09:00:00", "2026-12-11"]);
+});
+
+test("DURATION parses valid values and rejects bad values", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT", "DURATION:PT1H30M", "END:VEVENT", "BEGIN:VEVENT",
+    "DURATION:XYZ", "END:VEVENT", "END:VCALENDAR"));
+  assert.equal(events[0].duration, "PT1H30M");
+  assert.equal(events[0].end, null);
+  assert.equal(events[1].duration, null);
+});
+
+test("RECURRENCE-ID parses with TZID", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT",
+    "RECURRENCE-ID;TZID=Europe/London:20261209T090000", "END:VEVENT", "END:VCALENDAR"));
+  assert.equal(events[0].recurrenceId, "2026-12-09T09:00:00");
+});

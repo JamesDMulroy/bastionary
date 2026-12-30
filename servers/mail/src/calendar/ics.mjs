@@ -16,6 +16,60 @@ function parsePerson(line) {
   return { email, name: line.params.CN ?? null };
 }
 
+const RECURRENCE_FREQUENCIES = new Map([
+  ["YEARLY", "yearly"], ["MONTHLY", "monthly"], ["WEEKLY", "weekly"],
+  ["DAILY", "daily"], ["HOURLY", "hourly"], ["MINUTELY", "minutely"],
+  ["SECONDLY", "secondly"],
+]);
+
+function parseRecurrenceRule(value) {
+  const parts = new Map();
+  for (const part of String(value).split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    parts.set(part.slice(0, separator).trim().toUpperCase(), part.slice(separator + 1).trim());
+  }
+  const frequency = RECURRENCE_FREQUENCIES.get((parts.get("FREQ") ?? "").toUpperCase());
+  if (!frequency) return null;
+  const rule = { "@type": "RecurrenceRule", frequency };
+  const interval = Number.parseInt(parts.get("INTERVAL"), 10);
+  if (Number.isInteger(interval) && interval > 1) rule.interval = interval;
+  const count = Number.parseInt(parts.get("COUNT"), 10);
+  if (Number.isInteger(count) && count > 0) rule.count = count;
+  if (parts.has("UNTIL")) {
+    const until = toIsoDate(parts.get("UNTIL"));
+    if (until) rule.until = until;
+  }
+  if (parts.has("BYDAY")) {
+    const byDay = [];
+    for (const entry of parts.get("BYDAY").split(",")) {
+      const match = /^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/i.exec(entry.trim());
+      if (!match) continue;
+      const day = { "@type": "NDay", day: match[2].toLowerCase() };
+      if (match[1] !== undefined && Number.parseInt(match[1], 10) !== 0) {
+        day.nthOfPeriod = Number.parseInt(match[1], 10);
+      }
+      byDay.push(day);
+    }
+    if (byDay.length) rule.byDay = byDay;
+  }
+  for (const [source, target] of [["BYMONTHDAY", "byMonthDay"], ["BYSETPOS", "bySetPosition"]]) {
+    if (!parts.has(source)) continue;
+    const values = parts.get(source).split(",").map((entry) => Number.parseInt(entry.trim(), 10))
+      .filter((entry) => Number.isInteger(entry));
+    if (values.length) rule[target] = values;
+  }
+  if (parts.has("BYMONTH")) {
+    const values = parts.get("BYMONTH").split(",").filter((entry) => /^(?:[1-9]|1[0-2])$/.test(entry.trim()))
+      .map((entry) => entry.trim());
+    if (values.length) rule.byMonth = values;
+  }
+  if (parts.has("WKST") && /^(SU|MO|TU|WE|TH|FR|SA)$/i.test(parts.get("WKST"))) {
+    rule.firstDayOfWeek = parts.get("WKST").toLowerCase();
+  }
+  return rule;
+}
+
 function applyLine(ev, line) {
   const { name, params, value } = line;
   switch (name) {
@@ -33,6 +87,26 @@ function applyLine(ev, line) {
     case "DTEND":
       ev.end = toIsoDate(value, params);
       if (params.TZID && !ev.timeZone) ev.timeZone = params.TZID;
+      break;
+    case "DURATION":
+      if (/^[+]?P(\d+W)?(\d+D)?(T(\d+H)?(\d+M)?(\d+S)?)?$/i.test(value)
+        && !/^\+?P(?:T)?$/i.test(value)) {
+        ev.duration = value.toUpperCase().replace(/^\+/, "");
+      }
+      break;
+    case "RRULE": {
+      const rule = parseRecurrenceRule(value);
+      if (rule) ev.recurrenceRules.push(rule);
+      break;
+    }
+    case "EXDATE":
+      for (const excluded of value.split(",")) {
+        const date = toIsoDate(excluded, params);
+        if (date) ev.excluded.push(date);
+      }
+      break;
+    case "RECURRENCE-ID":
+      ev.recurrenceId = toIsoDate(value, params);
       break;
     case "ORGANIZER": ev.organizer = parsePerson(line); break;
     case "ATTENDEE": {
@@ -52,7 +126,8 @@ function applyLine(ev, line) {
 function newEvent() {
   return {
     uid: null, title: null, description: null, location: null, status: null,
-    sequence: 0, start: null, end: null, allDay: false, timeZone: null,
+    sequence: 0, start: null, end: null, duration: null, allDay: false, timeZone: null,
+    recurrenceRules: [], excluded: [], recurrenceId: null,
     organizer: null, attendees: [],
   };
 }

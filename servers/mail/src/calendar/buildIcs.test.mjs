@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildReplyIcs } from "./buildIcs.mjs";
+import { buildInviteIcs, buildReplyIcs } from "./buildIcs.mjs";
 import { parseIcs } from "./ics.mjs";
 
 function baseArgs(overrides = {}) {
@@ -140,4 +140,54 @@ test("only known PARTSTAT values and a whole-number SEQUENCE reach the reply", (
   const lines = logicalLines(buildReplyIcs(baseArgs({ sequence: "3\r\nX-EVIL:1" })));
   assert.ok(lines.includes("SEQUENCE:0"));
   assert.ok(logicalLines(buildReplyIcs(baseArgs({ sequence: 4 }))).includes("SEQUENCE:4"));
+});
+
+function inviteArgs(overrides = {}) {
+  return {
+    method: "request",
+    uid: "invite-1@example.com",
+    title: "Planning",
+    start: "2026-12-02T09:00:00Z",
+    end: "2026-12-02T10:00:00Z",
+    organizerEmail: "olivia@example.com",
+    organizerName: "Olivia",
+    attendees: [{ email: "alice@example.com", name: "Alice" }],
+    now: new Date("2026-12-01T10:00:00Z"),
+    ...overrides,
+  };
+}
+
+test("round trips REQUEST invites with attendee response fields", () => {
+  const { method, events } = parseIcs(buildInviteIcs(inviteArgs({ location: "Room A", description: "Bring notes" })));
+  assert.equal(method, "REQUEST");
+  assert.equal(events[0].uid, "invite-1@example.com");
+  assert.equal(events[0].title, "Planning");
+  assert.deepEqual(events[0].organizer, { email: "olivia@example.com", name: "Olivia" });
+  assert.deepEqual(events[0].attendees, [{ email: "alice@example.com", name: "Alice", partstat: "needs-action", rsvp: true }]);
+});
+
+test("CANCEL emits cancelled status without RSVP", () => {
+  const text = buildInviteIcs(inviteArgs({ method: "cancel", attendees: [{ email: "alice@example.com", partstat: "accepted" }] }));
+  const lines = logicalLines(text);
+  assert.ok(lines.includes("METHOD:CANCEL"));
+  assert.ok(lines.includes("STATUS:CANCELLED"));
+  assert.equal(lines.some((line) => line.startsWith("ATTENDEE") && line.includes("RSVP=")), false);
+});
+
+test("guards address injection and folds long descriptions", () => {
+  const text = buildInviteIcs(inviteArgs({
+    uid: "invite-1\r\nX-EVIL:1",
+    attendees: [{ email: "alice@example.com\nX-EVIL:2" }],
+    description: "Long description ".repeat(20),
+  }));
+  const lines = logicalLines(text);
+  assert.equal(lines.some((line) => line.startsWith("X-EVIL")), false);
+  assert.ok(lines.some((line) => line.startsWith("UID:invite-1X-EVIL:1")));
+  for (const line of physicalLines(text)) assert.ok(Buffer.byteLength(line, "utf8") <= 75);
+});
+
+test("rejects empty attendees, unknown methods and invalid dates", () => {
+  assert.throws(() => buildInviteIcs(inviteArgs({ attendees: [] })), /non-empty array/);
+  assert.throws(() => buildInviteIcs(inviteArgs({ method: "reply" })), /unknown METHOD/);
+  assert.throws(() => buildInviteIcs(inviteArgs({ start: "not-a-date" })), /valid dates/);
 });

@@ -21,6 +21,7 @@ import { queryEmails } from "../jmap/query.mjs";
 import { MailboxInvariantError } from "./errors.mjs";
 import { attachmentMeta, cleanMediaType, newBlobId, referencedBlobIds } from "./blobs.mjs";
 import { VACATION_DEFAULT, pickVacation } from "./vacation.mjs";
+import { eventRange, newEvent, patchEvent } from "./events.mjs";
 
 let counter = 0;
 const nextId = (prefix) => `${prefix}${(++counter).toString(36)}`;
@@ -43,15 +44,6 @@ export function createMemoryStore() {
     return v;
   };
 
-  // ISO8601 duration (P[nW][nD][T[nH][nM][nS]]) -> milliseconds; unparsable -> 0.
-  const durationMs = (d) => {
-    const m = /^P(?:(\d+(?:\.\d+)?)W)?(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(
-      d ?? "PT0S",
-    );
-    if (!m) return 0;
-    const [w, dy, h, mi, s] = m.slice(1).map((x) => Number(x ?? 0));
-    return (((w * 7 + dy) * 24 + h) * 60 + mi) * 60000 + s * 1000;
-  };
 
   return {
     createAccount({ id, email, oidcSubject = null, displayName = null }) {
@@ -262,20 +254,7 @@ export function createMemoryStore() {
     createEvent(accountId, fields) {
       const a = acc(accountId);
       if (!a.calendars.has(fields.calendarId)) throw new Error("calendar not found");
-      const ev = {
-        id: nextId("ev"),
-        calendarId: fields.calendarId,
-        uid: fields.uid ?? null,
-        title: fields.title ?? null,
-        start: fields.start,
-        duration: fields.duration ?? "PT0S",
-        timeZone: fields.timeZone ?? null,
-        participants: fields.participants ?? {},
-        status: fields.status ?? null,
-        location: fields.location ?? null,
-        description: fields.description ?? null,
-        sequence: fields.sequence ?? 0,
-      };
+      const ev = newEvent(nextId("ev"), fields);
       a.events.set(ev.id, ev);
       bump(a, "CalendarEvent", ev.id, "created");
       return { ...ev };
@@ -293,8 +272,8 @@ export function createMemoryStore() {
       const rows = [];
       for (const e of a.events.values()) {
         if (calendarIds && !calendarIds.includes(e.calendarId)) continue;
-        const startMs = Date.parse(e.start);
-        if (afterMs != null && !(startMs + durationMs(e.duration) > afterMs)) continue;
+        const { startMs, endMs } = eventRange(e);
+        if (afterMs != null && !(endMs > afterMs)) continue;
         if (beforeMs != null && !(startMs < beforeMs)) continue;
         rows.push({ id: e.id, startMs });
       }
@@ -307,8 +286,7 @@ export function createMemoryStore() {
       const a = acc(accountId);
       const e = a.events.get(id);
       if (!e) return false;
-      const MUTABLE = ["uid", "title", "start", "duration", "timeZone", "participants", "status", "location", "description", "sequence"];
-      for (const k of MUTABLE) if (fields[k] !== undefined) e[k] = fields[k];
+      patchEvent(e, fields);
       bump(a, "CalendarEvent", id, "updated");
       return true;
     },
@@ -552,6 +530,31 @@ export function createMemoryStore() {
       const a = acc(accountId);
       a.forwarding = null;
       bump(a, "Forwarding", "fwd", "updated");
+    },
+
+    addAppPassword(accountId, { label, hash }) {
+      const a = acc(accountId);
+      a.appPasswords ??= [];
+      const record = { id: nextId("ap-"), label, hash, createdAt: Date.now(), lastUsedAt: null };
+      a.appPasswords.push(record);
+      return { ...record };
+    },
+
+    listAppPasswords(accountId) {
+      return (acc(accountId).appPasswords ?? []).map((p) => ({ ...p }));
+    },
+
+    deleteAppPassword(accountId, id) {
+      const a = acc(accountId);
+      const index = (a.appPasswords ?? []).findIndex((p) => p.id === id);
+      if (index < 0) return false;
+      a.appPasswords.splice(index, 1);
+      return true;
+    },
+
+    touchAppPassword(accountId, id, ms) {
+      const password = (acc(accountId).appPasswords ?? []).find((p) => p.id === id);
+      if (password) password.lastUsedAt = ms;
     },
 
     // Out-of-office (JMAP VacationResponse, RFC 8621 §8). A new response clears the
