@@ -9,7 +9,7 @@
  * - Blob/download: prevents bulk attachment download
  *
  * Limits are per-user, enforced at the web-level JMAP proxy.
- * Stalwart may also have server-side limits; this is a defense-in-depth layer.
+ * Bastionary Mail also enforces server-side limits; this is a defense-in-depth layer.
  */
 
 import { checkRateLimit } from "./rate-limit";
@@ -80,7 +80,7 @@ export type JmapMethod = keyof typeof JMAP_METHOD_LIMITS;
 export const DEFAULT_JMAP_METHOD_LIMIT = { limit: 300, windowMs: 60 * 1000 } as const;
 
 /** Most method calls one JMAP request may carry. RFC 8620 lets the server set
- *  maxCallsInRequest; Stalwart's default is far above what the app sends. */
+ *  maxCallsInRequest; the server's default is far above what the app sends. */
 export const MAX_JMAP_CALLS_PER_REQUEST = 64;
 
 // Own keys only: "constructor" or "__proto__" must not match the prototype.

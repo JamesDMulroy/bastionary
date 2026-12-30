@@ -7,7 +7,7 @@ import {
   type JMAPResponse,
   JMAP_CORE_CAPABILITY_URI,
   JMAP_MAIL_CAPABILITY_URI,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 
 // GET /api/mail/search?q=<query>[&mailboxId=<id>][&limit=<n>][&position=<n>]

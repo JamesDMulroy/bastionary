@@ -1,5 +1,5 @@
 import * as AuthSession from "expo-auth-session";
-import { JMAPClient, type Email, type JMAPSession, type Mailbox } from "@bastionarymail/core";
+import { JMAPClient, type Email, type JMAPSession, type Mailbox } from "@bastionary-mail/core";
 import {
   clearAuthSession,
   isSessionExpired,

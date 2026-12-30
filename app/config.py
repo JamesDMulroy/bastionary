@@ -40,21 +40,10 @@ class Settings(BaseSettings):
     api_prefix: str = "/api/v1"
     app_url: str = "http://localhost:8400"
     # NOTE: Do NOT use ["*"] with allow_credentials=True — browsers reject it.
-    # Default to localhost dev origins. Override via BASTION_CORS_ORIGINS env var.
-    cors_origins: list[str] = [
-        "http://localhost:1420",
-        "http://localhost:1421",
-        "http://localhost:1422",
-        "http://localhost:1423",
-        "http://localhost:1424",
-        "http://localhost:1425",
-        "http://localhost:1426",
-        "http://localhost:1427",
-        "http://localhost:8400",
-        "http://127.0.0.1:8400",
-        "https://tauri.localhost",
-        "http://tauri.localhost",  # Tauri 2 on Windows
-    ]
+    # Empty by default: the web app is served from app_url, so it needs no CORS.
+    # List other origins that call the API from a browser, e.g. a separate
+    # front-end or a local dev server: BASTION_CORS_ORIGINS=["http://localhost:5173"]
+    cors_origins: list[str] = []
 
     # SAML post-SSO redirect allowlist — extra origins permitted as a SAML
     # ACS return_url target, beyond cors_origins / app_url / the SP ACS origin.
@@ -222,6 +211,11 @@ class Settings(BaseSettings):
     # off on a server, where only administrators create accounts. Set
     # BASTION_ENABLE_PUBLIC_REGISTRATION=true or false to choose yourself.
     enable_public_registration: bool | None = None
+
+    # Sign-in location checks (impossible travel). Off unless you set a lookup
+    # URL: each sign-in IP is sent to that service. Use {ip} for the address,
+    # e.g. BASTION_GEOIP_LOOKUP_URL=https://ipapi.co/{ip}/json/ or your own server.
+    geoip_lookup_url: str = ""
 
     # Metrics endpoint auth — set a non-empty token to require X-Metrics-Token header.
     # Empty string (default) leaves the endpoint open; production MUST set this.

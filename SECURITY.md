@@ -70,6 +70,3 @@ pip-audit --requirement requirements.txt
 
 Run in CI on every merge to main. See `Makefile` target `security-scan`.
 
-## Data Retention
-
-See [docs/security/DATA-RETENTION-POLICY.md](docs/security/DATA-RETENTION-POLICY.md).

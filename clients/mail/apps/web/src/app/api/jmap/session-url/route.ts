@@ -6,7 +6,7 @@ import { NextResponse } from "next/server";
 // Returns the JMAP session-discovery URL the client should hit.
 // Requires an active authenticated session.
 // Single-source-of-truth indirection so the mobile/web client
-// does not hardcode the upstream Stalwart host.
+// does not hardcode the upstream Bastionary Mail host.
 export async function GET(): Promise<NextResponse> {
   const session = await getServerSession();
 

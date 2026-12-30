@@ -13,7 +13,7 @@ import {
   type JMAPSetResponse,
   JMAP_CORE_CAPABILITY_URI,
   JMAP_MAIL_CAPABILITY_URI,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 
 // POST /api/mail/reply

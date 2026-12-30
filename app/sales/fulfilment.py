@@ -94,8 +94,8 @@ def support_email(cfg: dict) -> str:
 def same_domain_reply_to(sender: str | None, support: str) -> str | None:
     """Reply-To only on the sender's own domain.
 
-    A Reply-To on another domain looks like spoofing to spam filters (Stalwart
-    SPOOF_REPLYTO), so otherwise the support address is only named in the body.
+    A Reply-To on another domain looks like spoofing to spam filters (a
+    reply-to spoofing rule), so otherwise the support address is only named in the body.
     """
     if not sender or not support:
         return None

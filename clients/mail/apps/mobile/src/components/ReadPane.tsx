@@ -1,5 +1,5 @@
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { Email, EmailAddress } from "@bastionarymail/core";
+import type { Email, EmailAddress } from "@bastionary-mail/core";
 
 function formatAddresses(addresses: EmailAddress[] | null | undefined): string {
   return (addresses ?? [])

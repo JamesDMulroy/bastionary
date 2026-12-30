@@ -385,7 +385,6 @@ async def bulk_check(db: AsyncSession, feature_codes: list[str], user_tier: str)
 # ---------------------------------------------------------------------------
 
 DEFAULT_FLAGS = [
-    ("advanced_formulas", "Advanced Formulas", "FluxSheets advanced formula functions", ["pro", "enterprise"]),
     ("collaboration", "Collaboration", "Real-time multi-user editing", ["pro", "enterprise"]),
     ("ai_assistant", "AI Assistant", "AI-powered assistant features", ["pro", "enterprise"]),
     ("custom_themes", "Custom Themes", "Custom theme creation", ["basic", "pro", "enterprise"]),
@@ -393,8 +392,6 @@ DEFAULT_FLAGS = [
     ("api_access", "API Access", "REST API access for integrations", ["enterprise"]),
     ("priority_support", "Priority Support", "Priority support queue", ["enterprise"]),
     ("unlimited_projects", "Unlimited Projects", "No project count limits", ["pro", "enterprise"]),
-    ("stream_overlays", "Stream Overlays", "LensLab stream overlay system", ["pro", "enterprise"]),
-    ("zone_recipes", "Zone Recipes", "Zoneity launch recipes", ["pro", "enterprise"]),
 ]
 
 

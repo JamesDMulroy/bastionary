@@ -1,7 +1,7 @@
 "use client";
 
 import { getBrowserJmapClient } from "@/lib/jmap/client";
-import type { Email } from "@bastionarymail/core";
+import type { Email } from "@bastionary-mail/core";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useMailShell } from "./MailShellContext";

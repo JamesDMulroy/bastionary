@@ -16,6 +16,8 @@ const navigationItems = [
   { href: "/settings/interop", label: "Interoperability" },
   { href: "/settings/migration", label: "Data Migration" },
   { href: "/settings/privacy", label: "Privacy" },
+  { href: "/settings/vacation", label: "Out of office" },
+  { href: "/settings/forwarding", label: "Forwarding" },
 ];
 
 function isActivePath(pathname: string, href: string) {
@@ -67,7 +69,7 @@ export default function SettingsLayout({ children }: SettingsLayoutProps) {
             <div className="flex flex-col gap-3 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between md:px-8">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--bm-brand)]">
-                  BastionaryMail
+                  Bastionary Mail
                 </p>
                 <h1 className="mt-1 text-2xl font-semibold text-[var(--bm-fg)]">Settings</h1>
               </div>

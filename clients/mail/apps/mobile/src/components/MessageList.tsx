@@ -1,5 +1,5 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import type { Email, Mailbox } from "@bastionarymail/core";
+import type { Email, Mailbox } from "@bastionary-mail/core";
 import { SwipeRow } from "./SwipeRow";
 
 function formatRelativeDate(value: string | null): string {

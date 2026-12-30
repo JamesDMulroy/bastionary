@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import type { Mailbox } from "@bastionarymail/core";
+import type { Mailbox } from "@bastionary-mail/core";
 import { FolderRail } from "@/components/FolderRail";
 import { useAuth } from "@/lib/auth-context";
 import { loadMailboxPageData } from "@/lib/jmap-client";

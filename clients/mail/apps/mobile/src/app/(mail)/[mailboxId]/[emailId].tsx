@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import type { Email } from "@bastionarymail/core";
+import type { Email } from "@bastionary-mail/core";
 import { FolderRail } from "@/components/FolderRail";
 import { MessageList } from "@/components/MessageList";
 import { ReadPane } from "@/components/ReadPane";

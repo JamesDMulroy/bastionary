@@ -5,7 +5,7 @@ import {
   type JMAPSession,
   buildAuthorizeUrl,
   getPrimaryAccount,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { describe, expect, it, vi } from "vitest";
 
 const session: JMAPSession = {

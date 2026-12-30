@@ -425,7 +425,7 @@ def test_single_alembic_head():
     assert len(heads) == 1, f"expected one Alembic head, got {sorted(heads)}"
 
 
-# --- downloads after purchase (FaultHawk site flow) --------------------------
+# --- downloads after purchase (seller site flow) --------------------------
 
 SID = "cs_test_" + "a" * 24
 
@@ -657,14 +657,14 @@ async def test_stripe_call_sends_form_body(monkeypatch):
     monkeypatch.setattr(stripe_api, "_key", lambda: "rk_test_x")
     out = await stripe_api.create_checkout_session({
         "mode": "payment", "line_items": [{"price": "price_1", "quantity": 1}],
-        "allow_promotion_codes": True, "metadata": {"product_slug": "zoneity"},
+        "allow_promotion_codes": True, "metadata": {"product_slug": "my-app"},
     })
     assert out["url"].startswith("https://checkout.stripe.com/")
     assert seen["method"] == "POST"
     assert seen["ctype"] == "application/x-www-form-urlencoded"
     assert seen["form"]["line_items[0][price]"] == ["price_1"]
     assert seen["form"]["allow_promotion_codes"] == ["true"]
-    assert seen["form"]["metadata[product_slug]"] == ["zoneity"]
+    assert seen["form"]["metadata[product_slug]"] == ["my-app"]
 
 
 # --- refunds ----------------------------------------------------------------

@@ -48,9 +48,10 @@
 
 <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 py-10">
   <h1 class="text-3xl font-bold mb-1">Mail</h1>
-  <p class="text-white/60 text-sm mb-8">Bastionary Mail is the platform's email client: a web app and a phone app
-    in <code>clients/mail</code> of the Bastionary source. You run it next to your own JMAP mail server, and
-    people sign in to it with their account on this Bastionary server.</p>
+  <p class="text-white/60 text-sm mb-8">Bastionary Mail is Bastionary's email: a mail server in
+    <code>servers/mail</code>, and a web app and a phone app in <code>clients/mail</code> of the Bastionary
+    source. You run them on your own machine, and people sign in with their account on this Bastionary server.
+    The full guide is <code>docs/MAIL.md</code>.</p>
 
   <section class="glass rounded-2xl p-6 mb-6">
     <h2 class="text-lg font-semibold mb-3">This server's sign-in settings</h2>
@@ -79,13 +80,18 @@
 
   <section class="glass rounded-2xl p-6">
     <h2 class="text-lg font-semibold mb-3">Run it</h2>
-    <pre class="result-box">cd clients/mail
-pnpm install --frozen-lockfile
-cp .env.example apps/web/.env.local
+    <pre class="result-box"># mail server
+cd servers/mail &amp;&amp; npm install --omit=dev
+cp deploy/mail.env.example /etc/bastionary-mail.env   # add the lines above
+cp deploy/bastionary-mail.service /etc/systemd/system/ &amp;&amp; systemctl enable --now bastionary-mail
+
+# web client
+cd clients/mail &amp;&amp; pnpm install --frozen-lockfile
+cp .env.example apps/web/.env.local                   # add the lines above
 pnpm --filter web build
-pnpm --filter web start</pre>
-    <p class="text-white/50 text-sm mt-4">Every setting is listed in <code>clients/mail/.env.example</code>.
-      None of them points at a hosted service.</p>
+node apps/web/.next/standalone/apps/web/server.js</pre>
+    <p class="text-white/50 text-sm mt-4">Every setting is listed in <code>servers/mail/deploy/mail.env.example</code>
+      and <code>clients/mail/.env.example</code>. None of them points at a hosted service.</p>
   </section>
 </main>
 

@@ -30,7 +30,7 @@ EOF
 From the repository root, package the root requirements file, application modules, migration/seed scripts, and project metadata needed by the runtime:
 
 ```bash
-tar -czf bastionary.tar.gz requirements.txt config.py main.py app/ migrations/ scripts/ --exclude="__pycache__" --exclude="*.db" --exclude="venv" --exclude=".env"
+tar -czf bastionary.tar.gz requirements.txt alembic.ini app/ migrations/ scripts/ --exclude="__pycache__" --exclude="*.db" --exclude="venv" --exclude=".env"
 scp bastionary.tar.gz user@server:/tmp/
 ```
 
@@ -95,7 +95,7 @@ Group=bastionary
 WorkingDirectory=/opt/bastionary
 EnvironmentFile=/opt/bastionary/.env
 Environment=PATH=/opt/bastionary/venv/bin:/usr/bin
-ExecStart=/opt/bastionary/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8400 --workers 4
+ExecStart=/opt/bastionary/venv/bin/uvicorn main:app --app-dir /opt/bastionary/app --host 127.0.0.1 --port 8400 --workers 4
 Restart=always
 RestartSec=5
 StandardOutput=journal
@@ -110,7 +110,7 @@ PrivateTmp=yes
 WantedBy=multi-user.target
 ```
 
-`main:app` is the module path from the repository root. Enable it:
+`main.py` lives in `app/`; `--app-dir` points uvicorn there. Enable it:
 
 ```bash
 sudo systemctl daemon-reload

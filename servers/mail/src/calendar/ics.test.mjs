@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseIcs } from "./ics.mjs";
+
+function ics(...lines) {
+  return lines.join("\r\n") + "\r\n";
+}
+
+test("REQUEST with one event and two attendees", () => {
+  const text = ics(
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "METHOD:REQUEST",
+    "BEGIN:VEVENT",
+    "UID:evt-1@example.com",
+    "SUMMARY:Planning",
+    "DESCRIPTION:Quarterly\\nplanning",
+    "LOCATION:Room 4",
+    "DTSTART:20261202T090000Z",
+    "DTEND:20261202T100000Z",
+    "STATUS:CONFIRMED",
+    "SEQUENCE:2",
+    "ORGANIZER;CN=Olivia Org:mailto:olivia@example.com",
+    "ATTENDEE;CN=Alice;PARTSTAT=ACCEPTED;RSVP=TRUE:mailto:alice@example.com",
+    "ATTENDEE;CN=Bob;RSVP=FALSE:mailto:bob@example.com",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  );
+  const { method, events } = parseIcs(text);
+  assert.equal(method, "REQUEST");
+  assert.equal(events.length, 1);
+  const [ev] = events;
+  assert.equal(ev.uid, "evt-1@example.com");
+  assert.equal(ev.title, "Planning");
+  assert.equal(ev.description, "Quarterly\nplanning");
+  assert.equal(ev.location, "Room 4");
+  assert.equal(ev.start, "2026-12-02T09:00:00Z");
+  assert.equal(ev.end, "2026-12-02T10:00:00Z");
+  assert.equal(ev.status, "confirmed");
+  assert.equal(ev.sequence, 2);
+  assert.deepEqual(ev.organizer, { email: "olivia@example.com", name: "Olivia Org" });
+  assert.deepEqual(ev.attendees, [
+    { email: "alice@example.com", name: "Alice", partstat: "accepted", rsvp: true },
+    { email: "bob@example.com", name: "Bob", partstat: "needs-action", rsvp: false },
+  ]);
+});
+
+test("CANCEL with STATUS:CANCELLED", () => {
+  const text = ics(
+    "BEGIN:VCALENDAR",
+    "METHOD:CANCEL",
+    "BEGIN:VEVENT",
+    "UID:evt-2@example.com",
+    "SUMMARY:Planning",
+    "DTSTART:20261202T090000Z",
+    "STATUS:CANCELLED",
+    "SEQUENCE:3",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  );
+  const { method, events } = parseIcs(text);
+  assert.equal(method, "CANCEL");
+  assert.equal(events.length, 1);
+  assert.equal(events[0].uid, "evt-2@example.com");
+  assert.equal(events[0].status, "cancelled");
+  assert.equal(events[0].sequence, 3);
+});
+
+test("DTSTART with TZID keeps local time and sets timeZone", () => {
+  const text = ics(
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "UID:evt-3@example.com",
+    "SUMMARY:Lunch",
+    "DTSTART;TZID=Europe/Berlin:20261202T090000",
+    "DTEND;TZID=Europe/Berlin:20261202T100000",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  );
+  const { events } = parseIcs(text);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].start, "2026-12-02T09:00:00");
+  assert.equal(events[0].end, "2026-12-02T10:00:00");
+  assert.equal(events[0].timeZone, "Europe/Berlin");
+});
+
+test("all-day event with VALUE=DATE", () => {
+  const text = ics(
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "UID:evt-4@example.com",
+    "SUMMARY:Holiday",
+    "DTSTART;VALUE=DATE:20261202",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  );
+  const { events } = parseIcs(text);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].start, "2026-12-02");
+  assert.equal(events[0].allDay, true);
+  assert.equal(events[0].end, null);
+});
+
+test("defaults: method PUBLISH, sequence 0, no organizer, no attendees", () => {
+  const text = ics(
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "UID:evt-5@example.com",
+    "SUMMARY:Bare",
+    "DTSTART:20261202T090000Z",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  );
+  const { method, events } = parseIcs(text);
+  assert.equal(method, "PUBLISH");
+  assert.equal(events[0].sequence, 0);
+  assert.equal(events[0].organizer, null);
+  assert.deepEqual(events[0].attendees, []);
+});
+
+test("text with no VEVENT returns events []", () => {
+  const { events } = parseIcs(ics("BEGIN:VCALENDAR", "VERSION:2.0", "END:VCALENDAR"));
+  assert.deepEqual(events, []);
+});

@@ -1,7 +1,21 @@
 "use client";
 
-import { getBrowserJmapClient } from "@/lib/jmap/client";
-import { bodyPartForCreate, type Email, type EmailAddress, type Identity, type Mailbox } from "@bastionarymail/core";
+import { getBrowserJmapClient, uploadAttachment } from "@/lib/jmap/client";
+import {
+  DEFAULT_MAX_ATTACHMENT_BYTES,
+  dangerousFilename,
+  formatAttachmentSize,
+  validateMimeTypeWithMagicBytes,
+} from "@/lib/mail/attachments";
+import {
+  bodyPartForCreate,
+  type Email,
+  type EmailAddress,
+  type EmailAttachmentCreate,
+  type EmailSetCreate,
+  type Identity,
+  type Mailbox,
+} from "@bastionary-mail/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LexicalBody } from "./LexicalBody";
 import { useMailShell } from "./MailShellContext";
@@ -133,6 +147,13 @@ export function Composer({ seed, onClose }: ComposerProps) {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [identityError, setIdentityError] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<EmailAttachmentCreate[]>([]);
+  const [uploading, setUploading] = useState(0);
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  // The draft this composer owns: later saves update it instead of creating another.
+  const draftIdRef = useRef<string | null>(null);
+  // Saves run one at a time, so autosave and send never race into two drafts.
+  const saveChain = useRef<Promise<unknown>>(Promise.resolve());
 
   useEffect(() => {
     let active = true;
@@ -195,9 +216,11 @@ export function Composer({ seed, onClose }: ComposerProps) {
   // Auto-save effect: 4s after the user stops typing, persist a draft if dirty.
   useEffect(() => {
     if (!accountId || !identity || !draftsMailboxId) return;
-    const digest = `${fields.to}|${fields.cc}|${fields.bcc}|${fields.subject}|${fields.body}`;
+    const digest = `${fields.to}|${fields.cc}|${fields.bcc}|${fields.subject}|${fields.body}|${attachments
+      .map((a) => a.blobId)
+      .join(",")}`;
     if (digest === lastSavedDigest.current) return;
-    if (!fields.subject.trim() && !fields.body.trim() && !fields.to.trim()) return;
+    if (!fields.subject.trim() && !fields.body.trim() && !fields.to.trim() && attachments.length === 0) return;
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     autosaveTimer.current = setTimeout(() => {
       void (async () => {
@@ -214,9 +237,15 @@ export function Composer({ seed, onClose }: ComposerProps) {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fields, accountId, identity, draftsMailboxId]);
+  }, [fields, attachments, accountId, identity, draftsMailboxId]);
 
-  async function persistDraft(): Promise<string | null> {
+  function persistDraft(): Promise<string> {
+    const run = saveChain.current.then(saveDraftNow, saveDraftNow);
+    saveChain.current = run.catch(() => undefined);
+    return run;
+  }
+
+  async function saveDraftNow(): Promise<string> {
     if (!accountId) {
       throw new Error("No mail account is bound to the session.");
     }
@@ -231,21 +260,43 @@ export function Composer({ seed, onClose }: ComposerProps) {
 
     const client = await getBrowserJmapClient();
     const partId = "draft-text";
+    const content: Omit<EmailSetCreate, "mailboxIds"> = {
+      from: [{ name: identity.name, email: identity.email }],
+      to: parseAddressList(fields.to),
+      cc: parseAddressList(fields.cc),
+      bcc: parseAddressList(fields.bcc),
+      subject: fields.subject,
+      textBody: [bodyPartForCreate(partId, "text/plain")],
+      bodyValues: {
+        [partId]: { value: fields.body, isTruncated: false, isEncodingProblem: false },
+      },
+      attachments,
+    };
+
+    const existing = draftIdRef.current;
+    if (existing) {
+      const response = await client.emailSet({
+        accountId,
+        update: { [existing]: content as Record<string, unknown> },
+      });
+      const failure = response.notUpdated?.[existing];
+      if (!failure) {
+        return existing;
+      }
+      if (failure.type !== "notFound") {
+        throw new Error(failure.description ?? "Server rejected the draft update.");
+      }
+      // The draft was deleted elsewhere: fall through and create a fresh one.
+      draftIdRef.current = null;
+    }
+
     const response = await client.emailSet({
       accountId,
       create: {
         composer: {
+          ...content,
           mailboxIds: { [draftsMailboxId]: true },
           keywords: { $draft: true, $seen: true },
-          from: [{ name: identity.name, email: identity.email }],
-          to: parseAddressList(fields.to),
-          cc: parseAddressList(fields.cc),
-          bcc: parseAddressList(fields.bcc),
-          subject: fields.subject,
-          textBody: [bodyPartForCreate(partId, "text/plain")],
-          bodyValues: {
-            [partId]: { value: fields.body, isTruncated: false, isEncodingProblem: false },
-          },
         },
       },
     });
@@ -256,7 +307,46 @@ export function Composer({ seed, onClose }: ComposerProps) {
       throw new Error(reason);
     }
 
+    draftIdRef.current = created.id;
     return created.id;
+  }
+
+  async function addFiles(list: FileList | null) {
+    if (!list || !accountId) return;
+    setError(null);
+    for (const file of Array.from(list)) {
+      if (dangerousFilename(file.name)) {
+        setError(`${file.name} is a file type that mail cannot carry safely.`);
+        continue;
+      }
+      if (file.size > DEFAULT_MAX_ATTACHMENT_BYTES) {
+        setError(
+          `${file.name} is ${formatAttachmentSize(file.size)}; the limit is ${formatAttachmentSize(DEFAULT_MAX_ATTACHMENT_BYTES)}.`,
+        );
+        continue;
+      }
+      const check = await validateMimeTypeWithMagicBytes(file);
+      if (!check.ok) {
+        setError(check.reason ?? `${file.name} cannot be attached.`);
+        continue;
+      }
+      setUploading((n) => n + 1);
+      try {
+        const blob = await uploadAttachment(accountId, file);
+        setAttachments((current) => [
+          ...current,
+          { blobId: blob.blobId, name: file.name, type: blob.type, size: blob.size, disposition: "attachment" },
+        ]);
+      } catch (uploadError: unknown) {
+        setError(uploadError instanceof Error ? `Could not attach ${file.name}: ${uploadError.message}` : `Could not attach ${file.name}.`);
+      } finally {
+        setUploading((n) => n - 1);
+      }
+    }
+  }
+
+  function removeAttachment(blobId: string) {
+    setAttachments((current) => current.filter((a) => a.blobId !== blobId));
   }
 
   async function handleSaveDraft() {
@@ -284,9 +374,6 @@ export function Composer({ seed, onClose }: ComposerProps) {
     setInfo(null);
     try {
       const draftId = await persistDraft();
-      if (!draftId) {
-        throw new Error("Draft creation did not return an id.");
-      }
       const client = await getBrowserJmapClient();
       const submissionUpdate: Record<string, Record<string, unknown>> = {};
       const nextMailboxIds: Record<string, true> = {};
@@ -342,6 +429,10 @@ export function Composer({ seed, onClose }: ComposerProps) {
   // Phase 4 polish: 5s undo-send buffer.
   function queueSend() {
     if (busy !== "idle" || pendingSend) return;
+    if (uploading > 0) {
+      setError("Wait for the attachments to finish uploading.");
+      return;
+    }
     if (!identity) {
       setError("Mail identity is not available yet.");
       return;
@@ -453,6 +544,34 @@ export function Composer({ seed, onClose }: ComposerProps) {
             onChange={(plainText) => update("body", plainText)}
           />
         </div>
+        {attachments.length > 0 || uploading > 0 ? (
+          <ul className="flex flex-wrap gap-2 px-5 pb-3" aria-label="Attachments">
+            {attachments.map((a) => (
+              <li
+                key={a.blobId}
+                className="flex items-center gap-2 rounded-full border border-[var(--bm-border)] bg-[rgba(143,210,255,0.06)] py-1 pl-3 pr-1 text-xs text-[var(--bm-fg)]"
+              >
+                <span className="max-w-[14rem] truncate" title={a.name ?? undefined}>
+                  {a.name}
+                </span>
+                <span className="text-[var(--bm-fg-muted)]">{formatAttachmentSize(a.size ?? 0)}</span>
+                <button
+                  type="button"
+                  className="rounded-full px-2 py-0.5 text-[var(--bm-fg-muted)] hover:bg-[rgba(255,255,255,0.08)] hover:text-[var(--bm-fg)]"
+                  aria-label={`Remove ${a.name ?? "attachment"}`}
+                  onClick={() => removeAttachment(a.blobId)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+            {uploading > 0 ? (
+              <li className="rounded-full border border-dashed border-[var(--bm-border)] px-3 py-1 text-xs text-[var(--bm-fg-muted)]">
+                Uploading {uploading} file{uploading === 1 ? "" : "s"}…
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--bm-border)] px-5 py-3">
           <div className="flex flex-col text-xs text-[var(--bm-fg-muted)]">
             {identity ? (
@@ -468,6 +587,24 @@ export function Composer({ seed, onClose }: ComposerProps) {
             {error ? <span className="text-[var(--bm-danger)]">{error}</span> : null}
           </div>
           <div className="flex gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              onChange={(event) => {
+                void addFiles(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              className="rounded-full border border-[var(--bm-border)] px-4 py-2 text-sm text-[var(--bm-fg-muted)] hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)] disabled:opacity-50"
+              disabled={busy !== "idle" || !accountId}
+              onClick={() => fileInput.current?.click()}
+            >
+              Attach
+            </button>
             <button
               type="button"
               className="rounded-full border border-[var(--bm-border)] px-4 py-2 text-sm text-[var(--bm-fg-muted)] hover:border-[var(--bm-border-strong)] hover:text-[var(--bm-fg)] disabled:opacity-50"

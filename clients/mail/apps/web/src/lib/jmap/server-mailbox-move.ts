@@ -10,7 +10,7 @@ import {
   JMAP_MAIL_CAPABILITY_URI,
   type Mailbox,
   type MailboxRole,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 
 interface JmapSessionResponse {
   apiUrl: string;

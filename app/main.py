@@ -718,7 +718,7 @@ from payments.routes import router as _payments_webhook
 app.include_router(_payments_webhook, prefix="/api")
 
 # ─────────────────────────────────────────────────────────────────────────
-# Keep: storage, sync, search and realtime for apps (docs/merge/KEEP.md)
+# Keep: storage, sync, search and realtime for apps (docs/KEEP.md)
 # ─────────────────────────────────────────────────────────────────────────
 from routers import keep_realtime as _keep_realtime
 from routers import keep_search as _keep_search

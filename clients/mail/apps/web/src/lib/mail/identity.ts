@@ -25,11 +25,11 @@
 // exactly `-- ` as the delimiter.
 //
 // Signature HTML is cleaned by the DOMPurify-based allowlist in
-// @bastionarymail/core, which also runs server-side.
+// @bastionary-mail/core, which also runs server-side.
 //
 // Created 2026-05-03 to back the [BUILT] claim in FEATURES.md.
 
-import { sanitizeSignatureHtml } from "@bastionarymail/core";
+import { sanitizeSignatureHtml } from "@bastionary-mail/core";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

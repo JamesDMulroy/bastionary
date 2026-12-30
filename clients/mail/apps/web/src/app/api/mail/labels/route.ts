@@ -1,7 +1,7 @@
 import { readJsonCapped } from "@/lib/request-size-limit";
 import { getJmapSessionUrl, getServerSession } from "@/lib/auth/server-session";
 import { parseEmailIdsFromBody } from "@/lib/jmap/server-mailbox-move";
-import { isSafeKeyword, labelToKeyword } from "@/lib/mail/labels";
+import { isReservedLabel, isSafeKeyword, labelToKeyword } from "@/lib/mail/labels";
 import {
   type Email,
   type JMAPInvocation,
@@ -10,7 +10,7 @@ import {
   type JMAPSetResponse,
   JMAP_CORE_CAPABILITY_URI,
   JMAP_MAIL_CAPABILITY_URI,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 
 // POST /api/mail/labels
@@ -49,7 +49,11 @@ export async function POST(request: NextRequest) {
   if (add.length + remove.length > MAX_LABEL_CHANGES) {
     return NextResponse.json({ error: "too_many_labels" }, { status: 400 });
   }
-  if (![...add, ...remove].every((label) => isSafeKeyword(labelToKeyword(label)))) {
+  if (
+    ![...add, ...remove].every(
+      (label) => isSafeKeyword(labelToKeyword(label)) && !isReservedLabel(label),
+    )
+  ) {
     return NextResponse.json({ error: "invalid_label" }, { status: 400 });
   }
 

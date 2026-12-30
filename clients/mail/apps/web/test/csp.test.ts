@@ -10,6 +10,13 @@ describe("mail CSP", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
+  it("allows eval only for the dev server", () => {
+    expect(contentSecurityPolicy("n", "", true)).not.toContain("unsafe-eval");
+    expect(contentSecurityPolicy("n", "", true, true)).toContain(
+      "script-src 'self' 'nonce-n' 'strict-dynamic' 'unsafe-eval'",
+    );
+  });
+
   it("upgrades to https only when served over https", () => {
     expect(contentSecurityPolicy("n", "", true)).toContain("upgrade-insecure-requests");
     expect(contentSecurityPolicy("n", "", false)).not.toContain("upgrade-insecure-requests");

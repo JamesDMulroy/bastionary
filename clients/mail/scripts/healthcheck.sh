@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-BASE_URL="${BASTIONARYMAIL_URL:-http://localhost:3000}"
+BASE_URL="${BASTIONARY_MAIL_URL:-http://localhost:3000}"
 HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/health")
 if [ "$HTTP_STATUS" != "200" ]; then
   echo "FAIL: $BASE_URL/api/health returned HTTP $HTTP_STATUS" >&2

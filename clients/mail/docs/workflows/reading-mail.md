@@ -48,12 +48,28 @@ The buttons at the top of the reading pane let you respond:
 - **Archive** — move the message out of the Inbox into the Archive folder. It
   is not deleted; you can still find it with search.
 - **Delete** — move the message to the Trash folder.
+- **Star** — flag the message as important. Click again to remove the star.
+- **Mark unread** — put the message back to unread, so it stands out in the
+  list until you read it again.
+- **Move** — pick another folder from the menu to move the message there.
+- **Snooze** — hide the message until later (see
+  [snooze](search-and-organize.md#snooze-messages)).
+
+Below the buttons, the message's labels are shown as small chips. Type in the
+**+ Label** box and press Enter to add one; click the **×** on a chip to remove
+it.
 
 ## Follow a conversation
 
 When several messages are part of the same back-and-forth, Bastionary Mail
 groups them as a single conversation (also called a thread) so you can read the
 whole exchange in order without hunting for each reply.
+
+When you open a message that has earlier or later replies, the other messages
+of the conversation are listed above it, oldest first, with the sender, the
+date and the first line of each. Click one to expand it and read it in full
+without leaving the message you opened. A message that is not part of a longer
+conversation shows no list.
 
 ## Tips
 

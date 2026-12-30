@@ -1,10 +1,6 @@
 """Delegated admin routes — list users, update users, CRUD roles.
 
-All endpoints require superadmin. TODO: replace superadmin gate with a
-finer-grained delegated-admin permission once services/delegated_admin.py is
-fleshed out (currently only a stub class).
-
-TODO: Factor Pydantic models into app/schemas/delegated_admin.py.
+All endpoints require superadmin.
 """
 
 import services.permission as perm_svc

@@ -1,0 +1,19 @@
+{
+  "name": "@bastionary/mail-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bastionary Mail server: JMAP, SMTP receive and send, delivery queue, ManageSieve, OIDC sign-in.",
+  "license": "MIT",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "dev": "node src/server.mjs",
+    "test": "node --test \"src/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "tldts": "7.0.28"
+  }
+}

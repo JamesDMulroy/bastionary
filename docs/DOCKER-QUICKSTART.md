@@ -3,7 +3,7 @@
 You need Docker with the compose plugin. Everything runs on your own machine.
 
 1. Get the code: `git clone https://git.summitflux.com/summitflux-engineering/bastionary.git` and `cd bastionary`.
-2. Create a `.env` file beside `docker-compose.yml` with your own three secrets:
+2. Create a `.env` file beside `docker-compose.yml` with your own four secrets:
 
    ```
    BASTION_JWT_SECRET=<32 or more random characters, e.g. the output of: openssl rand -hex 32>

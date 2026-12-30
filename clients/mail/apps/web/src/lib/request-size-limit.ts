@@ -66,19 +66,19 @@ export class BodyTooLargeError extends Error {
 }
 
 /**
- * Read a request body as text, stopping once it passes limitBytes.
+ * Read a request body as bytes, stopping once it passes limitBytes.
  * Content-Length can be missing (chunked) or false, so the bytes are counted as they arrive.
  */
-export async function readBodyCapped(
+export async function readBytesCapped(
   request: Request,
   limitBytes: number = DEFAULT_SIZE_LIMIT,
-): Promise<string> {
+): Promise<Uint8Array<ArrayBuffer>> {
   const declared = request.headers.get("content-length");
   if (declared !== null) {
     const size = Number.parseInt(declared, 10);
     if (Number.isNaN(size) || size > limitBytes) throw new BodyTooLargeError(limitBytes);
   }
-  if (!request.body) return "";
+  if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let seen = 0;
@@ -98,7 +98,15 @@ export async function readBodyCapped(
     all.set(c, at);
     at += c.byteLength;
   }
-  return new TextDecoder().decode(all);
+  return all;
+}
+
+/** Read a request body as text, with the same cap as readBytesCapped. */
+export async function readBodyCapped(
+  request: Request,
+  limitBytes: number = DEFAULT_SIZE_LIMIT,
+): Promise<string> {
+  return new TextDecoder().decode(await readBytesCapped(request, limitBytes));
 }
 
 /** Default cap for the small JSON bodies of the mail action routes. */

@@ -73,7 +73,9 @@ export function MailViewport({ children }: { children: React.ReactNode }) {
         </header>
         <div
           id="mail-main-content"
-          className="grid min-h-0 flex-1 md:grid-cols-[minmax(18rem,20rem)_minmax(24rem,30rem)_minmax(0,1fr)]"
+          // Tablets get two panes (folders plus the list or the open message); three from lg up.
+          // The first column is auto: the sidebar owns its (resizable) width.
+          className="grid min-h-0 flex-1 md:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(20rem,26rem)_minmax(0,1fr)] xl:grid-cols-[auto_minmax(24rem,30rem)_minmax(0,1fr)]"
         >
           <section
             aria-label="Folders"
@@ -83,13 +85,19 @@ export function MailViewport({ children }: { children: React.ReactNode }) {
           </section>
           <section
             aria-label="Message list"
-            className={activePane === "list" ? "block min-h-0" : "hidden min-h-0 md:block"}
+            className={
+              activePane === "list"
+                ? "block min-h-0"
+                : activePane === "read"
+                  ? "hidden min-h-0 lg:block"
+                  : "hidden min-h-0 md:block"
+            }
           >
             <MessageList />
           </section>
           <section
             aria-label="Reader"
-            className={activePane === "read" ? "block min-h-0" : "hidden min-h-0 md:block"}
+            className={activePane === "read" ? "block min-h-0" : "hidden min-h-0 lg:block"}
           >
             <ReadPane>{children}</ReadPane>
           </section>

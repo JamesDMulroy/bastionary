@@ -11,7 +11,7 @@ import {
   JMAP_CORE_CAPABILITY_URI,
   JMAP_MAIL_CAPABILITY_URI,
   JMAP_SUBMISSION_CAPABILITY_URI,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { sanitizeContentType } from "@/lib/jmap-download";
 import { type NextRequest, NextResponse } from "next/server";
 

@@ -31,8 +31,9 @@ permanent.
 
 ## Star important messages
 
-Mark a message with a star to flag it as important. Starred messages are easy
-to pick out later and can be filtered as a group.
+Mark a message with a star to flag it as important: click the star on its row
+in the message list, or **Star** in the reading pane. The **Starred** view in
+the folder list shows every starred message, whatever folder it is in.
 
 ## Use labels
 
@@ -41,11 +42,20 @@ A label is a tag you attach to a message — for example, "Receipts" or
 the message out of its folder. Labels make it easy to group related mail no
 matter where it lives.
 
+To add a label, open the message, type a name in the **+ Label** box under the
+toolbar and press Enter. To remove one, click the **×** on its chip.
+
 ## Snooze messages
 
 Snoozing hides a message from your Inbox until a time you choose. When that time
 arrives, the message returns to the top of your Inbox. Use snooze for messages
 you cannot deal with right now but do not want to forget.
+
+Click **Snooze** in the reading pane and pick **Later today**, **Tomorrow**,
+**This weekend** or **Next week**, or choose your own date and time. The
+reading pane then shows when the message will come back, and the **Snoozed**
+view in the folder list shows everything that is waiting. The server wakes
+snoozed mail on time even when nobody has the web app open.
 
 ## Automatic rules
 

@@ -277,7 +277,7 @@ export interface JMAPError {
   title?: string | undefined;
   status?: number | undefined;
   detail?: string | undefined;
-  /** SetError reason (RFC 8620 5.3); Stalwart fills this, not detail. */
+  /** SetError reason (RFC 8620 5.3); servers fill this, not detail. */
   description?: string | undefined;
   properties?: string[] | undefined;
   limit?: number | undefined;
@@ -345,6 +345,17 @@ export interface EmailSetCreate {
   textBody?: EmailBodyPartCreate[];
   htmlBody?: EmailBodyPartCreate[];
   bodyValues?: Record<string, EmailBodyValue>;
+  attachments?: EmailAttachmentCreate[];
+}
+
+/** An uploaded blob to attach when creating or updating an Email. */
+export interface EmailAttachmentCreate {
+  blobId: string;
+  name: string | null;
+  type: string;
+  size?: number;
+  disposition?: "attachment" | "inline";
+  cid?: string | null;
 }
 
 export interface EmailSubmissionSetCreate {

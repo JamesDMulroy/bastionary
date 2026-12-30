@@ -1,4 +1,4 @@
-import { refreshAuthorization } from "@bastionarymail/core";
+import { refreshAuthorization } from "@bastionary-mail/core";
 import { MAIL_SERVER_HOST } from "@/lib/config/site";
 import {
   type JWTPayload,

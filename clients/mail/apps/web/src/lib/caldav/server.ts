@@ -72,7 +72,7 @@ export interface CalDavRequestContext {
 /**
  * Default reference store. Per-process state, suitable for development
  * and the test suite. Production deployments swap this for a
- * Stalwart/RocksDB-backed adapter implementing the same surface.
+ * persistent (SQLite-backed) adapter implementing the same surface.
  */
 export class InMemoryCalDavStore implements CalDavStore {
   private calendars = new Map<string, CalDavCalendar[]>();

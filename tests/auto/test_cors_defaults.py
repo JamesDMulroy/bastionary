@@ -1,4 +1,4 @@
-"""CORS defaults: both Windows Tauri 2 origins allowed, no wildcard, no duplicates."""
+"""CORS defaults: empty, so no dev or desktop origin is trusted unless configured."""
 import os
 import sys
 
@@ -11,16 +11,11 @@ def _cors_default():
     return Settings.model_fields["cors_origins"].default
 
 
-def test_http_and_https_tauri_origins_are_both_allowed():
-    default = _cors_default()
-    assert "http://tauri.localhost" in default
-    assert "https://tauri.localhost" in default
+def test_default_is_empty():
+    assert _cors_default() == []
 
 
-def test_wildcard_is_not_in_default():
-    assert "*" not in _cors_default()
-
-
-def test_default_has_no_duplicates():
-    default = _cors_default()
-    assert len(default) == len(set(default))
+def test_no_localhost_or_tauri_by_default():
+    joined = " ".join(_cors_default())
+    assert "localhost" not in joined
+    assert "127.0.0.1" not in joined

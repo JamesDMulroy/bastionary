@@ -1,6 +1,6 @@
 "use client";
 
-import { JMAPClient, type JMAPSession } from "@bastionarymail/core";
+import { JMAPClient, type JMAPSession } from "@bastionary-mail/core";
 
 // The proxy refuses calls without this header (see lib/api-version.ts). Kept here
 // rather than imported, because api-version.ts pulls in next/server.
@@ -97,4 +97,20 @@ export async function getBrowserJmapClient(): Promise<JMAPClient> {
     throw err;
   });
   return clientSingleton;
+}
+
+export interface UploadedBlob {
+  accountId: string;
+  blobId: string;
+  type: string;
+  size: number;
+}
+
+/** Upload one file through /api/jmap/upload; the server returns its blobId. */
+export async function uploadAttachment(accountId: string, file: File): Promise<UploadedBlob> {
+  return fetchProxy<UploadedBlob>(`/api/jmap/upload?accountId=${encodeURIComponent(accountId)}`, {
+    method: "POST",
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
 }

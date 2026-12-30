@@ -28,7 +28,7 @@ export default function LoginScreen() {
   const redirectUri = useMemo(
     () =>
       AuthSession.makeRedirectUri({
-        scheme: "bastionarymail",
+        scheme: "bastionary-mail",
         path: "auth",
       }),
     [],

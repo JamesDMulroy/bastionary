@@ -12,7 +12,7 @@ Provision these values through the deployment's existing secret/configuration me
 | `BASTION_CLOUDFLARE_EMAIL_TOKEN` | An existing appropriately scoped token with Email Sending Write permission. Never commit or log it. |
 | `BASTION_CLOUDFLARE_FROM` | Default sender on an onboarded sending domain. A named mailbox such as `Product <noreply@example.com>` is supported. |
 | `BASTION_EMAIL_FROM` | Existing canonical sender override; it continues to take precedence. |
-| `BASTION_EMAIL_PROVIDER` | Set to `cloudflare` only after source/runtime and provider acceptance. The existing DB `email_provider` override takes precedence over the environment. |
+| `BASTION_EMAIL_PROVIDER` | Set to `cloudflare` to send through this adapter. The existing DB `email_provider` override takes precedence over the environment. |
 
 Provider availability checks the account/token configuration and HTTP client dependency. Availability is not proof of account entitlement, domain DNS health, quota, or message delivery. The configured From domain must be onboarded. Product display names do not change which domain signs a message.
 
@@ -22,23 +22,15 @@ The adapter makes one HTTPS request to the fixed Cloudflare API host with redire
 
 The durable dispatcher fingerprints the Cloudflare account ID as part of routing, while keeping credentials out of payload history. It refuses a queued job if the configured account changes. Cloudflare is treated as non-idempotent because this integration has no documented same-payload idempotency guarantee. Unknown responses, transport failures and uncertain delivery enter the queue's review path without automatic resend or provider fallback. Only documented no-send transient rejections are eligible for the existing durable retry policy. HTTP 500 responses, including named internal_server and not_implemented errors, do not prove no delivery and remain uncertain without automatic retry or provider fallback; Retry-After does not change that decision. No retry/work/retention cap is added.
 
-## No-send provider acceptance
+## Setup
 
-1. Read account sending limits and require the intended recipient mode. An unresolved quota remains an operational dependency.
-2. Read current sending subdomains and preserve all existing DNS records. The provider's DNS preview endpoint is a documented read-only dry-run, although its HTTP method is POST.
-3. For explicitly authorized sending domains, create the sending entry, disable message previews, and obtain its generated DNS records. Add only verified missing records at the provider's bounce and DKIM owners; preserve existing inbound MX, apex SPF and DMARC settings.
-4. Verify the provider's DNS status and current protected record hashes. Do not call the send endpoint as a health check.
-5. Publish reviewed source through the existing release process, verify the runtime configuration, and select the provider through the existing configuration path after all prerequisites are met.
-
-A DNS status check proves configuration, not delivered-message SPF/DKIM headers. A real-recipient send requires separate explicit authorization naming recipient and purpose. Keep previous provider configuration for a deliberate rollback; never automatically fall back after uncertain delivery.
+1. In Cloudflare, add your domain to Email Sending and publish the DNS records it gives you. Keep your existing MX, SPF and DMARC records.
+2. Create an API token with Email Sending Write permission.
+3. Set the four settings above and restart Bastionary.
 
 ## Browser-readable throttling
 
 CORS wraps rate-limit, body-size and audit short-circuit responses. Security headers remain outermost and the allowed-origin list is unchanged. Allowed browser origins receive the real HTTP 429 and may read `Retry-After`; unapproved origins receive no access grant.
-
-## Verification
-
-Focused tests use an in-memory HTTP transport and an isolated SQLite database. They cover accepted/queued messages, bounce/suppression, documented errors, unknown responses, timeout ambiguity, account-routing changes, credential/header privacy, CORS on actual middleware denials, and current refund licence behavior. No live mail, claim, payment, refund or webhook is generated.
 
 ## Official references
 

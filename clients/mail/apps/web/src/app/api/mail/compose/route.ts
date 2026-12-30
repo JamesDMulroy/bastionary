@@ -3,6 +3,7 @@ import { getJmapSessionUrl, getServerSession } from "@/lib/auth/server-session";
 import {
   type Email,
   type EmailAddress,
+  type EmailAttachmentCreate,
   type EmailBodyPartCreate,
   bodyPartForCreate,
   type EmailBodyValue,
@@ -13,7 +14,7 @@ import {
   type JMAPSetResponse,
   JMAP_CORE_CAPABILITY_URI,
   JMAP_MAIL_CAPABILITY_URI,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 
 // POST /api/mail/compose
@@ -56,6 +57,7 @@ export async function POST(request: NextRequest) {
     subject?: unknown;
     textBody?: unknown;
     htmlBody?: unknown;
+    attachments?: unknown;
   };
 
   if (!record.mailboxIds || typeof record.mailboxIds !== "object") {
@@ -75,6 +77,7 @@ export async function POST(request: NextRequest) {
       subject: typeof record.subject === "string" ? record.subject : undefined,
       textBody: typeof record.textBody === "string" ? record.textBody : undefined,
       htmlBody: typeof record.htmlBody === "string" ? record.htmlBody : undefined,
+      attachments: parseAttachments(record.attachments),
     });
     return NextResponse.json(
       { ok: true, emailId: result.emailId, newState: result.newState },
@@ -93,6 +96,23 @@ function parseAddresses(value: unknown): EmailAddress[] | undefined {
       typeof entry === "object" &&
       typeof (entry as EmailAddress).email === "string",
   );
+}
+
+// Uploaded blobs (from /api/jmap/upload). The mail server checks each blobId belongs to the account.
+function parseAttachments(value: unknown): EmailAttachmentCreate[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value
+    .filter(
+      (entry): entry is { blobId: string; name?: unknown; type?: unknown } =>
+        entry !== null && typeof entry === "object" && typeof (entry as { blobId?: unknown }).blobId === "string",
+    )
+    .slice(0, 100)
+    .map((entry) => ({
+      blobId: entry.blobId,
+      name: typeof entry.name === "string" ? entry.name : null,
+      type: typeof entry.type === "string" ? entry.type : "application/octet-stream",
+      disposition: "attachment" as const,
+    }));
 }
 
 interface JmapSessionResponse {
@@ -158,6 +178,7 @@ async function composeDraft(options: {
   subject?: string;
   textBody?: string;
   htmlBody?: string;
+  attachments?: EmailAttachmentCreate[];
 }): Promise<{ emailId: string; newState: string }> {
   const {
     accessToken,
@@ -171,6 +192,7 @@ async function composeDraft(options: {
     subject,
     textBody,
     htmlBody,
+    attachments,
   } = options;
 
   const session = await fetchJmapSession(accessToken);
@@ -205,6 +227,7 @@ async function composeDraft(options: {
     ...(textBodyParts.length > 0 && { textBody: textBodyParts }),
     ...(htmlBodyParts.length > 0 && { htmlBody: htmlBodyParts }),
     ...(Object.keys(bodyValues).length > 0 && { bodyValues }),
+    ...(attachments && attachments.length > 0 && { attachments }),
   };
 
   const setResponse = await jmapInvoke(session.apiUrl, accessToken, [

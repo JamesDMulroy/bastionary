@@ -13,7 +13,7 @@
 //
 // Created 2026-05-03 to back the [BUILT] claim in FEATURES.md.
 
-import type { Email, Mailbox } from "@bastionarymail/core";
+import type { Email, Mailbox } from "@bastionary-mail/core";
 
 export type SystemFolderId =
   | "inbox"
@@ -69,6 +69,31 @@ export interface UserLabel {
 
 const _LABEL_KEYWORD_PREFIX = "$";
 
+// JMAP system keywords (RFC 8621 4.1.1) and our own snooze markers. They
+// share the "$" prefix with labels but are never shown or set as labels.
+const SYSTEM_KEYWORDS = new Set([
+  "$seen",
+  "$flagged",
+  "$draft",
+  "$answered",
+  "$forwarded",
+  "$junk",
+  "$notjunk",
+  "$phishing",
+  "$mdnsent",
+  "$snoozed",
+]);
+
+export function isSystemKeyword(keyword: string): boolean {
+  const k = keyword.toLowerCase();
+  return SYSTEM_KEYWORDS.has(k) || k.startsWith("$snooze-until-");
+}
+
+/** True when a label name would collide with a system keyword. */
+export function isReservedLabel(label: string): boolean {
+  return isSystemKeyword(labelToKeyword(label));
+}
+
 export function labelToKeyword(label: string): string {
   return `${_LABEL_KEYWORD_PREFIX}${label.trim().toLowerCase().replace(/\s+/g, "-")}`;
 }
@@ -90,7 +115,7 @@ export function keywordToLabel(keyword: string): string | null {
 export function messageLabels(msg: Email): string[] {
   const kw = msg.keywords ?? {};
   return Object.keys(kw)
-    .filter((k) => kw[k] && k.startsWith(_LABEL_KEYWORD_PREFIX))
+    .filter((k) => kw[k] && k.startsWith(_LABEL_KEYWORD_PREFIX) && !isSystemKeyword(k))
     .map((k) => k.slice(_LABEL_KEYWORD_PREFIX.length))
     .sort();
 }
@@ -123,15 +148,35 @@ export function resolveSystemFolder(msg: Email, mailboxes: Mailbox[]): SystemFol
 }
 
 export function isStarred(msg: Email): boolean {
-  return Boolean(msg.keywords?.["\\Flagged"]);
+  return Boolean(msg.keywords?.$flagged);
 }
 
 export function isUnread(msg: Email): boolean {
-  return !msg.keywords?.["\\Seen"];
+  return !msg.keywords?.$seen;
 }
 
 export function isSnoozed(msg: Email): boolean {
   return Boolean(msg.keywords?.$snoozed);
+}
+
+// ── Keyword views (Starred, Snoozed) ─────────────────────────────────────────
+// These sit in the sidebar beside real mailboxes. Their ids are words; real
+// mailbox ids are random, so they cannot collide.
+
+export const KEYWORD_VIEWS = {
+  starred: { name: "Starred", keyword: "$flagged" },
+  snoozed: { name: "Snoozed", keyword: "$snoozed" },
+} as const;
+
+export type KeywordViewId = keyof typeof KEYWORD_VIEWS;
+
+export function isKeywordView(id: string): id is KeywordViewId {
+  return Object.hasOwn(KEYWORD_VIEWS, id);
+}
+
+/** The Email/query filter for a sidebar id: a keyword view or a mailbox. */
+export function viewQueryFilter(id: string): { hasKeyword: string } | { inMailbox: string } {
+  return isKeywordView(id) ? { hasKeyword: KEYWORD_VIEWS[id].keyword } : { inMailbox: id };
 }
 
 // ── Inbox category classification (Primary / Promotions / etc.) ──────────────

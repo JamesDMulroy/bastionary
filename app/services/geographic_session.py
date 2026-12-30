@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from math import atan2, cos, radians, sin, sqrt
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -61,9 +62,16 @@ class GeographicSession:
         return GeoValidationResult(not suspicious, suspicious, "Trusted location mismatch" if expected_location else "Location evaluated", location=geo_data)
 
     async def get_geo_from_ip(self, ip: str) -> GeoLocation | None:
+        # Sending a sign-in IP to a third party is the operator's choice: no
+        # lookup happens unless BASTION_GEOIP_LOOKUP_URL is set.
+        from config import get_settings
+
+        template = (get_settings().geoip_lookup_url or "").strip()
+        if not template or "{ip}" not in template:
+            return None
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
-                response = await client.get(f"https://ipapi.co/{ip}/json/")
+                response = await client.get(template.replace("{ip}", quote(ip, safe="")))
                 response.raise_for_status()
                 data = response.json()
         except Exception:

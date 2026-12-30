@@ -18,36 +18,70 @@ import { readJsonCapped } from "@/lib/request-size-limit";
 //     mentioned: a sandboxed eval is unsafe at this layer (server-
 //     side, multi-tenant), so we keep the surface declarative.
 //
-// Storage: per-process Map for now. Production deploys swap for the
-// Bastionary tenant-store adapter that already backs `provisioning/
-// tenant.ts`. The store interface is kept minimal so the swap is a
-// single-file change.
+// Storage: the person's own mail server. Rules are compiled to one Sieve
+// script and installed over ManageSieve (lib/mail/managesieve.ts), signed
+// in with the person's address and access token, so they persist and run
+// on delivery. With MANAGESIEVE_DISABLED=1 (local development only) they
+// live in this process's memory.
 //
 // Created 2026-05-04 to back the [PLANNED] Programmable Rules API
 // feature in FEATURES.md.
 
 import { getServerSession } from "@/lib/auth/server-session";
+import type { ServerSession } from "@/lib/auth/types";
+import {
+  type ManageSieveCredentials,
+  ManageSieveError,
+  buildRulesScript,
+  loadRules,
+  manageSieveConfigFromEnv,
+  saveRules,
+} from "@/lib/mail/managesieve";
 import {
   type Rule,
   type RuleAction,
   type RuleConditionGroup,
   evalCondition,
   matchRules,
-  ruleToSieve,
 } from "@/lib/mail/rules";
-import type { Email } from "@bastionarymail/core";
+import type { Email } from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 
-// ── In-memory store (per-mailbox keyed by session sub) ────────────────────────
+// ── Store: the mail server over ManageSieve, or memory when disabled ─────────
 
-const ruleStore = new Map<string, Rule[]>();
+const memoryStore = new Map<string, Rule[]>();
 
-function getRulesForOwner(ownerId: string): Rule[] {
-  return ruleStore.get(ownerId) ?? [];
+function credentials(session: ServerSession): ManageSieveCredentials | null {
+  const user = session.user.email ?? session.user.preferredUsername;
+  return user ? { user, token: session.accessToken } : null;
 }
 
-function setRulesForOwner(ownerId: string, rules: Rule[]): void {
-  ruleStore.set(ownerId, rules);
+async function getRulesForOwner(session: ServerSession): Promise<Rule[]> {
+  const config = manageSieveConfigFromEnv();
+  if (!config) return memoryStore.get(session.user.subject) ?? [];
+  const creds = credentials(session);
+  if (!creds) throw new ManageSieveError("session has no mail address");
+  return loadRules(config, creds);
+}
+
+async function setRulesForOwner(session: ServerSession, rules: Rule[]): Promise<void> {
+  const config = manageSieveConfigFromEnv();
+  if (!config) {
+    memoryStore.set(session.user.subject, rules);
+    return;
+  }
+  const creds = credentials(session);
+  if (!creds) throw new ManageSieveError("session has no mail address");
+  await saveRules(config, creds, rules);
+}
+
+function storeError(err: unknown): NextResponse {
+  // The detail can name hosts or protocol replies: log it, send a fixed message.
+  console.error("rules store failed:", err instanceof Error ? err.message : err);
+  return NextResponse.json(
+    { error: "rules_store_failed", message: "The mail server could not save your rules." },
+    { status: 502 },
+  );
 }
 
 // ── Validation ────────────────────────────────────────────────────────────────
@@ -152,10 +186,15 @@ export async function GET(request: NextRequest) {
 
   const url = new URL(request.url);
   const mode = url.searchParams.get("mode");
-  const rules = getRulesForOwner(session.user.subject);
+  let rules: Rule[];
+  try {
+    rules = await getRulesForOwner(session);
+  } catch (err) {
+    return storeError(err);
+  }
 
   if (mode === "sieve") {
-    const sieve = rules.map(ruleToSieve).join("\n");
+    const sieve = buildRulesScript(rules);
     return new NextResponse(sieve, {
       status: 200,
       headers: { "Content-Type": "application/sieve" },
@@ -177,21 +216,24 @@ export async function POST(request: NextRequest) {
 
   const url = new URL(request.url);
   if (url.searchParams.get("action") === "evaluate") {
-    return evaluateRules(session.user.subject, body);
+    return evaluateRules(session, body);
   }
 
   const validation = validateIncomingRule(body);
   if (!validation.ok) {
     return NextResponse.json({ error: validation.reason }, { status: 400 });
   }
-  const owner = session.user.subject;
-  const existing = getRulesForOwner(owner);
-  const filtered = existing.filter((r) => r.id !== validation.rule.id);
-  if (filtered.length >= MAX_RULES_PER_MAILBOX) {
-    return NextResponse.json({ error: "too_many_rules" }, { status: 409 });
+  try {
+    const existing = await getRulesForOwner(session);
+    const filtered = existing.filter((r) => r.id !== validation.rule.id);
+    if (filtered.length >= MAX_RULES_PER_MAILBOX) {
+      return NextResponse.json({ error: "too_many_rules" }, { status: 409 });
+    }
+    filtered.push(validation.rule);
+    await setRulesForOwner(session, filtered);
+  } catch (err) {
+    return storeError(err);
   }
-  filtered.push(validation.rule);
-  setRulesForOwner(owner, filtered);
   return NextResponse.json({ ok: true, rule: validation.rule }, { status: 201 });
 }
 
@@ -203,17 +245,20 @@ export async function DELETE(request: NextRequest) {
   const id = url.searchParams.get("id");
   if (!id) return NextResponse.json({ error: "missing_id" }, { status: 400 });
 
-  const owner = session.user.subject;
-  const existing = getRulesForOwner(owner);
-  const filtered = existing.filter((r) => r.id !== id);
-  if (filtered.length === existing.length) {
-    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  try {
+    const existing = await getRulesForOwner(session);
+    const filtered = existing.filter((r) => r.id !== id);
+    if (filtered.length === existing.length) {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
+    await setRulesForOwner(session, filtered);
+  } catch (err) {
+    return storeError(err);
   }
-  setRulesForOwner(owner, filtered);
   return NextResponse.json({ ok: true, deleted: id });
 }
 
-function evaluateRules(ownerId: string, body: unknown): NextResponse {
+async function evaluateRules(session: ServerSession, body: unknown): Promise<NextResponse> {
   if (!body || typeof body !== "object") {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
@@ -234,7 +279,11 @@ function evaluateRules(ownerId: string, body: unknown): NextResponse {
     }
     rules = adHoc;
   } else {
-    rules = getRulesForOwner(ownerId);
+    try {
+      rules = await getRulesForOwner(session);
+    } catch (err) {
+      return storeError(err);
+    }
   }
 
   const message = b.message as Email;

@@ -11,7 +11,7 @@ type ThemeContextValue = {
   toggleTheme: () => void;
 };
 
-const STORAGE_KEY = "bastionarymail_theme";
+const STORAGE_KEY = "bastionary_mail_theme";
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 

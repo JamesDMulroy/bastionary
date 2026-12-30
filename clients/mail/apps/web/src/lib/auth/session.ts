@@ -1,7 +1,7 @@
 // apps/web/src/lib/auth/session.ts
 //
 // OIDC SSO session scaffolding. Consumes the typed `BastionaryClaims`
-// emitted by `verifyIdToken()` in `@bastionarymail/core` and produces
+// emitted by `verifyIdToken()` in `@bastionary-mail/core` and produces
 // a compact, HMAC-integrity-protected session cookie that the Next
 // middleware + API routes can validate without round-tripping back to
 // the OIDC issuer.
@@ -13,14 +13,14 @@
 //
 // Created 2026-05-03 to back the [BUILT] claim in FEATURES.md.
 
-import type { BastionaryClaims } from "@bastionarymail/core";
+import type { BastionaryClaims } from "@bastionary-mail/core";
 
 export interface Session {
   /** OIDC `sub` — stable user id within the Bastionary issuer. */
   sub: string;
   /** Verified primary email (may be undefined for service identities). */
   email?: string;
-  /** Bastionary tenant id (multi-tenant Stalwart routing key). */
+  /** Bastionary tenant id (multi-tenant mail routing key). */
   tenantId?: string;
   /** Unix-seconds expiration — typically id_token.exp. */
   expiresAt: number;

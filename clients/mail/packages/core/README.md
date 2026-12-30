@@ -1,17 +1,17 @@
-# `@bastionarymail/core`
+# `@bastionary-mail/core`
 
 Shared JMAP client utilities for Bastionary Mail. The package is side-effect free and uses the platform `fetch` API only.
 
 ## Install
 
 ```bash
-pnpm add @bastionarymail/core
+pnpm add @bastionary-mail/core
 ```
 
 ## Session bootstrap
 
 ```ts
-import { discoverSession, getPrimaryAccount, refreshSession } from "@bastionarymail/core";
+import { discoverSession, getPrimaryAccount, refreshSession } from "@bastionary-mail/core";
 
 const session = await discoverSession("mail.example.com", {
   auth: {
@@ -30,7 +30,7 @@ const updatedSession = await refreshSession(session, {
 ## JMAP client
 
 ```ts
-import { JMAPClient, discoverSession } from "@bastionarymail/core";
+import { JMAPClient, discoverSession } from "@bastionary-mail/core";
 
 const session = await discoverSession("mail.example.com", {
   authHeader: "Bearer access-token",
@@ -150,7 +150,7 @@ const delivery = await client.emailSubmissionGet({
 ## Push
 
 ```ts
-import { JMAPPushClient } from "@bastionarymail/core";
+import { JMAPPushClient } from "@bastionary-mail/core";
 
 const push = new JMAPPushClient(session, {
   authHeader: "Bearer access-token",
@@ -173,7 +173,7 @@ import {
   generateCodeChallenge,
   generateCodeVerifier,
   refreshTokens,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 
 const verifier = generateCodeVerifier();
 const challenge = await generateCodeChallenge(verifier);

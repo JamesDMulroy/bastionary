@@ -7,7 +7,7 @@ pnpm audit
 pnpm exec turbo run lint test --continue
 pnpm --filter web build
 pnpm --filter web exec tsc --noEmit
-pnpm --filter @bastionarymail/mobile exec tsc --noEmit
+pnpm --filter @bastionary-mail/mobile exec tsc --noEmit
 node --test apps/web/tests/*.test.mjs
-node --test infra/push-relay/test/*.test.mjs
+(cd ../../servers/mail && node --test $(find src -name '*.test.mjs'))
 echo "mail: ok"

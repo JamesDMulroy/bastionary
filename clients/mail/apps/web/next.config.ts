@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   cleanDistDir: false,
-  transpilePackages: ["@bastionarymail/core"],
+  transpilePackages: ["@bastionary-mail/core"],
   serverExternalPackages: ["mailparser"],
   turbopack: {
     root: path.join(__dirname, "../.."),

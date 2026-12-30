@@ -2,18 +2,18 @@
 //
 // Filters / Rules Engine — pure-data matcher + action serializer.
 // Backed by the same JMAP `Email` shape as `server.ts`. No runtime
-// dependencies beyond `@bastionarymail/core` types.
+// dependencies beyond `@bastionary-mail/core` types.
 //
 // A rule is a JSON document the user can edit + version. The matcher
 // runs locally on a message envelope (no body fetch needed) so we can
 // pre-classify hundreds of messages per second on the client without
 // hitting the JMAP server. Action application is decoupled from
 // matching so the same engine drives client-side highlight + the
-// server-side rules dispatcher (Stalwart Sieve translation, future).
+// server-side rules dispatcher (Sieve translation, run by Bastionary Mail).
 //
 // Created 2026-05-03 to back the [BUILT] claim in FEATURES.md.
 
-import type { Email } from "@bastionarymail/core";
+import type { Email } from "@bastionary-mail/core";
 
 // ── Predicate primitives ──────────────────────────────────────────────────────
 
@@ -193,49 +193,74 @@ export function matchRules(rules: Rule[], msg: Email): AppliedRule[] {
 }
 
 // ── Sieve translator (server-side dispatch) ───────────────────────────────────
-// Stalwart speaks Sieve (RFC 5228). Translating a single `Rule` to Sieve
+// Bastionary Mail runs Sieve (RFC 5228). Translating a single `Rule` to Sieve
 // lets us push the rule to the server so it runs even when the user is
 // offline. This is a minimal subset — most `RuleField`s map cleanly.
 
+function sieveText(s: string): string {
+  return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]+/g, " ");
+}
+
+/** The capabilities every script made by ruleToSieve may use; declared once, at the top. */
+export const SIEVE_REQUIRE = 'require ["fileinto", "imap4flags"];';
+
+/** A condition Sieve cannot run on the server (body, attachments, regex); the app runs it. */
+class AppOnlyCondition extends Error {}
+
+const ADDRESS_HEADERS: Partial<Record<RuleField, string>> = { from: "From", to: "To", cc: "Cc" };
+
 export function ruleToSieve(rule: Rule): string {
+  function leafStr(c: RuleCondition): string {
+    if (c.field === "size") {
+      const n = Math.trunc(Number(c.value ?? 0));
+      if (!Number.isFinite(n) || n < 0) throw new AppOnlyCondition();
+      // Sieve has only :over (>) and :under (<).
+      if (c.op === "gt") return `size :over ${n}`;
+      if (c.op === "gte") return n === 0 ? "true" : `size :over ${n - 1}`;
+      if (c.op === "lt") return `size :under ${n}`;
+      if (c.op === "lte") return `size :under ${n + 1}`;
+      throw new AppOnlyCondition();
+    }
+    const address = ADDRESS_HEADERS[c.field];
+    const custom = c.field === "header" && typeof c.headerName === "string" ? c.headerName.trim() : "";
+    let test: string;
+    let name: string;
+    if (address) {
+      test = "address :all";
+      name = address;
+    } else if (c.field === "subject") {
+      test = "header";
+      name = "Subject";
+    } else if (custom) {
+      test = "header";
+      name = sieveText(custom);
+    } else throw new AppOnlyCondition(); // body, hasAttachment, a header with no name
+    const value = String(c.value ?? "");
+    let match: string;
+    let pattern = value;
+    if (c.op === "contains") match = ":contains";
+    else if (c.op === "equals") match = ":is";
+    else if (c.op === "startsWith" || c.op === "endsWith") {
+      match = ":matches";
+      pattern = c.op === "startsWith" ? `${value}*` : `*${value}`;
+    } else throw new AppOnlyCondition();
+    return `${test} ${match} "${name}" "${sieveText(pattern)}"`;
+  }
   function condStr(c: RuleConditionGroup): string {
     if ("all" in c) return `allof(${c.all.map(condStr).join(", ")})`;
     if ("any" in c) return `anyof(${c.any.map(condStr).join(", ")})`;
     if ("not" in c) return `not ${condStr(c.not)}`;
-    const f =
-      c.field === "from" || c.field === "to" || c.field === "cc"
-        ? `address :all "${c.field === "from" ? "From" : c.field === "to" ? "To" : "Cc"}"`
-        : c.field === "subject" || c.field === "body"
-          ? `header "${c.field === "subject" ? "Subject" : "Subject" /* body via fileinto+text */}"`
-          : c.field === "size"
-            ? "size :over"
-            : c.field === "header"
-              ? `header "${c.headerName ?? "X-Bastion"}"`
-              : `header "Subject"`;
-    const matchType =
-      c.op === "contains"
-        ? ":contains"
-        : c.op === "equals"
-          ? ":is"
-          : c.op === "startsWith" || c.op === "endsWith"
-            ? ":matches"
-            : ":contains";
-    const val =
-      c.op === "startsWith"
-        ? `${c.value ?? ""}*`
-        : c.op === "endsWith"
-          ? `*${c.value ?? ""}`
-          : `${c.value ?? ""}`;
-    return `${f} ${matchType} "${val}"`;
+    const leaf = leafStr(c);
+    return c.negate ? `not ${leaf}` : leaf;
   }
   function actionStr(a: RuleAction): string {
     switch (a.kind) {
       case "addLabel":
-        return `setflag "$${a.label}";`;
+        return `addflag "$${sieveText(a.label)}";`;
       case "removeLabel":
-        return `removeflag "$${a.label}";`;
+        return `removeflag "$${sieveText(a.label)}";`;
       case "moveToMailbox":
-        return `fileinto "${a.mailboxId}";`;
+        return `fileinto "${sieveText(a.mailboxId)}";`;
       case "markRead":
         return `addflag "\\\\Seen";`;
       case "markUnread":
@@ -247,13 +272,20 @@ export function ruleToSieve(rule: Rule): string {
       case "delete":
         return "discard;";
       case "snooze":
-        return `# snooze until ${a.until} (Bastionary extension)`;
+        return `# snooze until ${sieveText(a.until)} (Bastionary extension)`;
       case "forward":
-        return `redirect "${a.to}";`;
+        return `redirect "${sieveText(a.to)}";`;
       case "stopProcessing":
         return "stop;";
     }
   }
-  const header = `# Bastionary rule: ${rule.name} (priority ${rule.priority})\nrequire ["fileinto", "imap4flags"];\n`;
-  return `${header}if ${condStr(rule.condition)} {\n  ${rule.actions.map(actionStr).join("\n  ")}\n}\n`;
+  const header = `# Bastionary rule: ${sieveText(rule.name)} (priority ${rule.priority})\n`;
+  let test: string;
+  try {
+    test = condStr(rule.condition);
+  } catch (err) {
+    if (!(err instanceof AppOnlyCondition)) throw err;
+    return `${header}# runs in the app only: the server cannot test this condition\n`;
+  }
+  return `${header}if ${test} {\n  ${rule.actions.map(actionStr).join("\n  ")}\n}\n`;
 }

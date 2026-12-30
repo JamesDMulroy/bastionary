@@ -3,9 +3,9 @@
 // Open Standards Interop — JMAP draft-ietf-jmap-core / RFC 8620 thin
 // wrapper. Exposes the standard JMAP method namespaces (Account /
 // Mailbox / Email / Thread) as a typed surface other Bastionary apps
-// can consume without coupling to our internal `@bastionarymail/core`
+// can consume without coupling to our internal `@bastionary-mail/core`
 // `JMAPClient` shape. The wrapper itself is built ON TOP of the core
-// client, so when Stalwart adds a new spec method we only need to
+// client, so when the server adds a new spec method we only need to
 // surface it here once.
 //
 // This module is the public-facing standards-compliance layer:
@@ -40,8 +40,8 @@ import type {
   MailboxQueryOptions,
   Thread,
   ThreadGetOptions,
-} from "@bastionarymail/core";
-import { JMAP_CORE_CAPABILITY_URI, JMAP_MAIL_CAPABILITY_URI } from "@bastionarymail/core";
+} from "@bastionary-mail/core";
+import { JMAP_CORE_CAPABILITY_URI, JMAP_MAIL_CAPABILITY_URI } from "@bastionary-mail/core";
 
 // ── Account/get projection ───────────────────────────────────────────────────
 

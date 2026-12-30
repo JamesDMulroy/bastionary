@@ -10,7 +10,7 @@ import { type NextRequest, NextResponse } from "next/server";
 // Returns: { matched: AppliedRule[], sieve: string[] }
 //
 // Dry-runs a draft rule against a sample message without committing
-// it to Stalwart's Sieve script. Requires an active OIDC session —
+// it to the account's Sieve script. Requires an active OIDC session —
 // the Sieve compiler is CPU-bound and must not be reachable by
 // unauthenticated callers.
 const MAX_TEST_RULES = 200;

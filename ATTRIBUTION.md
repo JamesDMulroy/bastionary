@@ -65,7 +65,6 @@ Direct production dependencies of each workspace. Transitive packages carry thei
 | `expo` | 58.1.5 | MIT |
 | `expo-auth-session` | 58.0.21 | MIT |
 | `expo-font` | 58.0.12 | MIT |
-| `expo-notifications` | 58.1.12 | MIT |
 | `expo-router` | 58.1.2 | MIT |
 | `expo-secure-store` | 58.0.4 | MIT |
 | `expo-splash-screen` | 58.0.16 | MIT |
@@ -86,14 +85,6 @@ Direct production dependencies of each workspace. Transitive packages carry thei
 | `isomorphic-dompurify` | 2.36.0 | MIT |
 | `linkedom` | 0.18.15 | ISC |
 | `mailparser` | 3.15.17 | MIT |
-
-### SDK (`packages/sdk`)
-
-No third-party runtime dependencies.
-
-### Push relay (`infra/push-relay`)
-
-No third-party runtime dependencies.
 
 `@img/sharp-libvips-linux-x64` (LGPL-3.0-or-later) is the prebuilt libvips image library that Next.js loads through `sharp` at run time. It is shipped unmodified as a separate shared library and is not linked into Bastionary code; its source is at https://github.com/lovell/sharp-libvips.
 Dual-licensed packages are used under their permissive option: `node-forge` (BSD-3-Clause).

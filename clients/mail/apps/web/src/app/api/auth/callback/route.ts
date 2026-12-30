@@ -5,7 +5,7 @@ import {
   setAuthCookies,
 } from "@/lib/auth/server-session";
 import { checkRateLimit, ipFromRequest } from "@/lib/rate-limit";
-import { exchangeAuthorizationCode, verifyIdToken } from "@bastionarymail/core";
+import { exchangeAuthorizationCode, verifyIdToken } from "@bastionary-mail/core";
 import { type NextRequest, NextResponse } from "next/server";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { publicOrigin } from "@/lib/config/site";

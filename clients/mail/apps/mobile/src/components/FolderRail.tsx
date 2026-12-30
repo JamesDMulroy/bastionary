@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import type { Mailbox } from "@bastionarymail/core";
+import type { Mailbox } from "@bastionary-mail/core";
 
 interface FolderRailProps {
   mailboxes: Mailbox[];

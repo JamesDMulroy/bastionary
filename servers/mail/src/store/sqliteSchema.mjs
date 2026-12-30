@@ -1,0 +1,22 @@
+export const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT, oidc_subject TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS mailboxes (id TEXT PRIMARY KEY, account_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS emails (id TEXT PRIMARY KEY, account_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS identities (id TEXT PRIMARY KEY, account_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS submissions (id TEXT PRIMARY KEY, account_id TEXT, data TEXT);
+CREATE TABLE IF NOT EXISTS sieve_scripts (account_id TEXT, name TEXT, content TEXT, active INTEGER DEFAULT 0, PRIMARY KEY (account_id, name));
+CREATE TABLE IF NOT EXISTS versions (account_id TEXT, type TEXT, version INTEGER, PRIMARY KEY (account_id, type));
+CREATE TABLE IF NOT EXISTS change_log (seq INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT, type TEXT, object_id TEXT, change TEXT, version INTEGER);
+CREATE INDEX IF NOT EXISTS ix_emails_account ON emails (account_id);
+CREATE INDEX IF NOT EXISTS ix_mailboxes_account ON mailboxes (account_id);
+CREATE INDEX IF NOT EXISTS ix_changelog_lookup ON change_log (account_id, type, version);
+CREATE TABLE IF NOT EXISTS calendars (account_id TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, color TEXT, is_default INTEGER NOT NULL DEFAULT 0, time_zone TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, id));
+CREATE TABLE IF NOT EXISTS calendar_events (account_id TEXT NOT NULL, id TEXT NOT NULL, calendar_id TEXT NOT NULL, uid TEXT NOT NULL, start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, json TEXT NOT NULL, PRIMARY KEY (account_id, id));
+CREATE INDEX IF NOT EXISTS idx_events_range ON calendar_events (account_id, start_ms);
+CREATE TABLE IF NOT EXISTS blobs (account_id TEXT NOT NULL, id TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL, data BLOB NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (account_id, id));
+CREATE INDEX IF NOT EXISTS ix_blobs_created ON blobs (created_at);
+CREATE TABLE IF NOT EXISTS forwarding (account_id TEXT PRIMARY KEY, address TEXT NOT NULL, keep_copy INTEGER NOT NULL DEFAULT 1, verified INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS vacation (account_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS vacation_replies (account_id TEXT NOT NULL, address TEXT NOT NULL, replied_at INTEGER NOT NULL, PRIMARY KEY (account_id, address));
+`;

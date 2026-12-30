@@ -1,7 +1,7 @@
 // apps/web/src/lib/mail/attachments.ts
 //
 // Attachment handling — typed shapes, validation, MIME safety, and
-// per-message grouping for the BastionaryMail composer + reader.
+// per-message grouping for the Bastionary Mail composer + reader.
 //
 // References:
 //   - RFC 2183 (Content-Disposition)
@@ -14,7 +14,7 @@
 //
 // Created 2026-05-03 to back the [BUILT] claim in FEATURES.md.
 
-import type { Email, EmailBodyPart } from "@bastionarymail/core";
+import type { Email, EmailBodyPart } from "@bastionary-mail/core";
 
 // ── Typed shapes ──────────────────────────────────────────────────────────────
 

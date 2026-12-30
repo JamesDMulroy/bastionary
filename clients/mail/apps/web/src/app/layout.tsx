@@ -5,7 +5,6 @@ import { AuthProvider } from "@/lib/auth/client-session";
 import { ThemeProvider } from "@/lib/theme/theme-provider";
 import ThemeScript from "@/components/ThemeScript";
 import { MAIL_SITE_URL } from "@/lib/config/site";
-import CookieBanner from "@/components/CookieBanner";
 import { getServerSession, toPublicSession } from "@/lib/auth/server-session";
 import { headers } from "next/headers";
 
@@ -72,7 +71,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       >
         <ThemeProvider>
           <AuthProvider initialSession={session}>{children}</AuthProvider>
-          <CookieBanner />
         </ThemeProvider>
       </body>
     </html>

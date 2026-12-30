@@ -1,6 +1,6 @@
 import React from "react";
 import { render, fireEvent } from "@testing-library/react-native";
-import type { Email, Mailbox } from "@bastionarymail/core";
+import type { Email, Mailbox } from "@bastionary-mail/core";
 import { MessageList } from "../src/components/MessageList";
 
 const mailbox = {

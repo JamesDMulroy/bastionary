@@ -1,5 +1,5 @@
 const API = window.location.origin;
-const MOBILE_REDIRECT = 'bastionarymail://auth';
+const MOBILE_REDIRECT = 'bastionary-mail://auth';
 // offline_access lets the clients refresh their session instead of signing in again every hour.
 const MAIL_SCOPES = 'openid email profile offline_access';
 
@@ -57,6 +57,10 @@ async function registerMailClients(event) {
       token_endpoint_auth_method: 'none',
     });
     show([
+      '# mail server (/etc/bastionary-mail.env)',
+      `MAILSERVER_OIDC_ISSUER=${API}`,
+      `MAILSERVER_OIDC_AUDIENCE=${web.client_id},${mobile.client_id}`,
+      '',
       '# web client (apps/web/.env.local)',
       `BASTIONARY_OIDC_ISSUER=${API}`,
       `BASTIONARY_OIDC_CLIENT_ID=${web.client_id}`,

@@ -1,7 +1,8 @@
 import { getJmapSessionUrl, requireServerSession } from "@/lib/auth/server-session";
 import type { ServerSession } from "@/lib/auth/types";
-import type { Email, JMAPSession, Mailbox } from "@bastionarymail/core";
-import { JMAPClient } from "@bastionarymail/core";
+import type { Email, JMAPSession, Mailbox } from "@bastionary-mail/core";
+import { JMAPClient } from "@bastionary-mail/core";
+import { viewQueryFilter } from "./labels";
 
 const MAIL_CAPABILITY = "urn:ietf:params:jmap:mail";
 const PAGE_SIZE = 50;
@@ -143,7 +144,7 @@ async function fetchMailboxMessages(
 ): Promise<Pick<MailboxMessagesPageData, "messages" | "nextPosition" | "total">> {
   const query = await client.emailQuery({
     accountId,
-    filter: { inMailbox: mailboxId },
+    filter: viewQueryFilter(mailboxId),
     sort: [{ property: "receivedAt", isAscending: false }],
     position,
     limit,

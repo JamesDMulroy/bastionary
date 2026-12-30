@@ -6,7 +6,7 @@ import {
   createOAuthNonce,
   createOAuthState,
   createPkcePair,
-} from "@bastionarymail/core";
+} from "@bastionary-mail/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { safeNextPath } from "@/lib/auth/next-path";

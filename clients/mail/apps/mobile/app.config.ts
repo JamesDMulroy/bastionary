@@ -6,7 +6,7 @@ const easProjectId = process.env.EAS_PROJECT_ID?.trim() || undefined;
 const config: ExpoConfig = {
   name: "Bastionary Mail",
   slug: "bastionary-mail",
-  scheme: "bastionarymail",
+  scheme: "bastionary-mail",
   version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",

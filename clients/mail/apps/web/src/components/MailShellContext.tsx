@@ -1,6 +1,6 @@
 "use client";
 
-import type { Email, Mailbox } from "@bastionarymail/core";
+import type { Email, Mailbox } from "@bastionary-mail/core";
 import { createContext, startTransition, useContext, useMemo, useState } from "react";
 
 export interface MailHydrationPayload {
@@ -28,6 +28,8 @@ interface MailShellContextValue extends MailShellState {
   appendMessages: (messages: Email[], nextPosition: number | null, total: number) => void;
   updateCurrentEmail: (email: Email | null) => void;
   removeMessage: (emailId: string) => void;
+  /** Replace a message in the list and the read pane with a newer copy. */
+  updateMessage: (email: Email) => void;
 }
 
 const MailShellContext = createContext<MailShellContextValue | null>(null);
@@ -99,6 +101,20 @@ export function MailShellProvider({ children }: { children: React.ReactNode }) {
             messages: current.messages.filter((message) => message.id !== emailId),
             currentEmail: current.currentEmail?.id === emailId ? null : current.currentEmail,
             total: Math.max(0, current.total - 1),
+          }));
+        });
+      },
+      updateMessage(email) {
+        startTransition(() => {
+          setState((current) => ({
+            ...current,
+            messages: current.messages.map((message) =>
+              message.id === email.id ? { ...message, ...email } : message,
+            ),
+            currentEmail:
+              current.currentEmail?.id === email.id
+                ? { ...current.currentEmail, ...email }
+                : current.currentEmail,
           }));
         });
       },

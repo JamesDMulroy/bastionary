@@ -1,9 +1,16 @@
 /** Content-Security-Policy for the signed-in mail pages. */
-export function contentSecurityPolicy(nonce: string, idp: string | undefined, https: boolean): string {
+export function contentSecurityPolicy(
+  nonce: string,
+  idp: string | undefined,
+  https: boolean,
+  dev = false,
+): string {
   const connectSrc = idp ? `connect-src 'self' ${idp} ${idp.replace(/^http/, "ws")}` : "connect-src 'self'";
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    // `next dev` runs its module loader and React's debug tools through eval(); without
+    // 'unsafe-eval' the page never starts. Production builds never get it.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     // <style> elements need the nonce. Inline style attributes (React's style={{...}},
     // used by the virtual message list to position rows) cannot run code, so allow them.
     `style-src 'self' 'nonce-${nonce}'`,

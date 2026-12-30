@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Bastionary Mail is now part of Bastionary, in `clients/mail/`: a web mail client, an iPhone and Android app and a push relay, signing in with Bastionary accounts. A new admin page, `/mail`, registers both clients and prints their settings (`docs/MAIL.md`). Mail is stored by a JMAP server you run beside it, such as Stalwart.
+- Bastionary Mail is now part of Bastionary, in `clients/mail/`: a web mail client, an iPhone and Android app and a push relay, signing in with Bastionary accounts. A new admin page, `/mail`, registers both clients and prints their settings (`docs/MAIL.md`). Mail is stored and delivered by Bastionary Mail's own server, `servers/mail/` (JMAP, SMTP in and out, DKIM, SPF and DMARC checks, Sieve filters, calendars), which signs people in with their Bastionary account.
 
 ## 0.6.0 - 2026-12-28
 - Fixed: a fresh install was missing about 25 tables, among them `auth_hooks`, so every sign-in failed with an internal error. The setup step now creates every table the app defines, migration `a915fa0a2026` adds any table an existing install is missing, and a test fails if a new table is left out.
@@ -24,7 +24,7 @@
 - An OpenID AuthZEN 1.0 interface (`/api/access/v1/evaluation`, `/evaluations`, `/search/subject`, `/search/resource`, `/search/action`, metadata at `/.well-known/authzen-configuration`) so standard policy enforcement points can ask Bastionary for decisions (`docs/AUTHZEN.md`).
 - Client libraries for the access API with no third-party dependencies: Python (`sdk/python`, package `bastionary_authz`) and JavaScript/TypeScript (`sdk/ts`), covering checks, tuples and the model (`docs/SDKS.md`).
 - Optional licence sales through your own Stripe account (off by default; `docs/LICENCE-SALES.md`): guest checkout, a signed webhook that issues one licence per paid order, app activation tokens, a launch offer, in-app feedback, and download links after purchase (`CHECKOUT.CLAIM_ENTITLEMENT`, `DOWNLOAD.CLAIM_WITH_LICENSE`, `DOWNLOAD.GET_URL`).
-- The default CORS origins include `http://tauri.localhost`, so Tauri desktop apps on Windows can call the API.
+- No browser origin may call the API until you allow it: `BASTION_CORS_ORIGINS` is empty by default. List your own sites there, and `http://tauri.localhost` if a Tauri desktop app on Windows needs the API.
 - First open-source release: self-hosted identity, SSO/SCIM, authorization, licensing, feature flags and audit.
 - The browser client now lives in this repository (`sdk/js/`), with its generator (`scripts/generate_bastion_js.py`) and a test that fails when its command table falls behind the server.
 - A fresh install sets itself up on first start: default roles, permissions and the first administrator (password from `BASTION_SUPERADMIN_PASSWORD`). No separate seed step, and it works in the Docker image. An administrator is never created with the placeholder password.

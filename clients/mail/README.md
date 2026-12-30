@@ -10,13 +10,11 @@ the rest of Bastionary. There is no hosted service: you run all of it.
 | `apps/web` | Next.js web client (JMAP mail, contacts, calendar, rules, search) |
 | `apps/mobile` | Expo app for iPhone and Android |
 | `packages/core` | JMAP client, parsing and sanitising shared by both apps |
-| `packages/sdk` | Embed SDK for other apps (an early skeleton: `mount()` is not built yet) |
-| `infra/push-relay` | Relay that turns mail-server push into APNs and FCM notifications |
 | `docs` | User guide |
 
 ## What you need
 
-- A JMAP mail server (Stalwart works; it is a separate project under the AGPL).
+- Bastionary Mail's own server, in `servers/mail/` of this repository (JMAP, SMTP in and out, DKIM, Sieve).
 - A Bastionary server for sign-in. In its admin, register an OIDC client for
   Bastionary Mail with redirect URI `https://<mail host>/api/auth/callback`.
 - Node 20 or later and pnpm 10.

@@ -71,7 +71,7 @@ has no Google button.
 
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): PostgreSQL, systemd, nginx, TLS.
 - `Dockerfile` and `docker-compose.yml`; Kubernetes manifests in `k8s/` and `helm/`.
-- [docs/ENV-SETUP.md](docs/ENV-SETUP.md), [docs/BACKUP-STRATEGY.md](docs/BACKUP-STRATEGY.md), [docs/OPS-RUNBOOK.md](docs/OPS-RUNBOOK.md).
+- [docs/DOCKER-QUICKSTART.md](docs/DOCKER-QUICKSTART.md): one-command install with Docker Compose; [docs/QUICKSTART.md](docs/QUICKSTART.md): first steps after install.
 - Client libraries for Python and JavaScript/TypeScript: [docs/SDKS.md](docs/SDKS.md); any AuthZEN client works too ([docs/AUTHZEN.md](docs/AUTHZEN.md)).
 
 ## Developing

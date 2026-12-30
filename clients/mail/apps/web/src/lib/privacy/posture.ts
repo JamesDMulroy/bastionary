@@ -59,7 +59,7 @@ export interface PrivacyPostureInput {
   retentionRules: RetentionRule[];
   /** Optional: list of third-party origins explicitly allowed (must be empty for "no trackers"). */
   additionalAllowedOrigins?: string[];
-  /** Optional: explicit BastionaryMail version string for the report header. */
+  /** Optional: explicit Bastionary Mail version string for the report header. */
   appVersion?: string;
 }
 
@@ -268,7 +268,7 @@ export function defaultRetentionRules(): RetentionRule[] {
  */
 export function formatPrivacyPostureMarkdown(report: PrivacyPostureReport): string {
   const lines: string[] = [];
-  lines.push(`# BastionaryMail Privacy Posture — Tenant ${report.tenantId}`);
+  lines.push(`# Bastionary Mail Privacy Posture — Tenant ${report.tenantId}`);
   lines.push("");
   lines.push(`Generated: ${report.generatedAtIso}`);
   lines.push(`App version: ${report.appVersion}`);

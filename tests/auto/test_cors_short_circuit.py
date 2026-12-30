@@ -4,7 +4,11 @@ import time
 import httpx
 import main
 import pytest
+from fastapi.middleware.cors import CORSMiddleware
 from middleware import rate_limiter
+
+# CORS defaults to no origins, so each test approves one of its own.
+TEST_ORIGIN = "https://mail.example.test"
 
 
 @pytest.fixture
@@ -15,6 +19,9 @@ def limited_app(monkeypatch):
     counter.hit(f"ep:{ip}:POST:{path}", time.time(), 60, 1)
     monkeypatch.setattr(rate_limiter, "_counter", counter)
     monkeypatch.setattr(rate_limiter, "_endpoint_limits", {f"POST {path}": (1, 60)})
+    for entry in main.app.user_middleware:
+        if entry.cls is CORSMiddleware:
+            monkeypatch.setitem(entry.kwargs, "allow_origins", [TEST_ORIGIN])
     monkeypatch.setattr(main.app, "middleware_stack", None)
     return main.app, ip, path
 
@@ -22,7 +29,7 @@ def limited_app(monkeypatch):
 @pytest.mark.asyncio
 async def test_rate_limit_preserves_cors_retry_after_and_security_headers(limited_app):
     app, ip, path = limited_app
-    origin = main.settings.cors_origins[0]
+    origin = TEST_ORIGIN
     transport = httpx.ASGITransport(app=app, client=(ip, 40000))
     async with httpx.AsyncClient(transport=transport, base_url="https://api.example.test") as client:
         response = await client.post(path, headers={"Origin": origin}, json={})
@@ -51,7 +58,7 @@ async def test_rate_limit_does_not_grant_an_unapproved_origin(limited_app):
 @pytest.mark.asyncio
 async def test_allowed_preflight_is_readable_when_api_bucket_is_full(limited_app):
     app, ip, path = limited_app
-    origin = main.settings.cors_origins[0]
+    origin = TEST_ORIGIN
     transport = httpx.ASGITransport(app=app, client=(ip, 40000))
     async with httpx.AsyncClient(transport=transport, base_url="https://api.example.test") as client:
         response = await client.options(path, headers={"Origin": origin,

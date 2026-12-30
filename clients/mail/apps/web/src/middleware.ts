@@ -7,7 +7,12 @@ export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
   const https = requestIsHttps(request.headers.get("x-forwarded-proto"), request.nextUrl.protocol);
-  const cspHeader = contentSecurityPolicy(nonce, bastionaryOrigin(), https);
+  const cspHeader = contentSecurityPolicy(
+    nonce,
+    bastionaryOrigin(),
+    https,
+    process.env.NODE_ENV === "development",
+  );
 
   // Attaches the CSP and the Reporting API endpoint declaration to a response.
   // `Reporting-Endpoints` names the `csp-endpoint` group referenced by `report-to`.

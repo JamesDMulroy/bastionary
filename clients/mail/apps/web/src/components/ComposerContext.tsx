@@ -1,6 +1,6 @@
 "use client";
 
-import type { Email } from "@bastionarymail/core";
+import type { Email } from "@bastionary-mail/core";
 import { createContext, useContext, useMemo, useState } from "react";
 import { Composer, type ComposerMode, type ComposerSeed } from "./Composer";
 

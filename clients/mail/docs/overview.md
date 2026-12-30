@@ -25,8 +25,8 @@ mail server and shows your inbox.
 
 - **Web app** — open it in any modern browser at your mail address
   (for example, `mail.example.com`).
-- **Mobile apps** — iPhone and Android apps are planned and will use the same
-  account and the same mailbox.
+- **Mobile app** — an iPhone and Android app (built with Expo) ships in the
+  source. It signs in to the same account and shows the same mailbox.
 
 ## Who it is for
 
