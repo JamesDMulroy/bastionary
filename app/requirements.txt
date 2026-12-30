@@ -67,4 +67,4 @@ python-json-logger>=2.0.7
 # Error tracking
 sentry-sdk>=2.0.0
 # Policy-as-code YAML loader (authz_engine/policy_yaml.py)
-PyYAML>=6.0.2
+PyYAML>=6.0.5
