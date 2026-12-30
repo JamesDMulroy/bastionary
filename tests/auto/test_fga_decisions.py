@@ -148,12 +148,13 @@ async def test_retention_prune_and_off_switch(env, monkeypatch):
         await db.commit()
         assert await fd.prune(db, days=30) == 1
         await db.commit()
+        real_get_settings = fd.get_settings
         monkeypatch.setattr(fd, "get_settings",
                             lambda: SimpleNamespace(fga_log_decisions=False, fga_decision_log_days=30))
         await fd.record(db, namespace="default", subject="user:z", action="viewer",
                         resource="doc:1", allowed=True)
         await db.commit()
         assert (await db.execute(select(func.count(DecisionLog.id)))).scalar() == 1
-    monkeypatch.undo()
+    monkeypatch.setattr(fd, "get_settings", real_get_settings)
     sweep = await client.post("/api/fga/sweep-expired", headers=_h(keys, "full"))
     assert sweep.status_code == 200 and sweep.json()["data"]["decisions_pruned"] == 0

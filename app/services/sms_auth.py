@@ -129,6 +129,12 @@ async def sms_login(db: AsyncSession, phone: str, code: str) -> dict:
     result = await db.execute(select(User).where(User.phone_number == phone))
     user = result.scalar_one_or_none()
 
+    # An SMS code is one factor. It must not stand in for the password and
+    # authenticator code of an enrolled account or a superadmin, or a SIM swap
+    # becomes a full sign-in (covers: BS1).
+    if user and (user.mfa_enabled or getattr(user, "is_superadmin", False)):
+        raise AuthError("This account signs in with its password and authenticator code")
+
     if not user:
         # Auto-create a minimal user account for this phone number
         safe_username = f"sms_{phone.replace('+', '').replace(' ', '')[:20]}"

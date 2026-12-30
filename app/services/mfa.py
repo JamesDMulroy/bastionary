@@ -96,6 +96,7 @@ async def verify_mfa(db: AsyncSession, user: User, code: str) -> dict:
 
     user.mfa_enabled = True
     await db.flush()
+    await end_sessions_after_admin_enrolment(db, user)
 
     try:
         from services.email_service import send_mfa_enrolled_email
@@ -167,3 +168,16 @@ async def validate_mfa(db: AsyncSession, mfa_token: str, code: str) -> User:
     await clear_lockout(db, user.id)
 
     return user
+
+
+async def end_sessions_after_admin_enrolment(db: AsyncSession, user: User) -> None:
+    """A superadmin who just enrolled signs in again, with the code (covers: BS1).
+
+    Sessions opened before enrolment never passed a second factor; ending them
+    stops a stolen password-only session from gaining admin power by enrolling.
+    """
+    if not getattr(user, "is_superadmin", False):
+        return
+    from services.session_service import revoke_all_sessions
+    await revoke_all_sessions(db, user.id)
+    logger.info("admin_mfa_enrolled_sessions_ended user_id=%s", user.id)

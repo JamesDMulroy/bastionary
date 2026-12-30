@@ -232,6 +232,7 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
             authenticated_user = user.scalar_one_or_none()
             if authenticated_user is not None:
                 request.state.security_actor_user_id = str(authenticated_user.id)  # covers: BAS-033
+            enforce_superadmin_mfa(request, authenticated_user)
             return authenticated_user
         # Log failed token attempts for security auditing
         if credentials.credentials:
@@ -246,8 +247,66 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
             authenticated_user = user.scalar_one_or_none()
             if authenticated_user is not None:
                 request.state.security_actor_user_id = str(authenticated_user.id)  # covers: BAS-033
+            enforce_superadmin_mfa(request, authenticated_user, via_api_key=True)
             return authenticated_user
     return None
+
+# --- Superadmin MFA gate (covers: BS1) -------------------------------------
+# A superadmin may do nothing but sign in and enrol a second factor until an
+# authenticator app (TOTP) is enrolled. The check sits in get_current_user, the
+# one place every bearer token and API key is turned into a user, so every
+# superadmin shortcut (/execute, check_permission, SCIM, gRPC admin, AuthZ)
+# is covered. `mfa_enabled` is the factor that password, social and passkey
+# sign-in demand (services/auth.py post_authentication_pipeline); SMS-code
+# sign-in is refused for these accounts (services/sms_auth.py). Enrolling it ends every
+# session of a superadmin (services/mfa.py end_sessions_after_admin_enrolment),
+# so admin power only ever reaches a session that passed the code at sign-in.
+# Enrolment needs a signed-in session: a factorless superadmin's API keys are
+# refused everywhere, so a stolen key cannot enrol its own factor. The first
+# enrolment still rests on the password alone: whoever holds it can enrol. A passkey
+# alone does not count: password sign-in does not ask for it.
+_MFA_GATE_EXEMPT = (
+    # Exact routes or route prefixes a factorless superadmin still needs:
+    # sign out, refresh, and enrol a factor. Admin routes that also live under
+    # /api/auth/ (SAML, LDAP, home realm) are NOT listed, so they stay gated.
+    "/api/auth/logout", "/api/auth/refresh", "/api/auth/login",
+    "/api/auth/login-options", "/api/auth/mfa/", "/api/auth/webauthn/",
+    "/api/mfa/",
+    "/api/v1/execute",   # gated per command in routers/execute.py
+)
+MFA_SELF_SERVICE_COMMANDS = frozenset({
+    "AUTH.LOGIN", "AUTH.LOGOUT", "AUTH.REFRESH", "USER.ME", "USER.UPDATE", "USER.CHANGE_PASSWORD",
+    "MFA.SETUP", "MFA.VERIFY", "MFA.DISABLE", "MFA.VALIDATE",
+    "SESSION.LIST", "SESSION.REVOKE", "SESSION.REVOKE_ALL",
+    "WEBAUTHN.LIST_CREDENTIALS", "WEBAUTHN.REGISTER_OPTIONS",
+    "WEBAUTHN.REGISTER_VERIFY", "WEBAUTHN.REVOKE",
+    "WEBAUTHN.LOGIN_OPTIONS", "WEBAUTHN.LOGIN_VERIFY",
+})
+MFA_REQUIRED_MESSAGE = (
+    "Superadmin access requires an authenticator app. "
+    "Enrol one at /account, then sign in again."
+)
+_MFA_REQUIRED = {"code": "MFA_REQUIRED", "message": MFA_REQUIRED_MESSAGE}
+
+
+def superadmin_needs_mfa(user: User | None) -> bool:
+    """True when this user is a superadmin who has no enrolled second factor."""
+    if user is None or not getattr(user, "is_superadmin", False):
+        return False
+    if not get_settings().admin_require_mfa:
+        return False
+    return not bool(getattr(user, "mfa_enabled", False))
+
+
+def _mfa_gate_exempt(path: str) -> bool:
+    return any(path.startswith(p) if p.endswith("/") else path == p for p in _MFA_GATE_EXEMPT)
+
+
+def enforce_superadmin_mfa(request: Request, user: User | None, via_api_key: bool = False) -> None:
+    if superadmin_needs_mfa(user) and (via_api_key or not _mfa_gate_exempt(request.url.path)):
+        logger.warning("admin_mfa_blocked user_id=%s path=%s", user.id, request.url.path)
+        raise HTTPException(status_code=403, detail=_MFA_REQUIRED)
+
 
 async def require_user(user: User | None = Depends(get_current_user)) -> User:
     if not user:

@@ -32,7 +32,7 @@ Researchers who responsibly disclose will be credited in release notes.
 | Audit logging | All commands logged with IP + user agent | `models/audit.py` |
 | Audit integrity | SHA-256 hash chain per row | `services/config_audit.py` |
 | Config change auditing | All CONFIG.* commands recorded | `services/config_audit.py` |
-| MFA for admin paths | Optional via `BASTION_ADMIN_REQUIRE_MFA=true` | `middleware/admin_mfa.py` |
+| MFA for superadmins | On by default (`BASTION_ADMIN_REQUIRE_MFA`). A superadmin with no authenticator app (TOTP) enrolled can only sign in, sign out and enrol a factor; every other request, including `/api/v1/execute` commands and gRPC admin, gets 403 `MFA_REQUIRED` (SCIM answers 401). Until enrolment the superadmin's API keys are refused everywhere, enrolment included, and the realtime websocket does not open. Enrolling ends every session of that superadmin, so admin power only reaches a session that signed in with the code; the API keys work again. Once enrolled, password, social and passkey sign-ins ask for the code; SMS-code sign-in is refused for superadmins and for every account with an authenticator app; SAML sign-in relies on the identity provider's own MFA. A passkey alone does not count. Delegated admins who are not superadmins are not gated | `middleware/auth.py` (`get_current_user`), `routers/execute.py`, `routers/keep_realtime.py`, `services/mfa.py`, `services/sms_auth.py` |
 | Admin session timeout | Configurable via `BASTION_ADMIN_SESSION_TTL_HOURS` | `config.py` |
 | Rate limiting | Per-IP, per-minute via middleware | `middleware/rate_limit.py` |
 | Bot detection | `SECURITY.BOT_DETECT` / `SECURITY.BOT_SCORE` | `services/bot_detection.py` |
@@ -54,7 +54,7 @@ Before deploying to production:
 - [ ] Set `BASTION_JWT_ALGORITHM=RS256` (asymmetric signing)
 - [ ] Set `BASTION_ENCRYPTION_KEY` (Fernet key for PII encryption)
 - [ ] Set `BASTION_SUPERADMIN_PASSWORD` (not "CHANGE-ME")
-- [ ] Set `BASTION_ADMIN_REQUIRE_MFA=true`
+- [ ] Keep `BASTION_ADMIN_REQUIRE_MFA` on (the default) and enrol an authenticator app for every superadmin
 - [ ] Configure `BASTION_CORS_ORIGINS` (not wildcard)
 - [ ] Enable TLS via Caddy / reverse proxy
 - [ ] Set `BASTION_DEBUG=false`

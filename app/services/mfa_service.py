@@ -11,7 +11,13 @@ from utils.errors import AuthError, ValidationError
 from utils.security import hash_token
 
 from services.encryption import decrypt_field, encrypt_field
-from services.mfa import ISSUER_NAME, _generate_qr_data_url, _generate_secret, _verify_totp
+from services.mfa import (
+    ISSUER_NAME,
+    _generate_qr_data_url,
+    _generate_secret,
+    _verify_totp,
+    end_sessions_after_admin_enrolment,
+)
 
 RECOVERY_CODE_COUNT = 10
 
@@ -113,6 +119,7 @@ async def verify_device(db: AsyncSession, user: User, code: str) -> dict:
         db.add(MFARecoveryCode(user_id=user.id, code_hash=hash_token(c.strip().upper())))
 
     await db.flush()
+    await end_sessions_after_admin_enrolment(db, user)
 
     return {
         "mfa_enabled": True,

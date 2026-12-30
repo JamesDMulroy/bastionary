@@ -35,7 +35,12 @@ from dataclasses import dataclass, field
 
 import database
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
-from middleware.auth import _enforce_session_binding, _is_impersonation_payload, require_user
+from middleware.auth import (
+    _enforce_session_binding,
+    _is_impersonation_payload,
+    require_user,
+    superadmin_needs_mfa,
+)
 from models.user import User
 from services import keep_storage
 from services.keep_names import KeepNameError, check_name, check_tenant_id
@@ -169,6 +174,9 @@ async def _authenticate(ws: WebSocket, token: object):
             return None
         user = (await db.execute(select(User).where(User.id == payload.get("sub")))).scalar_one_or_none()
     if user is None or not user.is_active:
+        return None
+    # A superadmin without an authenticator app opens no sockets (covers: BS1).
+    if superadmin_needs_mfa(user):
         return None
     return user, payload
 

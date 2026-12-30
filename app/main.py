@@ -34,7 +34,6 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 # Middleware imports
-from middleware.admin_mfa import AdminMfaMiddleware as _AdminMfaMiddleware
 from middleware.security_audit import SecurityAuditMiddleware as _SecurityAuditMiddleware
 
 # Sprint follow-up #5
@@ -530,8 +529,8 @@ async def _count_requests(request: Request, call_next):
     return resp
 
 
-# SOC 2 CC6: Admin MFA enforcement (enabled when BASTION_ADMIN_REQUIRE_MFA=true)
-app.add_middleware(_AdminMfaMiddleware)
+# SOC 2 CC6: superadmin MFA is enforced in middleware/auth.py get_current_user
+# and per command in routers/execute.py; BASTION_ADMIN_REQUIRE_MFA, default on.
 
 # Rate limiting (per-IP sliding window, brute-force protection on auth endpoints).
 # Added BEFORE security headers so that SecurityHeadersMiddleware ends up OUTERMOST

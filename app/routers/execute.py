@@ -7,7 +7,14 @@ from uuid import uuid4
 from commands.registry import registry
 from database import get_db
 from fastapi import APIRouter, Depends, Request
-from middleware.auth import _is_impersonation_payload, get_current_user, require_user
+from middleware.auth import (
+    MFA_REQUIRED_MESSAGE,
+    MFA_SELF_SERVICE_COMMANDS,
+    _is_impersonation_payload,
+    get_current_user,
+    require_user,
+    superadmin_needs_mfa,
+)
 from models.user import User
 from pydantic import ValidationError as PydanticValidationError
 from schemas.common import CommandRequest, CommandResponse
@@ -135,6 +142,12 @@ async def execute_command(
 
     if cmd.auth_required and user is None:
         return error_response(body.command, "AUTH_ERROR", "Authentication required")
+
+    # A superadmin with no second factor may run only self-service commands
+    # (sign out, enrol MFA or a passkey, manage own sessions). Covers: BS1.
+    if superadmin_needs_mfa(user) and body.command not in MFA_SELF_SERVICE_COMMANDS:
+        logger.warning("admin_mfa_blocked user_id=%s command=%s", user.id, body.command)
+        return error_response(body.command, "MFA_REQUIRED", MFA_REQUIRED_MESSAGE)
 
     # A restricted API key (W9) may run only the commands its scopes grant.
     key_caps = getattr(request.state, "api_key_capabilities", None)
