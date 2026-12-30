@@ -1,6 +1,6 @@
 import { AUTH_COOKIE_NAMES } from "@/lib/auth/server-session";
 import { type NextRequest, NextResponse } from "next/server";
-import { bastionaryOrigin } from "@/lib/config/site";
+import { bastionaryOrigin, publicOrigin } from "@/lib/config/site";
 import { contentSecurityPolicy, requestIsHttps } from "@/lib/config/csp";
 
 export async function middleware(request: NextRequest) {
@@ -39,7 +39,7 @@ export async function middleware(request: NextRequest) {
     return withSecurityHeaders(NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
-  const loginUrl = new URL("/login", request.nextUrl.origin);
+  const loginUrl = new URL("/login", publicOrigin(request.nextUrl.origin));
   loginUrl.searchParams.set("next", `${request.nextUrl.pathname}${request.nextUrl.search}`);
   return withSecurityHeaders(NextResponse.redirect(loginUrl));
 }

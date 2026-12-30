@@ -60,6 +60,21 @@ expression, so it needs single quotes inside the double quotes:
 http.url = "'https://mail.example.com'"
 ```
 
+Stalwart reads only a few keys (`server.*`, `store.*`, `directory.*`,
+`storage.*`, `tracer.*`, the fallback admin) from `config.toml`; everything
+else, `http.url` and `oauth.*` included, lives in its database, and a line in
+the file is silently ignored. Set those in Stalwart's web admin (Settings) or
+with its settings API (your admin password in `STALWART_ADMIN_PASSWORD`), then
+reload:
+
+```bash
+curl -u "admin:$STALWART_ADMIN_PASSWORD" -X POST http://127.0.0.1:8080/api/settings   -d '[{"type":"insert","prefix":null,"values":[["http.url","'"'"'https://mail.example.com'"'"'"]],"assert_empty":false}]'
+curl -u "admin:$STALWART_ADMIN_PASSWORD" http://127.0.0.1:8080/api/reload
+```
+
+Check it took: `curl -s https://mail.example.com/.well-known/openid-configuration`
+must show `"issuer":"https://mail.example.com"`.
+
 ### Or: sign in with the mail server's own accounts
 
 If your mailboxes already live in Stalwart with their own passwords, you can
@@ -69,14 +84,23 @@ id tokens with HS256 unless it has a key, and the web client checks them
 against the issuer's published keys, so give it an RSA key first:
 
 ```bash
-openssl genrsa -out /opt/stalwart/etc/oidc.key 2048
+openssl genrsa -traditional -out /opt/stalwart/etc/oidc.key 2048
 ```
 
-```toml
-http.url = "'https://mail.example.com'"
-oauth.oidc.signature-key = "%{file:/opt/stalwart/etc/oidc.key}%"
-oauth.oidc.signature-algorithm = "RS256"
+`-traditional` matters: it writes the older PKCS#1 form, whose header line
+says `RSA PRIVATE KEY`. Without it OpenSSL 3 writes a PKCS#8 file, which Stalwart rejects with "No RSA key found in PEM". Set these in
+Stalwart's database as above (web admin, Settings, or the settings API), not in
+`config.toml`; paste the key file's text as the value of
+`oauth.oidc.signature-key`:
+
+```text
+http.url                        'https://mail.example.com'
+oauth.oidc.signature-algorithm  RS256
+oauth.oidc.signature-key        (the whole text of oidc.key, header line included)
 ```
+
+After a reload, `https://mail.example.com/auth/jwks.json` must list an `RSA`
+key with `"alg":"RS256"`.
 
 Then add an OAuth client in Stalwart's admin (Directory, OAuth clients) with
 the id `bastionary-mail` and the redirect address
@@ -111,14 +135,38 @@ PORT=3000 HOSTNAME=127.0.0.1 node apps/web/.next/standalone/apps/web/server.js
 
 The build is standalone, so you can also copy `apps/web/.next/standalone`
 with `apps/web/.next/static` and `apps/web/public` to the server and run
-`node server.js` there (set `PORT` and `HOSTNAME`). The only settings you
-must fill in are the Bastionary address, the client id and secret and the
-JMAP address; the sign-in page reads the rest from the server.
+`node server.js` there (set `PORT` and `HOSTNAME`). The settings you must
+fill in are the web client's public address, the sign-in issuer, the client id
+(and secret, if your issuer gives one) and the JMAP address; the sign-in page
+reads the rest from the server.
+
+Set `NEXT_PUBLIC_BASTIONARY_MAIL_URL` (for example
+`https://webmail.example.com`) and `NEXT_PUBLIC_BASTIONARY_MAIL_SERVER_HOST`
+in `apps/web/.env.local` **before** you build: Next.js bakes `NEXT_PUBLIC_*`
+values into the build, so changing them later means building again. The web
+client builds its sign-in redirect address from that public URL, because
+behind a reverse proxy it only sees its own local address. Left unset, it
+falls back to `http://localhost:3000`.
 
 Serve it over HTTPS. Its sign-in cookies are marked Secure in production, so
 over plain HTTP only `localhost` works.
 
 Put it behind your reverse proxy at the mail host you registered.
+
+### If your host blocks outbound port 25
+
+Many cloud hosts block outbound port 25, Hetzner among them. Mail then
+arrives, but nothing you send leaves the server. You can tell from the log:
+mail sits in Stalwart's queue and keeps retrying. To fix it, relay outgoing
+mail through a sending service that you reach on port 587 or over HTTPS, and
+add it as a Stalwart route (`queue.route.<name>` with `type = relay`, chosen
+in `queue.strategy.route`).
+
+Stalwart refuses a relay at a loopback address. It also looks up the route's
+address in DNS, so a bare IP fails. If you run a relay on the same machine,
+give it a non-loopback address (a dummy interface works) and a name in
+`/etc/hosts`. The relay's own DNS records (SPF, DKIM) must cover your domain,
+or replies will fail DMARC.
 
 ## 4. The phone app
 

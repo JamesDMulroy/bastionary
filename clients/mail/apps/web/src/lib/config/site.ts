@@ -15,6 +15,26 @@ function clean(value: string | undefined): string | undefined {
 export const MAIL_SITE_URL: string =
   clean(process.env.NEXT_PUBLIC_BASTIONARY_MAIL_URL) ?? "http://localhost:3000";
 
+/**
+ * Origin to build redirects and the OIDC redirect URI from.
+ *
+ * Behind a reverse proxy the server only sees its own bind address
+ * (e.g. https://localhost:3150), so the operator's public URL wins when set.
+ * Forwarded Host headers are deliberately not trusted.
+ */
+export function publicOrigin(
+  requestOrigin: string,
+  configured: string | undefined = process.env.NEXT_PUBLIC_BASTIONARY_MAIL_URL,
+): string {
+  const url = clean(configured);
+  if (!url) return requestOrigin;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return requestOrigin;
+  }
+}
+
 /** Host name of the web client. */
 export const MAIL_SITE_HOST: string = new URL(MAIL_SITE_URL).hostname;
 

@@ -2,6 +2,7 @@ import { recordAuditEvent } from "@/lib/audit/audit-log";
 import { clearAuthCookies, getServerSession } from "@/lib/auth/server-session";
 import { revokeToken } from "@/lib/auth/token-blacklist";
 import { decodeJwt } from "jose";
+import { publicOrigin } from "@/lib/config/site";
 import { type NextRequest, NextResponse } from "next/server";
 
 async function createLogoutResponse(request: NextRequest): Promise<NextResponse> {
@@ -22,7 +23,7 @@ async function createLogoutResponse(request: NextRequest): Promise<NextResponse>
   }
 
   recordAuditEvent({ type: "auth.logout", actor: session?.user.subject ?? "anonymous", outcome: "success" });
-  const response = NextResponse.redirect(new URL("/login", request.nextUrl.origin), 303);
+  const response = NextResponse.redirect(new URL("/login", publicOrigin(request.nextUrl.origin)), 303);
   clearAuthCookies(response);
   return response;
 }

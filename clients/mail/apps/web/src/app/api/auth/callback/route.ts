@@ -8,6 +8,7 @@ import { checkRateLimit, ipFromRequest } from "@/lib/rate-limit";
 import { exchangeAuthorizationCode, verifyIdToken } from "@bastionarymail/core";
 import { type NextRequest, NextResponse } from "next/server";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { publicOrigin } from "@/lib/config/site";
 
 function cookieValue(request: NextRequest, name: string): string | null {
   return request.cookies.get(name)?.value ?? null;
@@ -23,10 +24,11 @@ function getClientId(): string {
 }
 
 export async function GET(request: NextRequest) {
+  const origin = publicOrigin(request.nextUrl.origin);
   const ip = ipFromRequest(request);
   const rl = checkRateLimit(`auth:callback:${ip}`, { limit: 20, windowMs: 60_000 });
   if (rl.limited) {
-    return NextResponse.redirect(new URL("/login?error=rate_limited", request.nextUrl.origin));
+    return NextResponse.redirect(new URL("/login?error=rate_limited", origin));
   }
 
   const code = request.nextUrl.searchParams.get("code");
@@ -39,7 +41,7 @@ export async function GET(request: NextRequest) {
 
   if (upstreamError) {
     const response = NextResponse.redirect(
-      new URL(`/login?error=${encodeURIComponent(upstreamError)}`, request.nextUrl.origin),
+      new URL(`/login?error=${encodeURIComponent(upstreamError)}`, origin),
     );
     clearAuthCookies(response);
     if (upstreamErrorDescription) {
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
 
   if (!code || !state || !verifier || !expectedState || state !== expectedState) {
     const response = NextResponse.redirect(
-      new URL("/login?error=state_mismatch", request.nextUrl.origin),
+      new URL("/login?error=state_mismatch", origin),
     );
     clearAuthCookies(response);
     return response;
@@ -58,7 +60,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const configuration = await getOidcConfiguration();
-    const redirectUri = new URL("/api/auth/callback", request.nextUrl.origin).toString();
+    const redirectUri = new URL("/api/auth/callback", origin).toString();
     const clientId = getClientId();
     const tokenSet = await exchangeAuthorizationCode({
       tokenEndpoint: configuration.tokenEndpoint,
@@ -74,7 +76,7 @@ export async function GET(request: NextRequest) {
     const expectedNonce = cookieValue(request, AUTH_COOKIE_NAMES.oauthNonce);
     if (!tokenSet.id_token || !expectedNonce) {
       const response = NextResponse.redirect(
-        new URL("/login?error=id_token_invalid", request.nextUrl.origin),
+        new URL("/login?error=id_token_invalid", origin),
       );
       clearAuthCookies(response);
       return response;
@@ -90,7 +92,7 @@ export async function GET(request: NextRequest) {
       });
     } catch (verifyErr) {
       const response = NextResponse.redirect(
-        new URL("/login?error=id_token_invalid", request.nextUrl.origin),
+        new URL("/login?error=id_token_invalid", origin),
       );
       clearAuthCookies(response);
       if (verifyErr instanceof Error) {
@@ -99,7 +101,7 @@ export async function GET(request: NextRequest) {
       return response;
     }
 
-    const response = NextResponse.redirect(new URL(nextPath, request.nextUrl.origin));
+    const response = NextResponse.redirect(new URL(nextPath, origin));
     // Delete the one-time sign-in cookies first: response.cookies rewrites every
     // Set-Cookie header it writes, so calling it after setAuthCookies (which
     // appends raw headers) would drop the session cookies.
@@ -111,7 +113,7 @@ export async function GET(request: NextRequest) {
     return response;
   } catch {
     const response = NextResponse.redirect(
-      new URL("/login?error=token_exchange_failed", request.nextUrl.origin),
+      new URL("/login?error=token_exchange_failed", origin),
     );
     clearAuthCookies(response);
     return response;
