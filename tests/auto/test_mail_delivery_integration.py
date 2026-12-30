@@ -360,6 +360,7 @@ async def _registration_route(surface, session, suffix):
         from routers.auth import register
         from schemas.auth import RegisterParams
         return await register(RegisterParams(**params), request, session)
+    import commands.definitions  # noqa: F401 - registers AUTH.REGISTER when run alone
     from routers.execute import execute_command
     from schemas.common import CommandRequest
     return await inspect.unwrap(execute_command)(CommandRequest(command="AUTH.REGISTER", params=params), request, session, None)

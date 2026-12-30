@@ -277,6 +277,9 @@ export interface JMAPError {
   title?: string | undefined;
   status?: number | undefined;
   detail?: string | undefined;
+  /** SetError reason (RFC 8620 5.3); Stalwart fills this, not detail. */
+  description?: string | undefined;
+  properties?: string[] | undefined;
   limit?: number | undefined;
 }
 
@@ -324,6 +327,12 @@ export interface JMAPSetResponse<TCreated = Record<string, unknown>> {
   notDestroyed?: Record<string, JMAPError>;
 }
 
+/** What a client may send for a body part when creating an Email. */
+export interface EmailBodyPartCreate {
+  partId: string;
+  type: string;
+}
+
 export interface EmailSetCreate {
   mailboxIds: Record<string, true>;
   keywords?: Record<string, true>;
@@ -333,8 +342,8 @@ export interface EmailSetCreate {
   bcc?: EmailAddress[];
   replyTo?: EmailAddress[];
   subject?: string;
-  textBody?: EmailBodyPart[];
-  htmlBody?: EmailBodyPart[];
+  textBody?: EmailBodyPartCreate[];
+  htmlBody?: EmailBodyPartCreate[];
   bodyValues?: Record<string, EmailBodyValue>;
 }
 

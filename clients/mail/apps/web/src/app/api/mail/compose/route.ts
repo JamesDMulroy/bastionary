@@ -3,7 +3,8 @@ import { getJmapSessionUrl, getServerSession } from "@/lib/auth/server-session";
 import {
   type Email,
   type EmailAddress,
-  type EmailBodyPart,
+  type EmailBodyPartCreate,
+  bodyPartForCreate,
   type EmailBodyValue,
   type EmailSetCreate,
   type JMAPInvocation,
@@ -179,43 +180,17 @@ async function composeDraft(options: {
   }
 
   const bodyValues: Record<string, EmailBodyValue> = {};
-  const textBodyParts: EmailBodyPart[] = [];
-  const htmlBodyParts: EmailBodyPart[] = [];
+  const textBodyParts: EmailBodyPartCreate[] = [];
+  const htmlBodyParts: EmailBodyPartCreate[] = [];
 
   if (textBody !== undefined) {
     bodyValues.text1 = { value: textBody };
-    textBodyParts.push({
-      partId: "text1",
-      blobId: null,
-      size: 0,
-      headers: null,
-      name: null,
-      type: "text/plain",
-      charset: "utf-8",
-      disposition: null,
-      cid: null,
-      language: null,
-      location: null,
-      subParts: null,
-    });
+    textBodyParts.push(bodyPartForCreate("text1", "text/plain"));
   }
 
   if (htmlBody !== undefined) {
     bodyValues.html1 = { value: htmlBody };
-    htmlBodyParts.push({
-      partId: "html1",
-      blobId: null,
-      size: 0,
-      headers: null,
-      name: null,
-      type: "text/html",
-      charset: "utf-8",
-      disposition: null,
-      cid: null,
-      language: null,
-      location: null,
-      subParts: null,
-    });
+    htmlBodyParts.push(bodyPartForCreate("html1", "text/html"));
   }
 
   const create: EmailSetCreate = {

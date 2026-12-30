@@ -2,6 +2,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 _APP_DIR = Path(os.path.dirname(os.path.abspath(__file__)))
@@ -12,6 +13,8 @@ class Settings(BaseSettings):
     app_name: str = "Bastionary"
     app_version: str = "0.6.0"
     debug: bool = False
+    # Log every SQL statement (very noisy). Separate from debug so the quick start stays readable.
+    sql_echo: bool = False
 
     # License-key prefix — set per deployment to brand issued keys (e.g. ACME -> ACME-XXXX-...).
     license_key_prefix: str = "SF"
@@ -64,6 +67,9 @@ class Settings(BaseSettings):
 
     # Rate limiting
     rate_limit_per_minute: int = 120
+    # API calls per hour: per IP before sign-in, and per signed-in person.
+    rate_limit_anonymous_per_hour: int = 60
+    rate_limit_user_per_hour: int = 3600
     trusted_proxies: list[str] = ["127.0.0.1", "::1"]
 
     # SOC 2 / Security controls
@@ -212,9 +218,10 @@ class Settings(BaseSettings):
     allow_service_cmds: bool = False
 
     # Public registration — allow anyone to create an account via /api/auth/register.
-    # Default True for the hosted SaaS instance. Self-hosters may set
-    # BASTION_ENABLE_PUBLIC_REGISTRATION=false to require admin-created accounts only.
-    enable_public_registration: bool = True
+    # Unset, it follows debug: on while you try Bastionary on your own machine,
+    # off on a server, where only administrators create accounts. Set
+    # BASTION_ENABLE_PUBLIC_REGISTRATION=true or false to choose yourself.
+    enable_public_registration: bool | None = None
 
     # Metrics endpoint auth — set a non-empty token to require X-Metrics-Token header.
     # Empty string (default) leaves the endpoint open; production MUST set this.
@@ -252,6 +259,12 @@ class Settings(BaseSettings):
     fga_decision_log_days: int = 30
 
     model_config = {"env_prefix": "BASTION_", "env_file": ".env"}
+
+    @model_validator(mode="after")
+    def _registration_follows_debug(self) -> "Settings":
+        if self.enable_public_registration is None:
+            self.enable_public_registration = self.debug
+        return self
 
 
 _INSECURE_DEFAULTS = {

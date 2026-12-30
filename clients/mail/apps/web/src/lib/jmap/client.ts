@@ -2,9 +2,14 @@
 
 import { JMAPClient, type JMAPSession } from "@bastionarymail/core";
 
+// The proxy refuses calls without this header (see lib/api-version.ts). Kept here
+// rather than imported, because api-version.ts pulls in next/server.
+const API_VERSION_HEADERS = { "X-API-Version": "1.0.0" } as const;
+
 async function fetchProxy<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, {
     ...init,
+    headers: { ...API_VERSION_HEADERS, ...(init?.headers as Record<string, string> | undefined) },
     credentials: "include",
     cache: "no-store",
   });
@@ -19,6 +24,7 @@ async function fetchProxy<T>(input: RequestInfo | URL, init?: RequestInit): Prom
     if (refreshResponse.ok) {
       const retry = await fetch(input, {
         ...init,
+        headers: { ...API_VERSION_HEADERS, ...(init?.headers as Record<string, string> | undefined) },
         credentials: "include",
         cache: "no-store",
       });
@@ -52,6 +58,7 @@ export async function createBrowserJmapClient(): Promise<JMAPClient> {
     const response = await fetch("/api/jmap/proxy", {
       method: "POST",
       headers: {
+        ...API_VERSION_HEADERS,
         "Content-Type": "application/json",
         Accept: "application/json",
       },
@@ -69,6 +76,7 @@ export async function createBrowserJmapClient(): Promise<JMAPClient> {
       return fetch("/api/jmap/proxy", {
         method: "POST",
         headers: {
+          ...API_VERSION_HEADERS,
           "Content-Type": "application/json",
           Accept: "application/json",
         },

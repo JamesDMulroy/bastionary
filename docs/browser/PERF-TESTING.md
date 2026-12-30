@@ -20,7 +20,7 @@ This document describes how to set up testing for Perf, Lighthouse and Web Vital
 
 * Run Lighthouse on your project with the following command to get a report in JSON format:
   ```bash
-  npx lighthouse http://localhost:8000/ --output json --no-screenshot --only-groups perf
+  npx lighthouse http://localhost:8400/ --output json --no-screenshot --only-groups perf
   ```
 * Note: This command runs Lighthouse only on the `perf` group (Performance)
 
@@ -31,7 +31,7 @@ This document describes how to set up testing for Perf, Lighthouse and Web Vital
   ```json
   - name: Lighthouse testing
     displayName: Lighthouse testing
-    run: npx lighthouse http://localhost:8000/ --output json --no-screenshot --only-groups perf
+    run: npx lighthouse http://localhost:8400/ --output json --no-screenshot --only-groups perf
   ```
 
 ### 4. Create a Web Vitals script

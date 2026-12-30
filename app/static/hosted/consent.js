@@ -266,6 +266,43 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
   const codeChallengeMethod = QP.get('code_challenge_method') || '';
   const responseType = QP.get('response_type') || 'code';
 
+  // A browser arriving from another app is not signed in to this tab yet:
+  // sign in first, then come straight back here.
+  if (!TOKEN) {
+    location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+    return;
+  }
+
+  // Finish the authorization request with the tab's token. The server answers
+  // with the app's redirect (code issued) or says consent is still needed.
+  async function continueAuthorize() {
+    const r = await fetch('/api/oidc/authorize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+      body: JSON.stringify({ client_id: clientId, redirect_uri: redirectUri, scope,
+        response_type: responseType, state: state || null, nonce: nonce || null,
+        code_challenge: codeChallenge || null, code_challenge_method: codeChallengeMethod || null })
+    });
+    if (r.status === 401) {  // tab token expired: sign in again, then return here
+      sessionStorage.removeItem('bastionary_token');
+      location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+      return new Promise(() => {});
+    }
+    const body = await r.json().catch(() => ({}));
+    if (!body.ok) throw new Error(body.error?.message || 'Authorization failed');
+    return body.data;
+  }
+
+  if (clientId && redirectUri) {
+    continueAuthorize().then(d => {
+      if (!d.consent_required) location.assign(d.redirect_to);
+      else showApp(d.client_name);
+    }).catch(e => {
+      document.getElementById('oidc-alert').innerHTML =
+        `<div class="alert alert-err">${escH(e.message)}</div>`;
+    });
+  }
+
   const SCOPE_DESCRIPTIONS = {
     openid:         { label: 'Verify your identity', icon: '🪪' },
     profile:        { label: 'Read your name and public profile info', icon: '👤' },
@@ -288,32 +325,13 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
     </div>`;
   }).join('');
 
-  // Fetch client info — only when a client_id is actually present. Visiting
-  // /consent?prompt=oidc with no client_id is not a real authorization request,
-  // so render a neutral placeholder instead of an unresolved "Loading…" spinner
-  // (NXT-42(b)).
-  if (!clientId) {
-    document.getElementById('oidc-app-name').textContent = 'Unknown application';
-    document.getElementById('oidc-app-icon').textContent = '?';
-  } else {
-    fetch(`/api/oidc/clients/${encodeURIComponent(clientId)}`, {
-      headers: TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}
-    }).then(r => r.ok ? r.json() : null).then(data => {
-      const client = data?.data || data || {};
-      const name = client.client_name || client.name || clientId;
-      const icon = (name || '?')[0].toUpperCase();
-      document.getElementById('oidc-app-name').textContent = name;
-      document.getElementById('oidc-app-icon').textContent = icon;
-      if (client.client_uri) {
-        try {
-          document.getElementById('oidc-app-domain').textContent = new URL(client.client_uri).hostname;
-        } catch(_) { document.getElementById('oidc-app-domain').textContent = client.client_uri; }
-      }
-    }).catch(() => {
-      document.getElementById('oidc-app-name').textContent = clientId;
-      document.getElementById('oidc-app-icon').textContent = (clientId || '?')[0].toUpperCase();
-    });
+  // The app's name arrives with the authorization answer below; until then
+  // show its client id. No client_id means this is not a real request.
+  function showApp(name) {
+    document.getElementById('oidc-app-name').textContent = name || clientId || 'Unknown application';
+    document.getElementById('oidc-app-icon').textContent = ((name || clientId || '?')[0] || '?').toUpperCase();
   }
+  showApp(null);
 
   document.getElementById('oidc-requesting-as').textContent =
     TOKEN ? 'Your Bastionary account' : 'You are not signed in — please log in first.';
@@ -332,14 +350,10 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
       const body = await r.json();
       if (!body.ok && !r.ok) throw new Error(body.error?.message || 'Failed to grant consent');
 
-      // Re-issue authorization request — backend will now find the consent grant
-      const authParams = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri,
-        scope, response_type: responseType });
-      if (state) authParams.set('state', state);
-      if (nonce) authParams.set('nonce', nonce);
-      if (codeChallenge) authParams.set('code_challenge', codeChallenge);
-      if (codeChallengeMethod) authParams.set('code_challenge_method', codeChallengeMethod);
-      window.location.href = `/api/oidc/authorize?${authParams.toString()}`;
+      // The grant is stored: finish the authorization request.
+      const d = await continueAuthorize();
+      if (d.consent_required) throw new Error('Consent was not recorded; please try again');
+      location.assign(d.redirect_to);
     } catch(e) {
       document.getElementById('oidc-alert').innerHTML =
         `<div class="alert alert-err">${escH(e.message)}</div>`;

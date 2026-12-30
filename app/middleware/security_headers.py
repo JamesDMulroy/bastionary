@@ -18,7 +18,7 @@ _DOCS_CSP = (
 )
 
 # Relaxed CSP for hand-written HTML UI pages (inline styles/scripts, fonts, tailwind, static js)
-_HTML_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+_HTML_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 
 # Strict CSP for API endpoints
 _API_CSP = "default-src 'none'; frame-ancestors 'none'"

@@ -4,14 +4,14 @@ revocation, RP-initiated logout, client secret rotation, front/back-channel logo
 import base64
 import logging
 import time
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import services.oidc_client_secrets as secret_svc
 import services.oidc_provider as oidc_svc
 from database import get_db
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from middleware.auth import require_superadmin, require_user
+from middleware.auth import get_current_user, require_superadmin, require_user
 from models.oidc import OIDCClient, OIDCRefreshToken
 from models.user import Session, User
 from sqlalchemy import select, update
@@ -82,6 +82,39 @@ async def register_client(
 # ── Authorization Code Flow ───────────────────────────────────────────────────
 
 
+def _consent_query(params: dict) -> str:
+    return urlencode({k: v for k, v in {"prompt": "oidc", **params}.items() if v})
+
+
+async def _authorize_target(db: AsyncSession, user: User, params: dict) -> str:
+    """Run the authorization request for a signed-in user.
+
+    Returns the client's redirect URL with the code, or the consent page when
+    the user has not yet approved this client. Raises BastionError otherwise.
+    """
+    try:
+        result = await oidc_svc.authorize(
+            db,
+            user=user,
+            client_id=params["client_id"],
+            redirect_uri=params["redirect_uri"],
+            scope=params["scope"],
+            state=params.get("state"),
+            nonce=params.get("nonce"),
+            code_challenge=params.get("code_challenge"),
+            code_challenge_method=params.get("code_challenge_method"),
+        )
+    except BastionError as e:
+        if e.code == "CONSENT_REQUIRED":
+            return f"/consent?{_consent_query(params)}"
+        raise
+    out = {"code": result["code"]}
+    if result.get("state"):
+        out["state"] = result["state"]
+    sep = "&" if "?" in result["redirect_uri"] else "?"
+    return f"{result['redirect_uri']}{sep}{urlencode(out)}"
+
+
 @router.get("/authorize")
 async def authorize(
     client_id: str = Query(...),
@@ -92,53 +125,65 @@ async def authorize(
     nonce: str | None = Query(None),
     code_challenge: str | None = Query(None),
     code_challenge_method: str | None = Query(None),
-    user: User = Depends(require_user),
+    user: User | None = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Authorization endpoint — issues an authorization code."""
+    """Authorization endpoint — issues an authorization code.
+
+    A browser arriving from another app carries no Bastionary token (sign-in
+    lives in the tab, not in cookies), so it is sent to the login page; the
+    consent page then finishes the request with POST /authorize.
+    """
     if response_type != "code":
         return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE",
                               "Only response_type=code is supported")
-
+    params = {
+        "client_id": client_id, "redirect_uri": redirect_uri, "scope": scope,
+        "state": state, "nonce": nonce, "code_challenge": code_challenge,
+        "code_challenge_method": code_challenge_method, "response_type": response_type,
+    }
+    if user is None:
+        nxt = quote(f"/consent?{_consent_query(params)}", safe="")
+        return RedirectResponse(url=f"/login?next={nxt}", status_code=302)
     try:
-        result = await oidc_svc.authorize(
-            db,
-            user=user,
-            client_id=client_id,
-            redirect_uri=redirect_uri,
-            scope=scope,
-            state=state,
-            nonce=nonce,
-            code_challenge=code_challenge,
-            code_challenge_method=code_challenge_method,
-        )
-
-        params = {"code": result["code"]}
-        if result.get("state"):
-            params["state"] = result["state"]
-
-        sep = "&" if "?" in result["redirect_uri"] else "?"
-        redirect_url = f"{result['redirect_uri']}{sep}{urlencode(params)}"
-        return RedirectResponse(url=redirect_url, status_code=302)
-
+        return RedirectResponse(url=await _authorize_target(db, user, params), status_code=302)
     except BastionError as e:
-        # Consent gate: redirect to consent page with OIDC params so user can approve
-        if e.code == "CONSENT_REQUIRED":
-            qs = urlencode({k: v for k, v in {
-                "prompt": "oidc",
-                "client_id": client_id,
-                "redirect_uri": redirect_uri,
-                "scope": scope,
-                "state": state or "",
-                "nonce": nonce or "",
-                "code_challenge": code_challenge or "",
-                "code_challenge_method": code_challenge_method or "",
-                "response_type": response_type,
-            }.items() if v})
-            return RedirectResponse(url=f"/consent?{qs}", status_code=302)
-        params = {"error": e.code.lower(), "error_description": e.message}
-        if state:
-            params["state"] = state
+        return error_response("OIDC.AUTHORIZE", e.code, e.message)
+
+
+@router.post("/authorize")
+async def authorize_continue(
+    request: Request,
+    user: User = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Finish an authorization request from the signed-in browser.
+
+    Same parameters as GET /authorize, as JSON. Returns {"redirect_to": url,
+    "consent_required": bool}: the client's redirect with the code, or the
+    consent page when this client still needs the user's approval.
+    """
+    body = await request.json()
+    params = {k: (str(body[k]) if body.get(k) is not None else None) for k in (
+        "client_id", "redirect_uri", "scope", "state", "nonce",
+        "code_challenge", "code_challenge_method", "response_type")}
+    params["scope"] = params["scope"] or "openid"
+    if (params["response_type"] or "code") != "code":
+        return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE",
+                              "Only response_type=code is supported")
+    if not params["client_id"] or not params["redirect_uri"]:
+        return error_response("OIDC.AUTHORIZE", "INVALID_REQUEST",
+                              "client_id and redirect_uri are required")
+    try:
+        target = await _authorize_target(db, user, params)
+        data = {"redirect_to": target, "consent_required": target.startswith("/consent?")}
+        if data["consent_required"]:
+            # Name the app on the consent screen; the request is already known valid.
+            client = (await db.execute(select(OIDCClient).where(
+                OIDCClient.client_id == params["client_id"]))).scalar_one_or_none()
+            data["client_name"] = client.client_name if client else None
+        return success_response("OIDC.AUTHORIZE", data)
+    except BastionError as e:
         return error_response("OIDC.AUTHORIZE", e.code, e.message)
 
 
@@ -728,7 +773,8 @@ async def grant_consent(
     except Exception:
         return error_response("OIDC.CONSENT", "INVALID_REQUEST", "JSON body required")
     client_id = body.get("client_id", "")
-    scopes = body.get("scopes", "openid")
+    # "scope" is the OAuth spelling the consent page sends; "scopes" is kept for older callers.
+    scopes = body.get("scope") or body.get("scopes") or "openid"
     if not client_id:
         return error_response("OIDC.CONSENT", "INVALID_REQUEST", "client_id required")
     try:

@@ -11,7 +11,7 @@
     "test": "jest && node --test tests/*.test.cjs"
   },
   "dependencies": {
-    "@bastionarymail/core": "link:../../packages/core",
+    "@bastionarymail/core": "workspace:*",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "expo": "~58.1.5",
     "expo-auth-session": "~58.0.21",

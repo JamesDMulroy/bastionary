@@ -31,9 +31,25 @@ def test_docs_paths_get_docs_csp():
     assert _csp("/docs", "text/html") == _DOCS_CSP
 
 
-def test_html_csp_allows_required_origins():
-    for tok in ("fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com", "unsafe-inline"):
-        assert tok in _HTML_CSP
+def test_html_csp_is_same_origin_only():
+    # Fonts and styles are bundled under /static, so hosted pages need no outside origin.
+    assert "unsafe-inline" in _HTML_CSP
+    for tok in ("https:", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com"):
+        assert tok not in _HTML_CSP
+
+
+def test_hosted_pages_load_no_outside_fonts():
+    from pathlib import Path
+    hosted = Path(__file__).resolve().parents[2] / "app" / "hosted"
+    pages = sorted(hosted.glob("*.html"))
+    assert pages
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        assert "fonts.googleapis.com" not in text and "fonts.gstatic.com" not in text, page.name
+    fonts = hosted.parent / "static" / "fonts"
+    css = (fonts / "fonts.css").read_text(encoding="utf-8")
+    for name in ("inter-latin-wght-normal.woff2", "jetbrains-mono-latin-wght-normal.woff2"):
+        assert name in css and (fonts / name).is_file()
 
 
 def test_security_headers_middleware_wraps_rate_limiter():

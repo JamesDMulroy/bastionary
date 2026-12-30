@@ -46,7 +46,7 @@ importers:
   apps/mobile:
     dependencies:
       '@bastionarymail/core':
-        specifier: link:../../packages/core
+        specifier: workspace:*
         version: link:../../packages/core
       '@expo-google-fonts/space-grotesk':
         specifier: ^0.4.1
@@ -131,7 +131,7 @@ importers:
   apps/web:
     dependencies:
       '@bastionarymail/core':
-        specifier: link:../../packages/core
+        specifier: workspace:*
         version: link:../../packages/core
       '@lexical/react':
         specifier: ^0.44.0

@@ -5,6 +5,12 @@ function nextPath() {
   return /^\/(?![\/\\])[^\x00-\x1f]*$/.test(n) ? n : '/account';
 }
 
+// Already signed in in this tab and sent here to continue a sign-in request
+// for another app (e.g. /consent?prompt=oidc...): go straight on.
+if (sessionStorage.getItem('bastionary_token') && nextPath().startsWith('/consent?')) {
+  window.location.replace(nextPath());
+}
+
 // Accessible ARIA tablist: roving tabindex + arrow/Home/End keys (WAI-ARIA Tabs pattern)
 const tabs = Array.from(document.querySelectorAll('.tab'));
 
@@ -163,10 +169,6 @@ async function handleRegister(e) {
 }
 
 
-function oauthLogin(provider) {
-  window.location.href = `${API}/api/v1/oauth/${provider}/start`;
-}
-
 async function execNoAuth(command, params) {
   const r = await fetch(API + '/api/v1/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: command, params: params }) });
   const body = await r.json();
@@ -227,4 +229,16 @@ async function webauthnLogin() {
   }
 }
 
-Actions.register({ handleLogin, handleMfa, handleRegister, oauthLogin, webauthnLogin });
+Actions.register({ handleLogin, handleMfa, handleRegister, webauthnLogin });
+
+// Hide "Create account" when this server has public sign-up switched off.
+fetch(`${API}/api/auth/login-options`).then(function(r) { return r.ok ? r.json() : null; }).then(function(o) {
+  if (o && o.registration === false) {
+    var t = document.getElementById('register-tab');
+    if (t) {
+      t.remove();
+      tabs.splice(tabs.indexOf(t), 1);
+      activateTab(tabs[0], false);
+    }
+  }
+}).catch(function() {});

@@ -35,6 +35,13 @@ limiter = Limiter(key_func=get_client_ip)
 _log = logging.getLogger(__name__)
 
 
+@router.get("/login-options")
+async def login_options():
+    """What the sign-in page may offer on this server (public, no secrets)."""
+    from config import get_settings as _get_settings
+    return {"registration": bool(_get_settings().enable_public_registration)}
+
+
 @router.post("/register")
 async def register(body: RegisterParams, request: Request, db: AsyncSession = Depends(get_db)):
     from config import get_settings as _get_settings

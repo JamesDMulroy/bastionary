@@ -16,7 +16,7 @@ from models.oidc_consent import OidcConsentGrant
 from models.user import Session, User
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import AuthError, NotFoundError, ValidationError
+from utils.errors import AuthError, BastionError, NotFoundError, ValidationError
 from utils.security import create_access_token, decode_token, hash_token
 
 import services.oidc_client_secrets as secret_svc
@@ -46,6 +46,25 @@ def _issue_id_token(user_id: str, claims: dict, expires_minutes: int) -> str:
     }
     payload.update(claims)
     payload.setdefault("auth_time", int(now.timestamp()))
+    return sign_id_token(payload)
+
+
+def _issue_oidc_access_token(user_id: str, extra: dict, expires_minutes: int | None = None) -> str:
+    """Build + RS256-sign an access token for an OIDC client. Relying parties
+    (Bastionary Mail, any OIDC library) verify access tokens against JWKS and
+    check ``iss``, so these carry the issuer and use the published RSA key,
+    never the symmetric first-party default. ``decode_token`` accepts them."""
+    from services.jwt_keys import sign_id_token
+    minutes = expires_minutes or get_settings().access_token_expire_minutes
+    now = datetime.now(UTC)
+    payload = {
+        "sub": str(user_id),
+        "iss": _get_issuer(),
+        "type": "access",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=minutes)).timestamp()),
+    }
+    payload.update(extra)
     return sign_id_token(payload)
 
 
@@ -232,6 +251,13 @@ def _validate_redirect_uri(client: OIDCClient, redirect_uri: str) -> None:
         raise ValidationError("redirect_uri not registered for client")
 
 
+# A client's custom claims may add to a token but never replace these.
+_RESERVED_CLAIMS = frozenset({
+    "iss", "sub", "aud", "exp", "iat", "nbf", "jti", "type", "nonce", "auth_time",
+    "azp", "scope", "at_hash", "c_hash", "sid", "acr", "amr",
+})
+
+
 def _validate_scopes(requested: str, allowed: str) -> str:
     """Return the intersection of requested and allowed scopes."""
     req = set(requested.split()) if requested else {"openid"}
@@ -312,14 +338,9 @@ async def authorize(
         grant = consent_result.scalar_one_or_none()
         consented_scopes = set(grant.scopes.split()) if grant else set()
         if not requested_scopes.issubset(consented_scopes):
-            raise ValidationError(
-                "CONSENT_REQUIRED",
-                extra={
-                    "client_id": client_id,
-                    "client_name": client.client_name,
-                    "requested_scopes": list(requested_scopes - consented_scopes),
-                }
-            )
+            # The router sends the browser to the consent page on this code.
+            raise BastionError("CONSENT_REQUIRED",
+                               "Approve this application to continue", 403)
 
     code = secrets.token_urlsafe(48)
 
@@ -436,17 +457,16 @@ async def token_exchange(
     if client.custom_claims:
         for claim_name, user_field in client.custom_claims.items():
             val = getattr(user, user_field, None)
-            if val is not None:
+            if val is not None and claim_name not in _RESERVED_CLAIMS:
                 id_token_claims[claim_name] = val
 
-    # id_token is RS256-signed (verifiable via JWKS); access token uses the
-    # configured access-token algorithm.
+    # Both tokens are RS256-signed with the JWKS key and carry iss, so the
+    # client can verify either one.
     id_token = _issue_id_token(user.id, id_token_claims, s.access_token_expire_minutes)
-    access_token = create_access_token(
+    access_token = _issue_oidc_access_token(
         user.id,
-        extra={"aud": client_id, "scope": auth_code.scope},
-        token_type="access",
-        expires_minutes=s.access_token_expire_minutes,
+        {"aud": client_id, "scope": auth_code.scope},
+        s.access_token_expire_minutes,
     )
 
     response: dict = {
@@ -579,14 +599,13 @@ async def refresh_token_exchange(
     if client.custom_claims:
         for claim_name, user_field in client.custom_claims.items():
             val = getattr(user, user_field, None)
-            if val is not None:
+            if val is not None and claim_name not in _RESERVED_CLAIMS:
                 id_token_claims[claim_name] = val
 
     id_token = _issue_id_token(user.id, id_token_claims, s.access_token_expire_minutes)
-    access_token = create_access_token(user.id,
-                                       extra={"aud": client_id, "scope": stored.scope},
-                                       token_type="access",
-                                       expires_minutes=s.access_token_expire_minutes)
+    access_token = _issue_oidc_access_token(user.id,
+                                            {"aud": client_id, "scope": stored.scope},
+                                            s.access_token_expire_minutes)
 
     # Issue new refresh token in same family
     raw_new = secrets.token_urlsafe(48)
@@ -613,6 +632,8 @@ async def refresh_token_exchange(
 
 async def grant_consent(db: AsyncSession, user_id: str, client_id: str, scopes: str) -> dict:
     """Record that a user approved scopes for a client."""
+    client = await get_client(db, client_id)
+    scopes = _validate_scopes(scopes, client.scopes)
     result = await db.execute(
         select(OidcConsentGrant).where(
             OidcConsentGrant.user_id == user_id,
@@ -780,7 +801,7 @@ async def rfc8693_token_exchange(
     if act_claim:
         extra_claims["act"] = act_claim
 
-    access_token = create_access_token(str(user.id), extra=extra_claims)
+    access_token = _issue_oidc_access_token(str(user.id), extra_claims)
 
     return {
         "access_token": access_token,

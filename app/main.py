@@ -734,6 +734,10 @@ for _keep_router in (_keep_storage.router, _keep_sync.router, _keep_search.route
 try:
     from routers import graphql as _graphql_router  # type: ignore
     app.include_router(_graphql_router.router, tags=["graphql"])
+except ModuleNotFoundError as _e:
+    # GraphQL is optional and not part of the default install (ADR 0021): say so plainly.
+    import logging as _l
+    _l.getLogger(__name__).info("GraphQL API off (optional; needs %s)", _e.name)
 except Exception as _e:
     import logging as _l
     _l.getLogger(__name__).warning("graphql router not mounted: %s", _e)

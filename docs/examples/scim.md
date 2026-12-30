@@ -2,7 +2,7 @@ from scim import Scim
 
 # Create a Scim object with custom configuration
 scim = Scim(
-    db_url="http://localhost:8000",
+    db_url="http://localhost:8400",
     auth_token="secret_token"
 )
 

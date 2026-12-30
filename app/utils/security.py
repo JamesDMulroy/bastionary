@@ -86,6 +86,17 @@ def decode_token(token: str, verify_exp: bool = True) -> dict | None:
             options=options,
         )
     except JWTError:
+        pass
+    if settings.jwt_algorithm == "RS256":
+        return None
+    # OIDC access and id tokens are always RS256 with the published RSA key,
+    # whatever the first-party algorithm is. Only RS256 is allowed here, with
+    # the RSA public key, so a token cannot pick its own algorithm.
+    try:
+        from services.jwt_keys import get_rsa_keys
+        _, public_pem = get_rsa_keys()
+        return jwt.decode(token, public_pem, algorithms=["RS256"], options=options)
+    except JWTError:
         return None
 
 

@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bastionarymail/core": "link:../../packages/core",
+    "@bastionarymail/core": "workspace:*",
     "@lexical/react": "^0.44.0",
     "@lexical/utils": "^0.44.0",
     "@tanstack/react-virtual": "^3.13.12",

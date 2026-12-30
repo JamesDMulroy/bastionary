@@ -26,9 +26,9 @@ services:
       BASTION_ENCRYPTION_KEY: ${BASTION_ENCRYPTION_KEY:?Set BASTION_ENCRYPTION_KEY (a Fernet key) in .env}
       BASTION_CORS_ORIGINS: ${BASTION_CORS_ORIGINS:-["http://localhost:1420","http://localhost:8400"]}
     ports:
-      - "${BASTION_PORT:-8000}:8000"
+      - "${BASTION_PORT:-8400}:8400"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8400/health')"]
       interval: 30s
       timeout: 10s
       retries: 3

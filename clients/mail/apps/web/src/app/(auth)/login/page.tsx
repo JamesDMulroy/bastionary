@@ -33,23 +33,41 @@ export default function LoginPage() {
     router.replace(safeNextPath(searchParams.get("next")));
   }, [router, searchParams, session]);
 
-  const clientId = process.env.NEXT_PUBLIC_BASTIONARY_OIDC_CLIENT_ID;
-  const authorizationEndpoint = process.env.NEXT_PUBLIC_BASTIONARY_OIDC_AUTHORIZE_ENDPOINT;
-  const scope =
-    process.env.NEXT_PUBLIC_BASTIONARY_OIDC_SCOPE ?? "openid profile email offline_access";
+  // Browser copies are optional: when they are not built in, ask this
+  // server, which reads BASTIONARY_OIDC_* and discovers the endpoints.
+  async function loadSignInConfig() {
+    let clientId = process.env.NEXT_PUBLIC_BASTIONARY_OIDC_CLIENT_ID?.trim() || undefined;
+    let authorizationEndpoint =
+      process.env.NEXT_PUBLIC_BASTIONARY_OIDC_AUTHORIZE_ENDPOINT?.trim() || undefined;
+    let scope = process.env.NEXT_PUBLIC_BASTIONARY_OIDC_SCOPE?.trim() || undefined;
+    if (!clientId || !authorizationEndpoint) {
+      const response = await fetch("/api/auth/oidc-config", { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error(
+          "Could not reach your Bastionary server. Check BASTIONARY_OIDC_ISSUER on the mail web server.",
+        );
+      }
+      const cfg = (await response.json()) as {
+        authorizationEndpoint?: string;
+        clientId?: string;
+        scope?: string;
+      };
+      clientId ??= cfg.clientId;
+      authorizationEndpoint ??= cfg.authorizationEndpoint;
+      scope ??= cfg.scope;
+    }
+    return { clientId, authorizationEndpoint, scope: scope ?? "openid profile email offline_access" };
+  }
 
   async function handleLogin() {
-    if (!clientId || !authorizationEndpoint) {
-      setError(
-        "Missing NEXT_PUBLIC_BASTIONARY_OIDC_CLIENT_ID or NEXT_PUBLIC_BASTIONARY_OIDC_AUTHORIZE_ENDPOINT.",
-      );
-      return;
-    }
-
     setLoading(true);
     setError(null);
 
     try {
+      const { clientId, authorizationEndpoint, scope } = await loadSignInConfig();
+      if (!clientId || !authorizationEndpoint) {
+        throw new Error("Sign-in is not set up: set BASTIONARY_OIDC_CLIENT_ID on the mail web server.");
+      }
       const { codeVerifier, codeChallenge } = await createPkcePair();
       const state = createOAuthState();
       const nonce = createOAuthNonce();

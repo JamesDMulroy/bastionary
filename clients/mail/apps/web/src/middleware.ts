@@ -1,29 +1,13 @@
 import { AUTH_COOKIE_NAMES } from "@/lib/auth/server-session";
 import { type NextRequest, NextResponse } from "next/server";
 import { bastionaryOrigin } from "@/lib/config/site";
+import { contentSecurityPolicy, requestIsHttps } from "@/lib/config/csp";
 
 export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
-  const idp = bastionaryOrigin();
-  const connectSrc = idp ? `connect-src 'self' ${idp} ${idp.replace(/^http/, "ws")}` : "connect-src 'self'";
-
-  const cspHeader = [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-    `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    connectSrc,
-    "upgrade-insecure-requests",
-    // CSP violation reporting: modern Reporting API group + legacy fallback.
-    "report-to csp-endpoint",
-    "report-uri /api/csp-report",
-  ].join("; ");
+  const https = requestIsHttps(request.headers.get("x-forwarded-proto"), request.nextUrl.protocol);
+  const cspHeader = contentSecurityPolicy(nonce, bastionaryOrigin(), https);
 
   // Attaches the CSP and the Reporting API endpoint declaration to a response.
   // `Reporting-Endpoints` names the `csp-endpoint` group referenced by `report-to`.

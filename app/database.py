@@ -35,14 +35,34 @@ def create_database_engine(database_url: str, *, echo: bool = False):
             finally:
                 cursor.close()
 
+        # The transaction opens at its first write, with BEGIN IMMEDIATE, so it
+        # takes the write lock (waiting up to busy_timeout) before it has read
+        # anything. A deferred BEGIN that reads first and then writes fails at
+        # once with "database is locked" whenever another request wrote in
+        # between, which broke sign-in when two page requests overlapped.
+        # Reads before the first write run on their own, like PostgreSQL's
+        # default READ COMMITTED. Savepoints still open inside a real
+        # transaction (BAS-035).
         @event.listens_for(created.sync_engine, "begin")
         # covers: BAS-035
         def _begin_sqlite_transaction(connection):
-            connection.exec_driver_sql("BEGIN")
+            connection.info["sqlite_tx_open"] = False
+
+        @event.listens_for(created.sync_engine, "before_cursor_execute")
+        def _open_sqlite_transaction_on_write(connection, cursor, statement, *_):
+            if connection.info.get("sqlite_tx_open", True):
+                return
+            if statement.lstrip()[:9].upper().startswith(_SQLITE_WRITE_PREFIXES):
+                cursor.execute("BEGIN IMMEDIATE")
+                connection.info["sqlite_tx_open"] = True
     return created
 
 
-engine = create_database_engine(settings.database_url, echo=settings.debug)
+_SQLITE_WRITE_PREFIXES = ("INSERT", "UPDATE", "DELETE", "REPLACE", "SAVEPOINT",
+                          "CREATE", "DROP", "ALTER", "WITH")
+
+
+engine = create_database_engine(settings.database_url, echo=settings.sql_echo)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 from tenancy import install_tenancy_guard

@@ -8,6 +8,8 @@ from models.access_control import AccessBan, AccessLog, AccessRule
 from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import get_settings
+
 logger = logging.getLogger("bastion.access_control")
 
 # Ban escalation durations in minutes: 1st offense, 2nd, 3rd, 4th+
@@ -29,8 +31,10 @@ ADMIN_OVERRIDE_IPS: set[str] = {"127.0.0.1", "::1"}
 # Rate limit tiers: (requests_per_hour, window_seconds)
 # enterprise = 0 means unlimited (no rate limit enforced)
 RATE_LIMIT_TIERS: dict[str, tuple[int, int]] = {
-    "anonymous": (60, 3600),       # 60 req/hr (unauthenticated)
-    "free":      (100, 3600),      # 100 req/hr
+    # Self-hosters set these with BASTION_RATE_LIMIT_ANONYMOUS_PER_HOUR and
+    # BASTION_RATE_LIMIT_USER_PER_HOUR. "free" is any signed-in person.
+    "anonymous": (get_settings().rate_limit_anonymous_per_hour, 3600),
+    "free":      (get_settings().rate_limit_user_per_hour, 3600),
     "pro":       (1000, 3600),     # 1,000 req/hr
     "enterprise": (0, 3600),       # unlimited
     "admin":     (0, 3600),        # unlimited

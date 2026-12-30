@@ -100,11 +100,14 @@ export async function GET(request: NextRequest) {
     }
 
     const response = NextResponse.redirect(new URL(nextPath, request.nextUrl.origin));
-    setAuthCookies(response, tokenSet);
+    // Delete the one-time sign-in cookies first: response.cookies rewrites every
+    // Set-Cookie header it writes, so calling it after setAuthCookies (which
+    // appends raw headers) would drop the session cookies.
     response.cookies.delete(AUTH_COOKIE_NAMES.pkceVerifier);
     response.cookies.delete(AUTH_COOKIE_NAMES.oauthState);
     response.cookies.delete(AUTH_COOKIE_NAMES.oauthNonce);
     response.cookies.delete(AUTH_COOKIE_NAMES.postLoginRedirect);
+    setAuthCookies(response, tokenSet);
     return response;
   } catch {
     const response = NextResponse.redirect(

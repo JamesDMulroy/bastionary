@@ -2,9 +2,9 @@
 
 Provides four layers of rate limiting:
 1. Per-endpoint — applied via @rate_limit decorator on specific routes
-2. Per-IP (anonymous fallback: 60 req/hr)
+2. Per-IP (anonymous fallback: 60 req/hr, BASTION_RATE_LIMIT_ANONYMOUS_PER_HOUR)
 3. Per-user with license tier support:
-   - free:       100 req/hr
+   - signed in:  3,600 req/hr (BASTION_RATE_LIMIT_USER_PER_HOUR)
    - pro:        1,000 req/hr
    - enterprise: unlimited
    - admin:      unlimited
@@ -453,7 +453,7 @@ def _rate_limited_response(
             "command": "",
             "error": {
                 "code": "RATE_LIMITED",
-                "message": f"Rate limit exceeded ({limit} req/hr for '{tier or 'anonymous'}' tier). Try again later.",
+                "message": f"Rate limit exceeded ({limit} requests per hour). Try again later.",
             },
         },
         headers=headers,

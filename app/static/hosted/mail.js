@@ -21,7 +21,8 @@ function fillSettings() {
 
 function mailOrigin(raw) {
   const url = new URL(raw.trim());
-  if (url.protocol !== 'https:' && url.hostname !== 'localhost') {
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !loopback) {
     throw new Error('Use an https:// address (http only for localhost).');
   }
   return url.origin;

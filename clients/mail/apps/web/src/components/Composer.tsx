@@ -1,7 +1,7 @@
 "use client";
 
 import { getBrowserJmapClient } from "@/lib/jmap/client";
-import type { Email, EmailAddress, Identity, Mailbox } from "@bastionarymail/core";
+import { bodyPartForCreate, type Email, type EmailAddress, type Identity, type Mailbox } from "@bastionarymail/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LexicalBody } from "./LexicalBody";
 import { useMailShell } from "./MailShellContext";
@@ -147,6 +147,11 @@ export function Composer({ seed, onClose }: ComposerProps) {
         const response = await client.identityGet({ accountId });
         const first = response.list[0] ?? null;
         if (active) {
+          if (!first) {
+            setIdentityError(
+              "Your mailbox has no sender address yet. Check that your Bastionary account has an email address and that the mail server's directory maps it.",
+            );
+          }
           setIdentity(first);
           setFields((current) => {
             if (current.body.length > 0 || !first?.textSignature) {
@@ -237,22 +242,7 @@ export function Composer({ seed, onClose }: ComposerProps) {
           cc: parseAddressList(fields.cc),
           bcc: parseAddressList(fields.bcc),
           subject: fields.subject,
-          textBody: [
-            {
-              partId,
-              blobId: null,
-              size: fields.body.length,
-              headers: null,
-              name: null,
-              type: "text/plain",
-              charset: "utf-8",
-              disposition: null,
-              cid: null,
-              language: null,
-              location: null,
-              subParts: null,
-            },
-          ],
+          textBody: [bodyPartForCreate(partId, "text/plain")],
           bodyValues: {
             [partId]: { value: fields.body, isTruncated: false, isEncodingProblem: false },
           },
@@ -262,7 +252,7 @@ export function Composer({ seed, onClose }: ComposerProps) {
 
     const created = response.created?.composer;
     if (!created) {
-      const reason = response.notCreated?.composer?.detail ?? "Server rejected the draft creation.";
+      const reason = response.notCreated?.composer?.description ?? response.notCreated?.composer?.detail ?? "Server rejected the draft creation.";
       throw new Error(reason);
     }
 
@@ -335,6 +325,7 @@ export function Composer({ seed, onClose }: ComposerProps) {
       const created = submission.created?.submission;
       if (!created) {
         const reason =
+          submission.notCreated?.submission?.description ??
           submission.notCreated?.submission?.detail ?? "Server rejected the submission.";
         throw new Error(reason);
       }
