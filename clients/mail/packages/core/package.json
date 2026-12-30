@@ -1,0 +1,32 @@
+{
+  "name": "@bastionarymail/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./jmap": "./src/jmap/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./auth/oidc": "./src/auth/oidc.ts",
+    "./threading": "./src/threading/index.ts",
+    "./parse": "./src/parse/index.ts",
+    "./parse/mime": "./src/parse/mime.ts"
+  },
+  "scripts": {
+    "lint": "biome lint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "isomorphic-dompurify": "^2.16.0",
+    "linkedom": "^0.18.15",
+    "mailparser": "^3.7.1"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.4.5",
+    "vitest": "^5.1.2"
+  },
+  "sideEffects": false,
+  "license": "MIT"
+}

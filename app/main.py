@@ -468,6 +468,7 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/network",             "network.html"),
     ("/services",            "services.html"),
     ("/downloads",           "downloads.html"),
+    ("/mail",                "mail.html"),
     ("/system",              "system.html"),
     # Auth hooks / SOC 2
     ("/hooks",               "hooks.html"),

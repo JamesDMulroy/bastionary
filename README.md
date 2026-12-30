@@ -14,6 +14,7 @@ Bastionary is a FastAPI backend that gives your product:
 - **Licensing**: license keys, activation and machine binding, floating licenses, entitlements, offline-friendly validation.
 - **Feature flags**: runtime flags and per-tenant overrides.
 - **Audit**: hash-chained audit log, export, retention, security alerts.
+- **Mail**: Bastionary Mail, a web and phone mail client that signs in with Bastionary, in `clients/mail/` (`docs/MAIL.md`).
 
 ## Download
 

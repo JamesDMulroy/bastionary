@@ -1,0 +1,26 @@
+{
+  "name": "@bastionary/mail-sdk",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Embeddable mail SDK skeleton. Lets apps on a self-hosted Bastionary embed Bastionary Mail surfaces.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "biome check src",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/sdk-skeleton.test.mjs test/tenant.test.mjs"
+  },
+  "dependencies": {
+    "@bastionarymail/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  },
+  "license": "MIT"
+}

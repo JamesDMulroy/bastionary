@@ -17,6 +17,11 @@ class BastionaryError(Exception):
         super().__init__(f"{status} {code}: {message}")
 
 
+def _text(value, fallback):
+    """Use value as a message only when it is a non-empty string."""
+    return value if isinstance(value, str) and value else fallback
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """Refuse redirects so a key or token is never sent to another address."""
 
@@ -48,6 +53,14 @@ class BastionaryClient:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:
             return error.code, error.read()
+        except TimeoutError as error:
+            raise BastionaryError(0, "timeout", "request timed out") from error
+        except (urllib.error.URLError, OSError) as error:
+            reason = getattr(error, "reason", None)
+            if isinstance(reason, TimeoutError):
+                raise BastionaryError(0, "timeout", "request timed out") from error
+            raise BastionaryError(0, "network_error",
+                                  "could not reach the server") from error
 
     def _call(self, method, path, payload=None):
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -64,19 +77,26 @@ class BastionaryClient:
             raise BastionaryError(status, "bad_response", "response was not JSON")
         ok = response.get("ok") if isinstance(response, dict) else None
         if 200 <= status < 300 and ok is True:
-            return response["data"]
+            return response.get("data")
         if 200 <= status < 300 and ok is not False:
             return response
         if isinstance(response, dict) and response.get("ok") is False:
             error = response.get("error") or {}
-            raise BastionaryError(status, error.get("code", f"http_{status}"),
-                                  error.get("message", "request failed"))
+            if not isinstance(error, dict):
+                error = {}
+            raise BastionaryError(status, _text(error.get("code"), f"http_{status}"),
+                                  _text(error.get("message"), "request failed"))
         if isinstance(response, dict) and "errors" in response:
+            errors = response["errors"]
             raise BastionaryError(status, "validation_error",
-                                  response.get("detail", "request failed"),
-                                  response["errors"])
+                                  _text(response.get("detail"), "request failed"),
+                                  errors if isinstance(errors, list) else [])
+        if isinstance(response, dict) and isinstance(response.get("detail"), list):
+            raise BastionaryError(status, "validation_error", "request failed",
+                                  response["detail"])
         if isinstance(response, dict) and "detail" in response:
-            raise BastionaryError(status, f"http_{status}", response["detail"])
+            raise BastionaryError(status, f"http_{status}",
+                                  _text(response["detail"], "request failed"))
         raise BastionaryError(status, f"http_{status}", "request failed")
 
     def check(self, subject, action, resource, *, namespace="default",

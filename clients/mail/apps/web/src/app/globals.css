@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+  --color-background: var(--bm-bg);
+  --color-foreground: var(--bm-fg);
+  --color-muted: var(--bm-muted);
+  --color-border: var(--bm-border);
+  --color-brand: var(--bm-brand);
+  --color-brand-strong: var(--bm-brand-strong);
+  --color-surface: var(--bm-surface);
+  --color-surface-strong: var(--bm-surface-strong);
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bm-bg: #08111f;
+  --bm-bg-elevated: #0d1728;
+  --bm-surface: rgba(11, 21, 36, 0.86);
+  --bm-surface-strong: rgba(18, 31, 51, 0.95);
+  --bm-surface-soft: rgba(24, 43, 70, 0.74);
+  --bm-fg: #edf4ff;
+  --bm-fg-muted: #a4b6cf;
+  --bm-muted: #88a0c5;
+  --bm-border: rgba(140, 175, 228, 0.16);
+  --bm-border-strong: rgba(140, 175, 228, 0.28);
+  --bm-brand: #5bb4ff;
+  --bm-brand-strong: #8fd2ff;
+  --bm-accent: #2ae6b8;
+  --bm-danger: #ff7c9d;
+  --bm-warning: #ffcf6b;
+  --bm-shadow: 0 24px 48px rgba(1, 8, 18, 0.38);
+  --bm-radius: 20px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bm-bg: #f4f7fc;
+  --bm-bg-elevated: #ffffff;
+  --bm-surface: rgba(255, 255, 255, 0.92);
+  --bm-surface-strong: rgba(255, 255, 255, 0.98);
+  --bm-surface-soft: rgba(232, 240, 251, 0.82);
+  --bm-fg: #0c1c30;
+  --bm-fg-muted: #4a5e78;
+  --bm-muted: #5d7088;
+  --bm-border: rgba(20, 45, 82, 0.14);
+  --bm-border-strong: rgba(20, 45, 82, 0.26);
+  --bm-brand: #1f7fe0;
+  --bm-brand-strong: #1364bd;
+  --bm-accent: #0fae87;
+  --bm-danger: #d23b5f;
+  --bm-warning: #b9802a;
+  --bm-shadow: 0 24px 48px rgba(20, 45, 82, 0.16);
+  --bm-radius: 20px;
+}
+
+* {
+  border-color: var(--bm-border);
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* WCAG 2.5.5 — minimum 44×44px touch target */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea {
+  min-height: 44px;
+}
+
+/* Exception: inline text links inside prose should not expand height */
+p a,
+span a,
+li a {
+  min-height: unset;
+}
+
+::selection {
+  background: rgba(91, 180, 255, 0.24);
+  color: var(--bm-fg);
+}
+
+.lexical-editor {
+  min-height: 10rem;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lexical-editor p {
+  margin: 0 0 0.875rem;
+}
+
+.prose-mail {
+  color: var(--bm-fg);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.prose-mail a {
+  color: var(--bm-brand-strong);
+  text-decoration: underline;
+}
+
+.prose-mail img {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose-mail blockquote {
+  margin: 1rem 0;
+  border-left: 3px solid var(--bm-border-strong);
+  padding-left: 1rem;
+  color: var(--bm-fg-muted);
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 210, 255, 0.25) transparent;
+}
+
+dialog::backdrop {
+  background: rgba(8, 12, 20, 0.6);
+}

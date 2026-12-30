@@ -1,4 +1,4 @@
-"""The Python SDK in sdk/python against the real access routes (merge plan W14).
+"""The Python SDK in sdk/python against the real access routes .
 
 The SDK takes a transport callable, so these tests drive it through
 Starlette's TestClient instead of a network socket. The database lives in the
@@ -181,3 +181,40 @@ def test_ok_false_without_error_is_an_error_and_redirects_are_refused():
     handler = next(x for x in BastionaryClient("http://test")._opener.handlers
                    if isinstance(x, urllib.request.HTTPRedirectHandler))
     assert handler.redirect_request(None, None, 302, "Found", {}, "http://elsewhere/") is None
+
+
+class _FailingOpener:
+    def __init__(self, error):
+        self.error = error
+
+    def open(self, request, timeout=None):
+        raise self.error
+
+
+@pytest.mark.parametrize("error, code", [
+    (urllib.error.URLError(ConnectionRefusedError()), "network_error"),
+    (urllib.error.URLError(TimeoutError()), "timeout"),
+    (TimeoutError(), "timeout"),
+    (ConnectionResetError(), "network_error"),
+])
+def test_network_failures_become_bastionary_errors(error, code):
+    client = BastionaryClient("http://test", api_key="k")
+    client._opener = _FailingOpener(error)
+    with pytest.raises(BastionaryError) as caught:
+        client.check("user:1", "viewer", "doc:a")
+    assert caught.value.status == 0 and caught.value.code == code
+    assert caught.value.__cause__ is error
+
+
+@pytest.mark.parametrize("status, raw, code, message", [
+    (403, b'{"ok": false, "error": "nope"}', "http_403", "request failed"),
+    (403, b'{"ok": false, "error": {"code": 7, "message": ["x"]}}', "http_403", "request failed"),
+    (422, b'{"detail": [{"loc": ["body"], "msg": "bad"}]}', "validation_error", "request failed"),
+    (500, b'{"detail": {"why": "x"}}', "http_500", "request failed"),
+])
+def test_malformed_error_bodies_give_clean_messages(status, raw, code, message):
+    client = BastionaryClient("http://test", api_key="k",
+                              transport=lambda m, u, h, b: (status, raw))
+    with pytest.raises(BastionaryError) as caught:
+        client.check("user:1", "viewer", "doc:a")
+    assert caught.value.code == code and caught.value.message == message

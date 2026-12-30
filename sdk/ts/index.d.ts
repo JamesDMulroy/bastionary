@@ -24,6 +24,7 @@ export class BastionaryError extends Error {
   status: number;
   code: string;
   errors: unknown[];
+  cause?: unknown;
 }
 
 export class BastionaryClient {

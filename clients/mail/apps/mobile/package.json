@@ -1,0 +1,59 @@
+{
+  "name": "@bastionarymail/mobile",
+  "version": "1.0.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "lint": "biome lint src",
+    "test": "jest && node --test tests/*.test.cjs"
+  },
+  "dependencies": {
+    "@bastionarymail/core": "link:../../packages/core",
+    "@expo-google-fonts/space-grotesk": "^0.4.1",
+    "expo": "~58.1.5",
+    "expo-auth-session": "~58.0.21",
+    "expo-font": "~58.0.12",
+    "expo-notifications": "~58.1.12",
+    "expo-router": "~58.1.2",
+    "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "expo-web-browser": "~58.1.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "~3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3",
+    "jest-expo": "~58.0.18",
+    "jest": "^30.0.0",
+    "@testing-library/react-native": "^13.3.0",
+    "react-test-renderer": "19.3.0",
+    "@types/jest": "^30.0.0",
+    "babel-preset-expo": "~58.0.0",
+    "@babel/core": "^7.25.0"
+  },
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "transformIgnorePatterns": [
+      "node_modules/.pnpm/(?!((jest-)?react-native|@react-native|@react-native-community|expo|expo-.*|@expo|@expo-google-fonts|react-navigation|@react-navigation|react-native-gesture-handler|react-native-reanimated|react-native-safe-area-context|react-native-screens))"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/tests/"
+    ]
+  },
+  "license": "MIT"
+}

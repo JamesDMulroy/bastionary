@@ -1,6 +1,7 @@
 # Merge plan: Keep, Keyary, Wardary and Bastionary Mail into Bastionary
 
-Status: planned 2026-12-27. Tracking item: BS-MERGE.
+Status: done 2026-12-29. Keep, Keyary and Wardary landed 2026-12-28; Bastionary
+Mail landed 2026-12-29. Tracking item: BS-MERGE.
 
 ## Decisions
 
@@ -130,19 +131,24 @@ merge, retire `keep-staging.service`, `sf-pg-keep` and the Keep Caddy hosts
 
 ## Bastionary Mail (webmail and mobile clients)
 
-Status: on hold. The clients are not in this release; they come back once
-their dependencies have no known vulnerabilities and their message view,
-attachment and sign-in handling pass a security review.
+Status: done 2026-12-29. The web and phone clients live in `clients/mail/`
+with no known vulnerabilities (`pnpm audit`), and their message view,
+attachment download and sign-in handling passed a security review.
 
-1. Licence scan of the pnpm lockfile; confirm no LGPL/GPL (check for openpgp).
-2. Clean copy into `clients/mail/` as its own pnpm workspace, without
+1. Done. Licence scan of the pnpm lockfile: no GPL or AGPL, no openpgp. The
+   one LGPL part (sharp's libvips, loaded unmodified by Next.js) is disclosed
+   in ATTRIBUTION.md. Sentry was removed: its CLI is not open source.
+2. Done. Clean copy into `clients/mail/` as its own pnpm workspace, without
    `_archive` and generated docs.
-3. MIT in every package.json; notices merged into ATTRIBUTION.md.
-4. Register the web and mobile OIDC clients (already PKCE against Bastionary).
-5. `app/hosted/mail.html` and a nav link; old marketing pages redirect.
-6. CI job for the mail workspace (install, lint, test, build).
-7. Drop empty stubs (`packages/ui`, `infra/push-relay`).
-8. Web smoke test from the merged tree.
+3. Done. MIT in every package.json; notices merged into ATTRIBUTION.md.
+4. Done. The web and mobile OIDC clients register on your own server
+   (PKCE, public client for the phone app); see `docs/MAIL.md`.
+5. Done. `app/hosted/mail.html` at `/mail`, with a nav link.
+6. Done. `scripts/check-mail.sh` installs, audits, lints, tests, type-checks
+   and builds the mail workspace.
+7. Done. The empty `packages/ui` stub is gone; `infra/push-relay` stays (the
+   push relay operators run themselves).
+8. Done. Web build and smoke test pass from the merged tree.
 
 The Stalwart mail server stays a separate process (AGPL-3.0); none of its code
 or templates is copied into this repo.

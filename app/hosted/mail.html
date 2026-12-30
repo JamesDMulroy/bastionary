@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mail — Bastionary</title>
+<link rel="stylesheet" href="/static/tailwind.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { font-family: 'Inter', system-ui, sans-serif; }
+  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
+  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
+                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
+    filter: blur(60px); }
+  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
+  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
+    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
+  .btn-primary:hover { transform: translateY(-1px); }
+  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
+  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
+  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
+  .logo { width: 40px; height: 40px; border-radius: 10px;
+    background: linear-gradient(135deg,#e8702a,#f4a56a);
+    display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  code { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #f4a56a; overflow-wrap: anywhere; }
+  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 14px; font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+
+<nav class="relative z-10 px-4 sm:px-8 py-5 flex items-center justify-between max-w-7xl mx-auto">
+  <a href="/" class="flex items-center gap-3"><div class="logo">B</div><span class="font-bold text-lg">Bastionary</span></a>
+  <div class="flex items-center gap-3">
+    <span id="nav-user" class="text-sm text-white/50"></span>
+    <a href="/login" class="btn btn-ghost text-sm py-2 px-4">Sign in</a>
+  </div>
+</nav>
+
+<main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 py-10">
+  <h1 class="text-3xl font-bold mb-1">Mail</h1>
+  <p class="text-white/60 text-sm mb-8">Bastionary Mail is the platform's email client: a web app and a phone app
+    in <code>clients/mail</code> of the Bastionary source. You run it next to your own JMAP mail server, and
+    people sign in to it with their account on this Bastionary server.</p>
+
+  <section class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-3">This server's sign-in settings</h2>
+    <p class="text-white/50 text-sm mb-4">Put these in the mail client's <code>.env</code>.</p>
+    <dl class="grid sm:grid-cols-[14rem_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-white/60">BASTIONARY_OIDC_ISSUER</dt><dd><code id="mail-issuer"></code></dd>
+      <dt class="text-white/60">Discovery document</dt><dd><code id="mail-discovery"></code></dd>
+      <dt class="text-white/60">Mobile authorize endpoint</dt><dd><code id="mail-authorize"></code></dd>
+      <dt class="text-white/60">Mobile token endpoint</dt><dd><code id="mail-token"></code></dd>
+    </dl>
+  </section>
+
+  <section class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-3">Register the mail clients</h2>
+    <p class="text-white/50 text-sm mb-4">Needs a superadmin sign-in. The web client gets a client id and a secret,
+      shown once. The phone app is a public client: no secret, PKCE required.</p>
+    <form data-submit="registerMailClients" data-with="event" class="grid sm:grid-cols-[1fr_auto] gap-4 items-end">
+      <div>
+        <label for="mail-host" class="block text-xs text-white/60 mb-2">Web address of your mail client</label>
+        <input id="mail-host" class="input" placeholder="https://mail.example.com" required />
+      </div>
+      <button type="submit" class="btn btn-primary text-sm">Register</button>
+    </form>
+    <div id="mail-result" class="mt-4 hidden"><pre id="mail-out" class="result-box"></pre></div>
+  </section>
+
+  <section class="glass rounded-2xl p-6">
+    <h2 class="text-lg font-semibold mb-3">Run it</h2>
+    <pre class="result-box">cd clients/mail
+pnpm install --frozen-lockfile
+cp .env.example apps/web/.env.local
+pnpm --filter web build
+pnpm --filter web start</pre>
+    <p class="text-white/50 text-sm mt-4">Every setting is listed in <code>clients/mail/.env.example</code>.
+      None of them points at a hosted service.</p>
+  </section>
+</main>
+
+<script src="/static/nav.js"></script>
+<script src="/static/esc.js"></script>
+<script src="/static/actions.js"></script>
+<script src="/static/hosted/mail.js"></script>
+</body>
+</html>

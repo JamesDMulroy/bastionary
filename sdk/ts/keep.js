@@ -1,4 +1,4 @@
-import { BastionaryError } from "./index.js";
+import { BastionaryError, fetchOrThrow } from "./index.js";
 
 const segment = (name) => {
   if (typeof name !== "string" || !name || name.includes("/") || name === "." || name === "..") throw new TypeError("invalid path segment");
@@ -41,13 +41,13 @@ export class KeepClient {
       init.headers["Content-Type"] = contentType ?? "application/octet-stream";
     }
     if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") init.signal = AbortSignal.timeout(this.#timeoutMs);
-    const res = await this.#fetch(url, init);
+    const { res, value } = await fetchOrThrow(this.#fetch, url, init, async (r) =>
+      r.status >= 200 && r.status < 300 && raw ? new Uint8Array(await r.arrayBuffer()) : r.text());
     if (res.status >= 200 && res.status < 300) {
-      if (raw) return new Uint8Array(await res.arrayBuffer());
-      const text = await res.text();
-      try { return text ? JSON.parse(text) : {}; } catch { throw new BastionaryError(res.status, "bad_response", "response was not JSON"); }
+      if (raw) return value;
+      try { return value ? JSON.parse(value) : {}; } catch { throw new BastionaryError(res.status, "bad_response", "response was not JSON"); }
     }
-    const text = await res.text();
+    const text = value;
     let body = {};
     try { body = text ? JSON.parse(text) : {}; } catch { /* use the generic HTTP error */ }
     if (body && typeof body.error === "string") throw new BastionaryError(res.status, body.error, body.message ?? "request failed");

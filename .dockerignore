@@ -20,3 +20,4 @@ dist/
 build/
 .swarm_state/
 deploy/.env
+clients/

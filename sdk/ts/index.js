@@ -9,6 +9,24 @@ export class BastionaryError extends Error {
   }
 }
 
+/**
+ * Run a fetch and read its answer, turning network failures and timeouts
+ * into BastionaryError (status 0) so callers only handle one error type.
+ */
+export async function fetchOrThrow(fetchImpl, url, init, read) {
+  try {
+    const res = await fetchImpl(url, init);
+    return { res, value: await read(res) };
+  } catch (err) {
+    if (err instanceof BastionaryError) throw err;
+    const timedOut = err?.name === "TimeoutError" || err?.name === "AbortError";
+    const wrapped = new BastionaryError(0, timedOut ? "timeout" : "network_error",
+      timedOut ? "request timed out" : "could not reach the server");
+    wrapped.cause = err;
+    throw wrapped;
+  }
+}
+
 const defined = (entries) => Object.fromEntries(entries.filter(([, value]) => value !== undefined && value !== null));
 const iso = (value) => value instanceof Date ? value.toISOString() : value;
 
@@ -36,8 +54,7 @@ export class BastionaryClient {
     const init = { method, headers: this.#headers, redirect: "error" };
     if (payload !== undefined) init.body = JSON.stringify(payload);
     if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") init.signal = AbortSignal.timeout(this.#timeoutMs);
-    const res = await this.#fetch(`${this.#baseUrl}/api${path}`, init);
-    const text = await res.text();
+    const { res, value: text } = await fetchOrThrow(this.#fetch, `${this.#baseUrl}/api${path}`, init, (r) => r.text());
     let body;
     try { body = text ? JSON.parse(text) : {}; } catch { throw new BastionaryError(res.status, "bad_response", "response was not JSON"); }
     if (body === null || typeof body !== "object") body = {};

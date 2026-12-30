@@ -1,4 +1,4 @@
-// Tests for the Bastionary access SDK (merge plan W14). Run: node --test sdk/ts/test/
+// Tests for the Bastionary access SDK. Run: node --test sdk/ts/test/
 // A fake fetch records each request and answers with the server's real shapes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -107,4 +107,21 @@ test("errors carry status, code and message for all three server shapes", async 
 test("constructor rejects bad base URLs and two credentials", () => {
   assert.throws(() => new BastionaryClient("file:///etc/passwd", { fetch: () => {} }), TypeError);
   assert.throws(() => new BastionaryClient("http://h", { apiKey: "a", token: "b", fetch: () => {} }), TypeError);
+});
+
+test("network failures and timeouts become BastionaryError with status 0", async () => {
+  const cases = [
+    [new TypeError("fetch failed"), "network_error"],
+    [Object.assign(new Error("t"), { name: "TimeoutError" }), "timeout"],
+    [Object.assign(new Error("a"), { name: "AbortError" }), "timeout"],
+  ];
+  for (const [err, code] of cases) {
+    const c = new BastionaryClient("https://auth.example.test", { apiKey: "bk_secret_value", fetch: async () => { throw err; } });
+    const e = await c.check("user:1", "viewer", "doc:a").then(() => null, (x) => x);
+    assert.ok(e instanceof BastionaryError);
+    assert.equal(e.status, 0);
+    assert.equal(e.code, code);
+    assert.equal(e.cause, err);
+    assert.ok(!String(e).includes("bk_secret_value"));
+  }
 });

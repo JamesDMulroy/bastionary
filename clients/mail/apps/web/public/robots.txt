@@ -1,0 +1,3 @@
+# Bastionary Mail is a signed-in web app: nothing here is for crawlers.
+User-agent: *
+Disallow: /

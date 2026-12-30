@@ -1,0 +1,24 @@
+{
+  "name": "bastionary-mail",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Bastionary Mail: a self-hosted JMAP mail client (web, iOS, Android) that signs in through Bastionary.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --concurrency=20",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "format": "biome format --write ."
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2",
+    "@biomejs/biome": "^1.9.4"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  }
+}

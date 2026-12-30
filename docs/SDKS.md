@@ -128,4 +128,10 @@ Keep errors carry the server's code: `BAD_NAME`, `BAD_REQUEST`,
 A failed call raises `BastionaryError` with `status` (the HTTP status),
 `code` and `message`. A rejected request body gives the code
 `validation_error`, with the field list in `errors`; an answer that is not
-JSON gives `bad_response`. The message never contains your key or token.
+JSON gives `bad_response`. If the
+server cannot be reached the error has `status` 0 and the code
+`network_error`, or `timeout` when the time limit passes; the original
+error is kept as its cause. A custom `transport` (Python) or `fetch`
+(TypeScript) you pass in replaces the built-in one, including its refusal
+to follow redirects, so it must refuse redirects itself. The message
+never contains your key or token.

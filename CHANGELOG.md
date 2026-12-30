@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Bastionary Mail is now part of Bastionary, in `clients/mail/`: a web mail client, an iPhone and Android app and a push relay, signing in with Bastionary accounts. A new admin page, `/mail`, registers both clients and prints their settings (`docs/MAIL.md`). Mail is stored by a JMAP server you run beside it, such as Stalwart.
+
 ## 0.6.0 - 2026-12-28
 - Fixed: a fresh install was missing about 25 tables, among them `auth_hooks`, so every sign-in failed with an internal error. The setup step now creates every table the app defines, migration `a915fa0a2026` adds any table an existing install is missing, and a test fails if a new table is left out.
 - Public OIDC clients for apps that cannot keep a secret, such as phone apps: register with `token_endpoint_auth_method: "none"`; they sign in and refresh with S256 PKCE and no secret, and cannot use machine grants or introspection (`docs/OIDC-CLIENTS.md`).

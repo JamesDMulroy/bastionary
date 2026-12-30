@@ -1,0 +1,20 @@
+{
+  "editorDefaults": {
+    "editorConfig": {
+      "typescript": {
+        "strictMode": true
+      },
+      "javascript": {
+        "linting": {
+          "enabled": true,
+          "rules": {
+            "require-js-modules": true
+          }
+        }
+      }
+    }
+  },
+  "rules": {
+    "typescript/strict-true": "true"
+  }
+}

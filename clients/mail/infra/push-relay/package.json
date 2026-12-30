@@ -1,0 +1,16 @@
+{
+  "name": "@bastionarymail/push-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Forwards mailbox change notifications to APNs and FCM for the Bastionary Mail phone app.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
