@@ -46,44 +46,24 @@ class TestCommandRateLimiter:
         assert reset_at > time.time(), "Reset time should be in the future"
 
     @pytest.mark.asyncio
-    async def test_license_validate_limit(self):
-        """LICENSE.VALIDATE should allow 10 attempts/min per org."""
+    async def test_mfa_validate_limit(self):
+        """MFA.VALIDATE should allow 10 attempts/min."""
         org_id = "org-789"
         user_id = "user-456"
 
         # First 10 attempts should succeed
         for i in range(10):
             allowed, remaining, _ = await check_command_rate_limit(
-                user_id, org_id, "LICENSE.VALIDATE"
+                user_id, org_id, "MFA.VALIDATE"
             )
-            assert allowed, f"Validate attempt {i+1} should be allowed"
+            assert allowed, f"MFA check {i+1} should be allowed"
             assert remaining == 9 - i, f"Remaining should be {9-i}"
 
         # 11th attempt should fail
         allowed, remaining, _reset_at = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.VALIDATE"
+            user_id, org_id, "MFA.VALIDATE"
         )
-        assert not allowed, "11th validate should be rate limited"
-        assert remaining == 0, "Remaining should be 0"
-
-    @pytest.mark.asyncio
-    async def test_license_activate_limit(self):
-        """LICENSE.ACTIVATE should allow 1 attempt/min per user."""
-        user_id = "user-111"
-        org_id = "org-222"
-
-        # First attempt should succeed
-        allowed, remaining, _ = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.ACTIVATE"
-        )
-        assert allowed, "First activate should be allowed"
-        assert remaining == 0, "Remaining should be 0 (limit is 1)"
-
-        # Second attempt should fail
-        allowed, remaining, _reset_at = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.ACTIVATE"
-        )
-        assert not allowed, "Second activate should be rate limited"
+        assert not allowed, "11th MFA check should be rate limited"
         assert remaining == 0, "Remaining should be 0"
 
     @pytest.mark.asyncio
@@ -141,18 +121,18 @@ class TestCommandRateLimiter:
         user_id = "user-555"
 
         # Set org override: allow 20 validates/min instead of 10
-        set_org_command_limit(org_id, "LICENSE.VALIDATE", 20, 60)
+        set_org_command_limit(org_id, "MFA.VALIDATE", 20, 60)
 
         # Should be able to do 20 (not 10)
         for i in range(20):
             allowed, _, _ = await check_command_rate_limit(
-                user_id, org_id, "LICENSE.VALIDATE"
+                user_id, org_id, "MFA.VALIDATE"
             )
             assert allowed, f"Attempt {i+1} should be allowed (org override)"
 
         # 21st should fail
         allowed, _, _ = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.VALIDATE"
+            user_id, org_id, "MFA.VALIDATE"
         )
         assert not allowed, "21st attempt should fail (org override limit)"
 
@@ -192,15 +172,17 @@ class TestCommandRateLimiter:
         user_id = "user-888"
         org_id = "org-888"
 
-        # Make 1 LICENSE.ACTIVATE attempt (1/min limit)
+        register_command_limit("TEST.ONCE_PER_MINUTE", 1, 60)
+
+        # Make 1 attempt (1/min limit)
         allowed1, _, reset_at = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.ACTIVATE"
+            user_id, org_id, "TEST.ONCE_PER_MINUTE"
         )
         assert allowed1, "First attempt should be allowed"
 
         # 2nd attempt should fail
         allowed2, _, _ = await check_command_rate_limit(
-            user_id, org_id, "LICENSE.ACTIVATE"
+            user_id, org_id, "TEST.ONCE_PER_MINUTE"
         )
         assert not allowed2, "Second attempt should fail (within window)"
 
@@ -211,7 +193,7 @@ class TestCommandRateLimiter:
 
             # Should now be allowed again
             allowed3, _, _ = await check_command_rate_limit(
-                user_id, org_id, "LICENSE.ACTIVATE"
+                user_id, org_id, "TEST.ONCE_PER_MINUTE"
             )
             assert allowed3, "Attempt should be allowed after window reset"
 

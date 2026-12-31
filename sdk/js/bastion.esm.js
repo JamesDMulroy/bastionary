@@ -198,19 +198,6 @@ class BastionClient {
   get isAuthenticated() { return !!this.token; }
 
   // ─── Hand-written convenience helpers (kept for back-compat) ────────────
-  async getProducts(isActive = true) { return this.execute('PRODUCT.LIST', { is_active: isActive }); }
-  async getProduct(slug)              { return this.execute('PRODUCT.GET', { slug }); }
-  async getLicenses(page = 1, perPage = 50) { return this.execute('LICENSE.LIST', { page, per_page: perPage }); }
-  async validateLicense(key, machineFingerprint = null) {
-    const params = { key };
-    if (machineFingerprint) params.machine_fingerprint = machineFingerprint;
-    return this.execute('LICENSE.VALIDATE', params);
-  }
-  async activateLicense(key, machineFingerprint) {
-    return this.execute('LICENSE.ACTIVATE', { key, machine_fingerprint: machineFingerprint });
-  }
-  async getDownload(licenseId)        { return this.execute('DOWNLOAD.GET', { license_id: licenseId }); }
-  async getDownloads(page = 1, perPage = 50) { return this.execute('DOWNLOAD.LIST', { page, per_page: perPage }); }
   async getProfile()                  { return this.execute('USER.ME', {}); }
   async updateProfile(params)         { return this.execute('USER.UPDATE', params); }
   async health() {
@@ -316,11 +303,6 @@ const BASTION_COMMANDS = Object.freeze({
     create: 'DOMAIN.CREATE',
     verify: 'DOMAIN.VERIFY',
   }),
-  download: Object.freeze({
-    get: 'DOWNLOAD.GET',
-    list: 'DOWNLOAD.LIST',
-    presign: 'DOWNLOAD.PRESIGN',
-  }),
   dpa: Object.freeze({
     accept: 'DPA.ACCEPT',
     acceptances: 'DPA.ACCEPTANCES',
@@ -352,13 +334,6 @@ const BASTION_COMMANDS = Object.freeze({
     connectionUpdate: 'ENTERPRISE.CONNECTION.UPDATE',
     portalBrandingUpdate: 'ENTERPRISE.PORTAL.BRANDING.UPDATE',
     portalGet: 'ENTERPRISE.PORTAL.GET',
-  }),
-  entitlement: Object.freeze({
-    check: 'ENTITLEMENT.CHECK',
-    explain: 'ENTITLEMENT.EXPLAIN',
-    list: 'ENTITLEMENT.LIST',
-    override: 'ENTITLEMENT.OVERRIDE',
-    set: 'ENTITLEMENT.SET',
   }),
   experiment: Object.freeze({
     assign: 'EXPERIMENT.ASSIGN',
@@ -437,25 +412,6 @@ const BASTION_COMMANDS = Object.freeze({
     revoke: 'KEY.REVOKE',
     rotate: 'KEY.ROTATE',
   }),
-  license: Object.freeze({
-    activate: 'LICENSE.ACTIVATE',
-    checkoutSeat: 'LICENSE.CHECKOUT_SEAT',
-    create: 'LICENSE.CREATE',
-    createFloating: 'LICENSE.CREATE_FLOATING',
-    deactivate: 'LICENSE.DEACTIVATE',
-    deactivateMachine: 'LICENSE.DEACTIVATE_MACHINE',
-    get: 'LICENSE.GET',
-    list: 'LICENSE.LIST',
-    listActiveSeats: 'LICENSE.LIST_ACTIVE_SEATS',
-    listAll: 'LICENSE.LIST_ALL',
-    listMachines: 'LICENSE.LIST_MACHINES',
-    releaseSeat: 'LICENSE.RELEASE_SEAT',
-    revoke: 'LICENSE.REVOKE',
-    rsaSign: 'LICENSE.RSA_SIGN',
-    rsaVerify: 'LICENSE.RSA_VERIFY',
-    transfer: 'LICENSE.TRANSFER',
-    validate: 'LICENSE.VALIDATE',
-  }),
   log: Object.freeze({
     aggregate: 'LOG.AGGREGATE',
   }),
@@ -518,15 +474,6 @@ const BASTION_COMMANDS = Object.freeze({
     get: 'POLICY.GET',
     list: 'POLICY.LIST',
     update: 'POLICY.UPDATE',
-  }),
-  product: Object.freeze({
-    create: 'PRODUCT.CREATE',
-    delete_: 'PRODUCT.DELETE',
-    get: 'PRODUCT.GET',
-    list: 'PRODUCT.LIST',
-    publishUpdate: 'PRODUCT.PUBLISH_UPDATE',
-    stats: 'PRODUCT.STATS',
-    update: 'PRODUCT.UPDATE',
   }),
   profile: Object.freeze({
     completeStep: 'PROFILE.COMPLETE_STEP',
@@ -806,9 +753,6 @@ export async function consentRecord(params, client) { return (client || _bastion
 export async function consentUpdateType(params, client) { return (client || _bastionDefaultClient()).execute('CONSENT.UPDATE_TYPE', params || {}); }
 export async function domainCreate(params, client) { return (client || _bastionDefaultClient()).execute('DOMAIN.CREATE', params || {}); }
 export async function domainVerify(params, client) { return (client || _bastionDefaultClient()).execute('DOMAIN.VERIFY', params || {}); }
-export async function downloadGet(params, client) { return (client || _bastionDefaultClient()).execute('DOWNLOAD.GET', params || {}); }
-export async function downloadList(params, client) { return (client || _bastionDefaultClient()).execute('DOWNLOAD.LIST', params || {}); }
-export async function downloadPresign(params, client) { return (client || _bastionDefaultClient()).execute('DOWNLOAD.PRESIGN', params || {}); }
 export async function dpaAccept(params, client) { return (client || _bastionDefaultClient()).execute('DPA.ACCEPT', params || {}); }
 export async function dpaAcceptances(params, client) { return (client || _bastionDefaultClient()).execute('DPA.ACCEPTANCES', params || {}); }
 export async function dpaCreate(params, client) { return (client || _bastionDefaultClient()).execute('DPA.CREATE', params || {}); }
@@ -831,11 +775,6 @@ export async function enterpriseConnectionTest(params, client) { return (client 
 export async function enterpriseConnectionUpdate(params, client) { return (client || _bastionDefaultClient()).execute('ENTERPRISE.CONNECTION.UPDATE', params || {}); }
 export async function enterprisePortalBrandingUpdate(params, client) { return (client || _bastionDefaultClient()).execute('ENTERPRISE.PORTAL.BRANDING.UPDATE', params || {}); }
 export async function enterprisePortalGet(params, client) { return (client || _bastionDefaultClient()).execute('ENTERPRISE.PORTAL.GET', params || {}); }
-export async function entitlementCheck(params, client) { return (client || _bastionDefaultClient()).execute('ENTITLEMENT.CHECK', params || {}); }
-export async function entitlementExplain(params, client) { return (client || _bastionDefaultClient()).execute('ENTITLEMENT.EXPLAIN', params || {}); }
-export async function entitlementList(params, client) { return (client || _bastionDefaultClient()).execute('ENTITLEMENT.LIST', params || {}); }
-export async function entitlementOverride(params, client) { return (client || _bastionDefaultClient()).execute('ENTITLEMENT.OVERRIDE', params || {}); }
-export async function entitlementSet(params, client) { return (client || _bastionDefaultClient()).execute('ENTITLEMENT.SET', params || {}); }
 export async function experimentAssign(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.ASSIGN', params || {}); }
 export async function experimentCreate(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.CREATE', params || {}); }
 export async function experimentDelete_(params, client) { return (client || _bastionDefaultClient()).execute('EXPERIMENT.DELETE', params || {}); }
@@ -891,23 +830,6 @@ export async function keyJwks(params, client) { return (client || _bastionDefaul
 export async function keyList(params, client) { return (client || _bastionDefaultClient()).execute('KEY.LIST', params || {}); }
 export async function keyRevoke(params, client) { return (client || _bastionDefaultClient()).execute('KEY.REVOKE', params || {}); }
 export async function keyRotate(params, client) { return (client || _bastionDefaultClient()).execute('KEY.ROTATE', params || {}); }
-export async function licenseActivate(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.ACTIVATE', params || {}); }
-export async function licenseCheckoutSeat(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.CHECKOUT_SEAT', params || {}); }
-export async function licenseCreate(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.CREATE', params || {}); }
-export async function licenseCreateFloating(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.CREATE_FLOATING', params || {}); }
-export async function licenseDeactivate(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.DEACTIVATE', params || {}); }
-export async function licenseDeactivateMachine(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.DEACTIVATE_MACHINE', params || {}); }
-export async function licenseGet(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.GET', params || {}); }
-export async function licenseList(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.LIST', params || {}); }
-export async function licenseListActiveSeats(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.LIST_ACTIVE_SEATS', params || {}); }
-export async function licenseListAll(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.LIST_ALL', params || {}); }
-export async function licenseListMachines(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.LIST_MACHINES', params || {}); }
-export async function licenseReleaseSeat(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.RELEASE_SEAT', params || {}); }
-export async function licenseRevoke(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.REVOKE', params || {}); }
-export async function licenseRsaSign(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.RSA_SIGN', params || {}); }
-export async function licenseRsaVerify(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.RSA_VERIFY', params || {}); }
-export async function licenseTransfer(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.TRANSFER', params || {}); }
-export async function licenseValidate(params, client) { return (client || _bastionDefaultClient()).execute('LICENSE.VALIDATE', params || {}); }
 export async function logAggregate(params, client) { return (client || _bastionDefaultClient()).execute('LOG.AGGREGATE', params || {}); }
 export async function m2mIntrospect(params, client) { return (client || _bastionDefaultClient()).execute('M2M.INTROSPECT', params || {}); }
 export async function m2mRevoke(params, client) { return (client || _bastionDefaultClient()).execute('M2M.REVOKE', params || {}); }
@@ -949,13 +871,6 @@ export async function policyEval(params, client) { return (client || _bastionDef
 export async function policyGet(params, client) { return (client || _bastionDefaultClient()).execute('POLICY.GET', params || {}); }
 export async function policyList(params, client) { return (client || _bastionDefaultClient()).execute('POLICY.LIST', params || {}); }
 export async function policyUpdate(params, client) { return (client || _bastionDefaultClient()).execute('POLICY.UPDATE', params || {}); }
-export async function productCreate(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.CREATE', params || {}); }
-export async function productDelete_(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.DELETE', params || {}); }
-export async function productGet(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.GET', params || {}); }
-export async function productList(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.LIST', params || {}); }
-export async function productPublishUpdate(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.PUBLISH_UPDATE', params || {}); }
-export async function productStats(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.STATS', params || {}); }
-export async function productUpdate(params, client) { return (client || _bastionDefaultClient()).execute('PRODUCT.UPDATE', params || {}); }
 export async function profileCompleteStep(params, client) { return (client || _bastionDefaultClient()).execute('PROFILE.COMPLETE_STEP', params || {}); }
 export async function profileGetSteps(params, client) { return (client || _bastionDefaultClient()).execute('PROFILE.GET_STEPS', params || {}); }
 export async function profileNextStep(params, client) { return (client || _bastionDefaultClient()).execute('PROFILE.NEXT_STEP', params || {}); }

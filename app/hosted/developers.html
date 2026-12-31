@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bastionary Developers — One API, 399 commands, shipped.</title>
-<meta name="description" content="Developer docs for Bastionary: auth, licensing, webhooks, SDKs. Copy-paste quickstarts for curl, JavaScript, Python, and Rust." />
+<title>Bastionary Developers — One API, every command, shipped.</title>
+<meta name="description" content="Developer docs for Bastionary: auth, mail, webhooks, SDKs. Copy-paste quickstarts for curl, JavaScript, Python, and Rust." />
 <link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 
@@ -137,14 +137,14 @@
 
 <!-- Hero -->
 <header class="pt-8 pb-14">
-  <span class="pill">DEVELOPERS · v0.4.0 · 399 commands</span>
+  <span class="pill">DEVELOPERS · v0.4.0 · free and open source</span>
   <h1 class="h-xl mt-5 gradient-text" style="font-size:52px">
     One API. One binary.<br/>
     <span class="accent-text">Every auth primitive you need.</span>
   </h1>
   <p class="mt-6 text-lg text-white/60 max-w-3xl leading-relaxed">
     Bastionary exposes every capability — login, signup, MFA, sessions, users, teams,
-    webhooks, licenses, SMS, email — through a single <span class="mono text-white/85">POST /api/v1/execute</span> endpoint.
+    webhooks, SMS, email — through a single <span class="mono text-white/85">POST /api/v1/execute</span> endpoint.
     No SDK required. Copy the snippets on this page and ship.
   </p>
   <div class="mt-8 flex flex-wrap gap-3">
@@ -173,10 +173,9 @@
       <a class="side-link" href="#cmd-teams">Teams &amp; RBAC</a>
       <a class="side-link" href="#cmd-flows">Flows</a>
       <a class="side-link" href="#cmd-webhooks">Webhooks</a>
-      <a class="side-link" href="#cmd-licenses">Licensing</a>
 
       <div class="side-h">Reference</div>
-      <a class="side-link" href="#commands">All 399 commands</a>
+      <a class="side-link" href="#commands">All commands</a>
       <a class="side-link" href="#rate-limits">Rate limits</a>
       <a class="side-link" href="#sdks">SDKs</a>
 
@@ -466,22 +465,11 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       </div>
     </section>
 
-    <section id="cmd-licenses" class="glass card">
-      <h2 class="h-lg">Licensing</h2>
-      <p class="muted mt-1 text-sm">Software licenses with feature flags, seat counts, expiration, and offline activation. Replaces Keygen / Cryptlex.</p>
-      <div class="mt-4 grid md:grid-cols-2 gap-2">
-        <div class="cmd-row"><span class="cmd-name">LICENSE.CREATE</span><span class="cmd-desc">Mint a new license key</span></div>
-        <div class="cmd-row"><span class="cmd-name">LICENSE.VALIDATE</span><span class="cmd-desc">Verify + bump last_seen</span></div>
-        <div class="cmd-row"><span class="cmd-name">LICENSE.REVOKE</span><span class="cmd-desc">Kill an active key</span></div>
-        <div class="cmd-row"><span class="cmd-name">LICENSE.TRANSFER</span><span class="cmd-desc">Move a key between machines</span></div>
-      </div>
-    </section>
-
     <!-- Command search -->
     <section id="commands" class="glass card">
       <div class="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 class="h-lg">All 399 commands</h2>
+          <h2 class="h-lg">All commands</h2>
           <p class="muted text-sm mt-1">Searchable reference. Click any command to copy its fully-qualified name.</p>
         </div>
         <div class="relative">

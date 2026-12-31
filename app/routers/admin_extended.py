@@ -149,7 +149,7 @@ async def reset_database(
 ):
     """Reset transient data (sessions, audit logs, OTP codes). Requires confirm=true.
 
-    This is a soft reset — it does NOT drop tables or delete users/licenses.
+    This is a soft reset — it does NOT drop tables or delete users or data.
     It purges sessions, audit logs, and OTP/magic-link tokens.
     """
     if not confirm:

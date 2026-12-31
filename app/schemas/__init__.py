@@ -17,15 +17,6 @@ from schemas.auth import (
     TokenResponse,
 )
 from schemas.common import CommandRequest, CommandResponse, PaginationParams
-from schemas.license import (
-    LicenseActivateParams,
-    LicenseCreateParams,
-    LicenseGetParams,
-    LicenseListParams,
-    LicenseOut,
-    LicenseRevokeParams,
-    LicenseValidateParams,
-)
 from schemas.permission import (
     AssignRoleParams,
     CheckPermParams,
@@ -34,15 +25,6 @@ from schemas.permission import (
     RoleOut,
     RoleUpdateParams,
     UserPermsOut,
-)
-from schemas.product import (
-    ProductCreateParams,
-    ProductDeleteParams,
-    ProductGetParams,
-    ProductListParams,
-    ProductOut,
-    ProductUpdateParams,
-    PublishUpdateParams,
 )
 from schemas.team import (
     AcceptInviteParams,

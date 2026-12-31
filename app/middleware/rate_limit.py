@@ -29,7 +29,6 @@ from starlette.responses import JSONResponse
 RATE_LIMITS = {
     "AUTH.LOGIN": "5/minute",
     "AUTH.REGISTER": "3/hour",
-    "LICENSE.VALIDATE": "60/minute",
 }
 
 DEFAULT_LIMIT = "30/minute"

@@ -6,7 +6,6 @@ const EVENT_CATALOG = [
   'user.created', 'user.updated', 'user.deleted',
   'session.created', 'session.revoked',
   'mfa.enabled', 'mfa.disabled',
-  'license.issued', 'license.revoked',
   'flow.denied', 'flow.mfa_required',
 ];
 

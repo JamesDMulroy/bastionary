@@ -16,10 +16,6 @@ class Settings(BaseSettings):
     # Log every SQL statement (very noisy). Separate from debug so the quick start stays readable.
     sql_echo: bool = False
 
-    # License-key prefix — set per deployment to brand issued keys (e.g. ACME -> ACME-XXXX-...).
-    license_key_prefix: str = "SF"
-    offline_grace_days: int = 7  # days an offline licence file keeps working past expiry
-
     # Keep (app storage, sync, search, realtime). Files live under keep_storage_dir.
     keep_storage_dir: str = "data/keep"
     keep_max_object_bytes: int = 25 * 1024 * 1024  # one stored object
@@ -223,30 +219,6 @@ class Settings(BaseSettings):
     # Empty string (default) leaves the endpoint open; production MUST set this.
     metrics_token: str = ""
 
-    # Product downloads (services.download_links). Product.download_url names an
-    # object ("s3://bucket/key" or a bare key) in this S3-compatible bucket; the
-    # serve route redirects to a 5-minute SigV4 presigned GET. Endpoint empty =
-    # AWS (virtual-host style); set it for R2/MinIO/B2 (path style).
-    download_s3_bucket: str = ""
-    download_s3_region: str = "us-east-1"
-    download_s3_endpoint: str = ""
-    download_s3_access_key_id: str = ""
-    download_s3_secret_access_key: str = ""
-    # A plain http(s) download_url is a public permanent URL. It is refused
-    # unless this is true (BASTION_ALLOW_PUBLIC_DOWNLOAD_URL), and then logged.
-    allow_public_download_url: bool = False
-
-    # Optional licence sales (docs/LICENCE-SALES.md). Off by default: Bastionary
-    # sells nothing itself. sales_products maps a product slug to its Stripe price
-    # and return settings; see the doc for the keys.
-    sales_enabled: bool = False
-    stripe_secret_key: str = ""
-    stripe_webhook_secret: str = ""
-    sales_products: dict = {}
-    # Payment providers for seller checkouts (app/payments): {"stripe": {"secret_key",
-    # "webhook_secret", "products": {slug: {...price}}}, "paddle": {...}, ...}.
-    # Secrets live in the environment, never in git.
-    payment_providers: dict = {}
     # In-app feedback (FEEDBACK.SUBMIT): where a notice of each new report goes. Empty = none.
     feedback_notify_email: str = ""
 

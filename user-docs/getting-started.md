@@ -1,7 +1,7 @@
 # Bastionary — Getting Started
 
 ## Overview
-Bastionary is a self-hosted authentication, authorization, licensing, and audit backend.
+Bastionary is a self-hosted authentication, authorization, mail and audit backend.
 
 ## Quick Start
 
@@ -25,8 +25,8 @@ Visit http://localhost:8426/docs for the full OpenAPI documentation.
 
 ## Core Features
 - **Authentication**: JWT-based auth with refresh tokens, MFA, API keys
-- **Licensing**: Generate and validate SF-XXXX-XXXX-XXXX license keys
-- **Products**: Product catalog with versioning and downloads
+- **Mail**: Bastionary Mail, your own mail server and web mail client
+- **App updates**: Update channels and staged rollouts for your apps
 - **Teams**: Team management with roles and permissions
 - **Audit**: Full audit trail for every API call
 

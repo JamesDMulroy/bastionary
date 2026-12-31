@@ -65,9 +65,6 @@ _SQLITE_WRITE_PREFIXES = ("INSERT", "UPDATE", "DELETE", "REPLACE", "SAVEPOINT",
 engine = create_database_engine(settings.database_url, echo=settings.sql_echo)
 async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
-from tenancy import install_tenancy_guard
-
-install_tenancy_guard()
 
 
 async def get_db() -> AsyncSession:

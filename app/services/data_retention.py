@@ -10,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Default retention periods
 AUDIT_LOG_RETENTION_DAYS = 90
 SESSION_RETENTION_DAYS = 60
-EXPIRED_LICENSE_RETENTION_DAYS = 365
 
 
 async def purge_old_audit_logs(db: AsyncSession, retention_days: int = AUDIT_LOG_RETENTION_DAYS) -> int:

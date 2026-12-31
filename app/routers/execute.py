@@ -59,8 +59,7 @@ def _bump(cmd: str, outcome: str) -> None:
 # Idempotency-Key replay store (DB-BACKED; CROSS-WORKER).
 # A retried POST /execute carrying the same Idempotency-Key for the same caller
 # and command replays the stored response instead of re-dispatching the handler
-# -- this prevents double-charges / double-creates (LICENSE.CREATE,
-# etc.) on client retry. The backing store
+# -- this prevents double-creates (USER.CREATE, etc.) on client retry. The backing store
 # is the execute_idempotency_keys table (services/idempotency_store.py): a retry
 # that lands on a DIFFERENT gunicorn worker still replays, and a concurrent
 # duplicate loses the UNIQUE race atomically. idempotency_get / idempotency_store

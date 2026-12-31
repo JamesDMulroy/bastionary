@@ -6,7 +6,6 @@ from database import get_db
 from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.audit import AuditLog
-from models.license import License
 from models.user import Session, User
 from services.audit import verify_audit_integrity
 from services.compliance import (
@@ -131,28 +130,6 @@ async def admin_get_user(
             for s in sessions
         ]
 
-        # Licenses
-        licenses_q = (
-            select(License)
-            .where(License.user_id == user_id)
-            .order_by(License.created_at.desc())
-        )
-        licenses = (await db.execute(licenses_q)).scalars().all()
-        license_data = [
-            {
-                "id": lic.id,
-                "app_id": lic.app_id,
-                "tier": lic.tier,
-                "status": lic.status,
-                "license_type": lic.license_type,
-                "activation_count": lic.activation_count,
-                "max_activations": lic.max_activations,
-                "created_at": lic.created_at.isoformat() if lic.created_at else None,
-                "expires_at": lic.expires_at.isoformat() if lic.expires_at else None,
-            }
-            for lic in licenses
-        ]
-
         # Login history (audit log entries for this user)
         login_q = (
             select(AuditLog)
@@ -190,7 +167,6 @@ async def admin_get_user(
                 "updated_at": target.updated_at.isoformat() if target.updated_at else None,
             },
             "sessions": session_data,
-            "licenses": license_data,
             "login_history": login_data,
         })
     except BastionError as e:
@@ -290,7 +266,7 @@ async def admin_dashboard(
 ):
     """Return summary counts for the admin dashboard.
 
-    Includes: total users, active sessions, active licenses, new users (30d),
+    Includes: total users, active sessions, new users (30d),
     error events (30d), and top-level health indicators.
     """
     try:
@@ -316,19 +292,6 @@ async def admin_dashboard(
             )).scalar() or 0
         except Exception:
             active_sessions = 0
-
-        # License counts
-        active_licenses = (await db.execute(
-            select(func.count(License.id)).where(License.status == "active")
-        )).scalar() or 0
-        trial_licenses = (await db.execute(
-            select(func.count(License.id)).where(
-                License.is_trial == True, License.status == "active"
-            )
-        )).scalar() or 0
-        expired_licenses = (await db.execute(
-            select(func.count(License.id)).where(License.status == "expired")
-        )).scalar() or 0
 
         # Audit: error events (last 30d)
         try:
@@ -356,11 +319,6 @@ async def admin_dashboard(
             },
             "sessions": {
                 "active": active_sessions,
-            },
-            "licenses": {
-                "active": active_licenses,
-                "trial": trial_licenses,
-                "expired": expired_licenses,
             },
             "audit": {
                 "total_commands_30d": total_commands_30d,

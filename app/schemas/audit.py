@@ -9,7 +9,7 @@ class SetRetentionParams(BaseModel):
     retention_days: int = Field(..., ge=1, le=36500, description="Retention window in days")
     category: str | None = Field(
         default=None,
-        description="Optional command category prefix (e.g. 'LICENSE'). Omit for global policy.",
+        description="Optional command category prefix (e.g. 'AUTH'). Omit for global policy.",
     )
     archive_to: Literal["none", "file", "s3", "r2"] = Field(
         default="none",

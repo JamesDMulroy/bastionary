@@ -4,7 +4,6 @@ Exports and imports the full configuration state of Bastionary:
 - Roles and permissions
 - Feature flags and overrides
 - Webhook endpoints
-- Products
 - Auth hooks
 
 This enables environment parity (staging -> production), disaster recovery,
@@ -20,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def export_config(db: AsyncSession) -> dict:
     """Export all configurable state as a JSON-serializable dict.
 
-    Does NOT export users, sessions, licenses, or audit logs (those are data,
+    Does NOT export users, sessions or audit logs (those are data,
     not configuration).
     """
     config = {
@@ -29,7 +28,6 @@ async def export_config(db: AsyncSession) -> dict:
         "roles": await _export_roles(db),
         "permissions": await _export_permissions(db),
         "feature_flags": await _export_feature_flags(db),
-        "products": await _export_products(db),
         "webhook_endpoints": await _export_webhook_endpoints(db),
         "auth_hooks": await _export_auth_hooks(db),
     }
@@ -48,7 +46,6 @@ async def import_config(db: AsyncSession, config: dict, merge: bool = True) -> d
         "roles": 0,
         "permissions": 0,
         "feature_flags": 0,
-        "products": 0,
         "webhook_endpoints": 0,
         "auth_hooks": 0,
         "errors": [],
@@ -68,11 +65,6 @@ async def import_config(db: AsyncSession, config: dict, merge: bool = True) -> d
     if "feature_flags" in config:
         count = await _import_feature_flags(db, config["feature_flags"], merge)
         summary["feature_flags"] = count
-
-    # Import products
-    if "products" in config:
-        count = await _import_products(db, config["products"], merge)
-        summary["products"] = count
 
     # Import webhook endpoints
     if "webhook_endpoints" in config:
@@ -119,16 +111,6 @@ async def _export_feature_flags(db: AsyncSession) -> list[dict]:
          "flag_type": f.flag_type, "tiers": f.tiers,
          "segment_rules": f.segment_rules, "metadata_json": f.metadata_json}
         for f in result.scalars().all()
-    ]
-
-
-async def _export_products(db: AsyncSession) -> list[dict]:
-    from models.product import Product
-    result = await db.execute(select(Product))
-    return [
-        {"id": p.id, "name": p.name, "slug": p.slug, "description": p.description,
-         "is_active": p.is_active}
-        for p in result.scalars().all()
     ]
 
 
@@ -213,29 +195,6 @@ async def _import_feature_flags(db: AsyncSession, flags: list[dict], merge: bool
                 description=f.get("description", ""),
                 enabled=f.get("enabled", False),
                 rollout_percentage=f.get("rollout_percentage", 0),
-            )
-            db.add(new)
-            count += 1
-    return count
-
-
-async def _import_products(db: AsyncSession, products: list[dict], merge: bool) -> int:
-    from models.product import Product
-    count = 0
-    for p in products:
-        result = await db.execute(select(Product).where(Product.slug == p.get("slug")))
-        existing = result.scalar_one_or_none()
-        if existing:
-            if merge:
-                for key in ("name", "description", "is_active"):
-                    if key in p:
-                        setattr(existing, key, p[key])
-                count += 1
-        else:
-            new = Product(
-                name=p["name"], slug=p["slug"],
-                description=p.get("description", ""),
-                is_active=p.get("is_active", True),
             )
             db.add(new)
             count += 1

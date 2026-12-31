@@ -7,12 +7,8 @@ import logging
 import services.app as app_svc
 import services.audit as audit_svc
 import services.auth as auth_svc
-import services.license as license_svc
-import services.license_transfer as transfer_svc
 import services.metrics as metrics_svc
 import services.permission as perm_svc
-import services.product as product_svc
-import services.product_stats as stats_svc
 import services.team as team_svc
 import services.user as user_svc
 from schemas.app import (
@@ -48,12 +44,6 @@ from schemas.consent import (
 )
 from schemas.domain import DomainCreateParams, DomainVerifyParams
 from schemas.email_otp import EmailOTPLoginParams, EmailOTPSendParams
-from schemas.entitlement import (
-    EntitlementCheckParams,
-    EntitlementListParams,
-    EntitlementOverrideParams,
-    EntitlementSetParams,
-)
 from schemas.flags import (
     FlagCreateParams,
     FlagDeleteParams,
@@ -63,18 +53,7 @@ from schemas.flags import (
 )
 from schemas.gdpr import GDPRAnonymizeParams, GDPRExportParams, GDPRPurgeParams
 from schemas.guest import GuestConvertParams
-from schemas.license import (
-    LicenseActivateParams,
-    LicenseCreateParams,
-    LicenseDeactivateParams,
-    LicenseGetParams,
-    LicenseListParams,
-    LicenseOut,
-    LicenseRevokeParams,
-    LicenseValidateParams,
-)
 from schemas.magic_link import MagicLinkSendParams, MagicLinkVerifyParams
-from schemas.metrics import LicenseTransferParams, ProductStatsParams
 from schemas.mfa import MFADisableParams, MFASetupParams, MFAValidateParams, MFAVerifyParams
 from schemas.permission import (
     AssignRoleParams,
@@ -87,15 +66,6 @@ from schemas.permission import (
     RoleListParams,
     RoleUpdateParams,
     UserPermsParams,
-)
-from schemas.product import (
-    ProductCreateParams,
-    ProductDeleteParams,
-    ProductGetParams,
-    ProductListParams,
-    ProductOut,
-    ProductUpdateParams,
-    PublishUpdateParams,
 )
 from schemas.profile import ProfileCompleteStepParams
 from schemas.retention import RetentionPurgeParams, RetentionStatsParams
@@ -163,14 +133,6 @@ def _serialize_result(result):
                 out[k] = v
         return out
     return result
-
-
-def _license_dict(lic) -> dict:
-    return LicenseOut.model_validate(lic).model_dump(mode="json")
-
-
-def _product_dict(product) -> dict:
-    return ProductOut.model_validate(product).model_dump(mode="json")
 
 
 # ── AUTH ──────────────────────────────────────────────────────────────────────
@@ -501,40 +463,8 @@ async def sys_metrics(db, user, **params):
     return await metrics_svc.get_metrics(db)
 
 
-# ── LICENSE ───────────────────────────────────────────────────────────────────
+# ── USER TARGETING ─────────────────────────────
 
-async def license_create(db, user, **params):
-    p = dict(params)
-    app_slug = p.pop("app_slug")
-    app = await app_svc.get_app(db, slug=app_slug)
-    user_id = p.pop("user_id", None) or user.id
-    expires_at_raw = p.pop("expires_at", None)
-    if expires_at_raw is not None:
-        from datetime import datetime
-
-        from utils.errors import ValidationError as VE
-        try:
-            dt = datetime.fromisoformat(str(expires_at_raw))
-        except (ValueError, TypeError):
-            raise VE(f"Invalid expires_at format: {expires_at_raw!r} (expected ISO-8601)")
-        if dt.tzinfo is not None:
-            dt = dt.replace(tzinfo=None)
-        p["expires_at"] = dt
-    lic = await license_svc.create_license(db, app_id=app.id, user_id=user_id, **p)
-    return _license_dict(lic)
-
-async def license_validate(db, user, **params):
-    return await license_svc.validate_license(db, **params)
-
-async def license_revoke(db, user, **params):
-    lic = await license_svc.revoke_license(db, **params)
-    return _license_dict(lic)
-
-async def license_activate(db, user, **params):
-    return await license_svc.activate_license(db, **params)
-
-async def license_deactivate(db, user, **params):
-    return await license_svc.deactivate_license(db, requester=user, **params)
 
 def _self_or_admin_uid(user, params):
     """Resolve effective target user_id; non-admins may only target themselves."""
@@ -547,160 +477,9 @@ def _self_or_admin_uid(user, params):
     raise ForbiddenError("Cannot access another user's data")
 
 
-async def license_get(db, user, **params):
-    lic = await license_svc.get_license(db, params['license_id'])
-    if lic and not getattr(user, 'is_superadmin', False) and str(getattr(lic, 'user_id', '')) != str(user.id):
-        # Return an identical 404 (not 403) so a non-owner cannot distinguish
-        # "exists but not yours" from "does not exist" (NXT-40 existence oracle).
-        raise NotFoundError("License", params['license_id'])
-    return _license_dict(lic)
-
-async def license_list(db, user, **params):
-    p = dict(params)
-    app_slug = p.pop("app_slug", None)
-    app_id = None
-    if app_slug:
-        app = await app_svc.get_app(db, slug=app_slug)
-        app_id = app.id
-    if not getattr(user, 'is_superadmin', False):
-        if p.get('user_id') and str(p['user_id']) != str(user.id):
-            raise ForbiddenError("Cannot list another user's licenses")
-        p['user_id'] = user.id
-    result = await license_svc.list_licenses(db, app_id=app_id, **p)
-    result["items"] = [_license_dict(lic) for lic in result["items"]]
-    return result
-
-async def license_transfer(db, user, **params):
-    lic = await transfer_svc.transfer_license(
-        db, params["license_id"], user.id, params["to_user_id"]
-    )
-    return _license_dict(lic)
-
-async def license_list_all(db, user, **params):
-    p = dict(params)
-    app_slug = p.pop("app_slug", None)
-    app_id = None
-    if app_slug:
-        app = await app_svc.get_app(db, slug=app_slug)
-        app_id = app.id
-    user_id = p.pop("user_id", None)
-    result = await license_svc.list_licenses(db, user_id=user_id, app_id=app_id, **p)
-    result["items"] = [_license_dict(lic) for lic in result["items"]]
-    return result
-
-
-# ── PRODUCT ───────────────────────────────────────────────────────────────────
-
-async def product_create(db, user, **params):
-    product = await product_svc.create_product(db, **params)
-    return _product_dict(product)
-
-async def product_update(db, user, **params):
-    product = await product_svc.update_product(db, **params)
-    return _product_dict(product)
-
-async def product_get(db, user, **params):
-    product = await product_svc.get_product(db, **params)
-    return _product_dict(product)
-
-async def product_list(db, user, **params):
-    result = await product_svc.list_products(db, **params)
-    result["items"] = [_product_dict(p) for p in result["items"]]
-    return result
-
-async def product_delete(db, user, **params):
-    await product_svc.delete_product(db, **params)
-    return {"deleted": True}
-
-async def product_publish_update(db, user, **params):
-    product = await product_svc.publish_update(db, **params)
-    return _product_dict(product)
-
-async def product_stats(db, user, **params):
-    return await stats_svc.get_product_stats(db, **params)
-
-
-# ── DOWNLOAD ──────────────────────────────────────────────────────────────────
-
-async def download_get(db, user, **params):
-    """Get download URL for a licensed product."""
-    from models.license import License
-    from models.product import Product
-    from sqlalchemy import select
-    lic_result = await db.execute(
-        select(License).where(License.user_id == user.id, License.id == params["license_id"], License.status == "active")
-    )
-    lic = lic_result.scalar_one_or_none()
-    if not lic:
-        from utils.errors import NotFoundError
-        raise NotFoundError("License", params["license_id"])
-    prod_result = await db.execute(select(Product).where(Product.app_id == lic.app_id))
-    product = prod_result.scalar_one_or_none()
-    if not product:
-        from utils.errors import NotFoundError
-        raise NotFoundError("Product", "for this license")
-    # Record download
-    from models.download import Download
-    dl = Download(
-        license_id=lic.id, product_id=product.id, user_id=user.id,
-        version=product.version,
-        ip_address=params.get("ip_address"),
-        user_agent=params.get("user_agent"),
-    )
-    db.add(dl)
-    await db.flush()
-    return {
-        "download_url": product.download_url,
-        "download_filename": product.download_filename,
-        "download_size_bytes": product.download_size_bytes,
-        "version": product.version,
-    }
-
-async def download_list(db, user, **params):
-    """List download history for a user."""
-    from models.download import Download
-    from models.product import Product
-    from sqlalchemy import func, select
-    query = select(Download, Product.name, Product.slug).join(Product, Download.product_id == Product.id)
-    query = query.where(Download.user_id == user.id)
-    count_query = select(func.count(Download.id)).where(Download.user_id == user.id)
-    total_result = await db.execute(count_query)
-    total = total_result.scalar()
-    page = params.get("page", 1)
-    per_page = params.get("per_page", 50)
-    query = query.order_by(Download.created_at.desc())
-    query = query.offset((page - 1) * per_page).limit(per_page)
-    result = await db.execute(query)
-    rows = result.all()
-    items = [
-        {
-            "id": dl.id, "license_id": dl.license_id, "product_name": name,
-            "product_slug": slug, "version": dl.version,
-            "created_at": dl.created_at.isoformat() if dl.created_at else None,
-        }
-        for dl, name, slug in rows
-    ]
-    return {"items": items, "total": total, "page": page, "per_page": per_page}
-
-
-# ── DOWNLOAD SCHEMAS (inline — too small for separate file) ───────────────────
-
-from pydantic import BaseModel, Field
-
-
-class DownloadGetParams(BaseModel):
-    license_id: str
-    ip_address: str | None = None
-    user_agent: str | None = None
-
-class DownloadListParams(BaseModel):
-    page: int = Field(1, ge=1)
-    per_page: int = Field(50, ge=1, le=200)
-
-
 # ── WEBAUTHN HANDLERS ────────────────────────────────────────────────────────
-
 import services.webauthn_service as webauthn_svc
+from pydantic import BaseModel, Field
 from services import webauthn_rp
 
 
@@ -1089,31 +868,6 @@ def register_all_commands():
     registry.register("SYS.SEED", sys_seed, auth_required=True, permissions=["sys.admin"], description="Seed default permissions, roles, and superadmin", category="SYS")
     registry.register("SYS.METRICS", sys_metrics, auth_required=True, permissions=["sys.admin"], description="Get system-wide metrics", category="SYS")
 
-    # LICENSE
-    registry.register("LICENSE.CREATE", license_create, LicenseCreateParams, auth_required=True, permissions=["license.manage"], description="Create a license key for a product", category="LICENSE")
-    registry.register("LICENSE.VALIDATE", license_validate, LicenseValidateParams, auth_required=False, description="Validate a license key (called by apps)", category="LICENSE")
-    registry.register("LICENSE.REVOKE", license_revoke, LicenseRevokeParams, auth_required=True, permissions=["license.manage"], description="Revoke a license key", category="LICENSE")
-    registry.register("LICENSE.ACTIVATE", license_activate, LicenseActivateParams, auth_required=False, description="Activate a license on a machine (called by apps)", category="LICENSE")
-    registry.register("LICENSE.DEACTIVATE", license_deactivate, LicenseDeactivateParams, auth_required=False, description="Deactivate a license on a machine (called by apps)", category="LICENSE")
-    registry.register("LICENSE.GET", license_get, LicenseGetParams, auth_required=True, description="Get license details", category="LICENSE")
-    registry.register("LICENSE.LIST", license_list, LicenseListParams, auth_required=True, description="List your licenses", category="LICENSE")
-    registry.register("LICENSE.LIST_ALL", license_list_all, LicenseListParams, auth_required=True, permissions=["license.manage"], description="List all licenses (admin)", category="LICENSE")
-    registry.register("LICENSE.TRANSFER", license_transfer, LicenseTransferParams, auth_required=True, description="Transfer a license to another user", category="LICENSE")
-
-    # PRODUCT
-    registry.register("PRODUCT.CREATE", product_create, ProductCreateParams, auth_required=True, permissions=["product.manage"], description="Create a product listing", category="PRODUCT")
-    registry.register("PRODUCT.UPDATE", product_update, ProductUpdateParams, auth_required=True, permissions=["product.manage"], description="Update product details", category="PRODUCT")
-    registry.register("PRODUCT.GET", product_get, ProductGetParams, auth_required=False, description="Get product info (public)", category="PRODUCT")
-    registry.register("PRODUCT.LIST", product_list, ProductListParams, auth_required=False, description="List products (public catalog)", category="PRODUCT")
-    registry.register("PRODUCT.DELETE", product_delete, ProductDeleteParams, auth_required=True, permissions=["product.manage"], description="Delete a product", category="PRODUCT")
-    registry.register("PRODUCT.PUBLISH_UPDATE", product_publish_update, PublishUpdateParams, auth_required=True, permissions=["product.manage"], description="Publish a new version update", category="PRODUCT")
-    registry.register("PRODUCT.STATS", product_stats, ProductStatsParams, auth_required=True, permissions=["product.manage"], description="Get product sales/usage stats", category="PRODUCT")
-
-
-    # DOWNLOAD
-    registry.register("DOWNLOAD.GET", download_get, DownloadGetParams, auth_required=True, description="Get download URL for a licensed product", category="DOWNLOAD")
-    registry.register("DOWNLOAD.LIST", download_list, DownloadListParams, auth_required=True, description="List download history", category="DOWNLOAD")
-
     # WEBAUTHN
     registry.register("WEBAUTHN.REGISTER_OPTIONS", webauthn_register_options, WebAuthnRegisterOptionsParams, auth_required=True, description="Generate WebAuthn/FIDO2 registration options", category="WEBAUTHN")
     registry.register("WEBAUTHN.REGISTER_VERIFY", webauthn_register_verify, WebAuthnRegisterVerifyParams, auth_required=True, description="Verify WebAuthn registration response", category="WEBAUTHN")
@@ -1264,49 +1018,6 @@ async def guest_convert(db, user, **params):
         display_name=params.get("display_name"),
     )
     return _serialize_result(result)
-
-
-# ── ENTITLEMENT HANDLERS ─────────────────────────────────────────────────────
-
-import services.entitlements as ent_svc
-
-
-async def entitlement_check(db, user, **params):
-    uid = _self_or_admin_uid(user, params)
-    return await ent_svc.check_entitlement(db, uid, params["product_id"], params["feature_key"])
-
-async def entitlement_list(db, user, **params):
-    items = await ent_svc.list_entitlements(db, params["product_id"], tier=params.get("tier"))
-    return {"entitlements": items, "total": len(items)}
-
-async def entitlement_set(db, user, **params):
-    return await ent_svc.set_entitlement(
-        db, params["product_id"], params["feature_key"], params["tier"],
-        enabled=params.get("enabled", True),
-        limit_value=params.get("limit_value"),
-        description=params.get("description"),
-    )
-
-async def entitlement_override(db, user, **params):
-    return await ent_svc.set_user_override(
-        db, params["user_id"], params["feature_key"],
-        enabled=params.get("enabled", True),
-        limit_value=params.get("limit_value"),
-        reason=params.get("reason"),
-    )
-
-
-async def _require_license_owner(db, user, license_id):
-    """Owner-or-superadmin guard for license-scoped commands. Returns the license,
-    or raises NotFoundError (404, no existence oracle) if the caller doesn't own it.
-    SECURITY: license-scoped commands are registered without a permissions=
-    gate (self-service), so the dispatcher's permission loop does NOT run —
-    without this in-handler ownership check any authenticated user could act
-    on ANY tenant's licence."""
-    lic = await license_svc.get_license(db, license_id)
-    if not getattr(user, "is_superadmin", False) and str(getattr(lic, "user_id", "")) != str(user.id):
-        raise NotFoundError("License", license_id)
-    return lic
 
 
 # ── CONSENT HANDLERS ─────────────────────────────────────────────────────────
@@ -1474,13 +1185,6 @@ def register_extended_commands():
     registry.register("GUEST.CONVERT", guest_convert, GuestConvertParams, auth_required=False, description="Convert guest session to registered user", category="GUEST")
 
 
-    # ENTITLEMENT
-    registry.register("ENTITLEMENT.CHECK", entitlement_check, EntitlementCheckParams, auth_required=True, description="Check feature entitlement for a user", category="ENTITLEMENT")
-    registry.register("ENTITLEMENT.LIST", entitlement_list, EntitlementListParams, auth_required=True, description="List entitlements for a product", category="ENTITLEMENT")
-    registry.register("ENTITLEMENT.SET", entitlement_set, EntitlementSetParams, auth_required=True, permissions=["product.manage"], description="Create/update an entitlement", category="ENTITLEMENT")
-    registry.register("ENTITLEMENT.OVERRIDE", entitlement_override, EntitlementOverrideParams, auth_required=True, permissions=["product.manage"], description="Set per-user entitlement override", category="ENTITLEMENT")
-
-
     # CONSENT
     registry.register("CONSENT.CREATE_TYPE", consent_create_type, ConsentCreateTypeParams, auth_required=True, permissions=["sys.admin"], description="Create a consent type", category="CONSENT")
     registry.register("CONSENT.LIST_TYPES", consent_list_types, ConsentListTypesParams, auth_required=True, description="List all consent types", category="CONSENT")
@@ -1575,17 +1279,9 @@ registry.register("TOKEN.REVOKE_FAMILY", token_revoke_family, TokenRevokeFamilyP
 # rather than ship a dead/fake command.
 
 
-# ─── Batch 1 A++ push: profile / SMS / HIBP / RSA license ─────────────
+# ─── Profile, SMS and breached-password checks ─────────────
 from pydantic import BaseModel
 
-
-class RSALicenseSignParams(BaseModel):
-    license_key: str
-    product_id: str
-    user_id: str
-    expires_at: str
-    machine_fingerprint: str
-    private_key_pem: str
 
 async def profile_get_steps(db, user, **params):
     from routers.progressive_profile import _get_steps
@@ -1627,16 +1323,6 @@ async def hibp_check_password(db, user, **params):
     from services.haveibeenpwned import check_password
     return (await check_password(params["password"])).to_dict()
 
-async def license_rsa_sign(db, user, **params):
-    from services.license_crypto import rsa_sign_license
-    token = rsa_sign_license({
-        "license_key": params["license_key"],
-        "product_id": params["product_id"],
-        "user_id": params["user_id"],
-        "expires_at": params["expires_at"],
-        "machine_fingerprint": params["machine_fingerprint"],
-    }, params["private_key_pem"])
-    return {"token": token}
 
 registry.register("PROFILE.GET_STEPS", profile_get_steps, auth_required=True, description="List progressive profile steps", category="PROFILE")
 registry.register("PROFILE.NEXT_STEP", profile_next_step, auth_required=True, description="Get next incomplete profile step", category="PROFILE")
@@ -1644,25 +1330,14 @@ registry.register("PROFILE.COMPLETE_STEP", profile_complete_step, ProfileComplet
 registry.register("SMS.SEND_CODE", sms_send_code, SMSCodeParams, auth_required=False, description="Send SMS auth code", category="SMS")
 registry.register("SMS.VERIFY_CODE", sms_verify_code, SMSCodeParams, auth_required=False, description="Verify SMS auth code", category="SMS")
 registry.register("SECURITY.HIBP_CHECK", hibp_check_password, HIBPCheckParams, auth_required=False, description="Check password in HaveIBeenPwned", category="SECURITY")
-registry.register("LICENSE.RSA_SIGN", license_rsa_sign, RSALicenseSignParams, auth_required=True, permissions=["product.manage"], description="Create RSA-signed offline license token", category="LICENSE")
 
-
-class LicenseRSAVerifyParams(BaseModel):
-    token: str
-    public_key_pem: str
 
 async def security_geo_validate(db, user, **params):
     from routers.security_tools import GeoValidateRequest, geo_validate
     return await geo_validate(GeoValidateRequest(**params))
 
 
-async def license_rsa_verify(db, user, **params):
-    from services.license_crypto import rsa_verify_license
-    payload = rsa_verify_license(params["token"], params["public_key_pem"])
-    return {"valid": payload is not None, "payload": payload}
-
 registry.register("SECURITY.GEO_VALIDATE", security_geo_validate, GeoValidateParams, auth_required=False, description="Validate session IP geography", category="SECURITY")
-registry.register("LICENSE.RSA_VERIFY", license_rsa_verify, LicenseRSAVerifyParams, auth_required=False, description="Verify RSA-signed offline license token", category="LICENSE")
 
 
 # ─── SYS / AUDIT admin commands (18 new) ────────────────────────────────────
@@ -1895,37 +1570,11 @@ registry.register("AUDIT.GET_RETENTION", audit_get_retention, GetRetentionParams
 registry.register("AUDIT.ARCHIVE", audit_archive, ArchiveAuditParams, auth_required=True, permissions=["sys.admin"], description="Archive audit logs older than retention", category="AUDIT")
 registry.register("AUDIT.PURGE", audit_purge, PurgeAuditParams, auth_required=True, permissions=["sys.admin"], description="Permanently delete audit logs older than retention", category="AUDIT")
 
-# -- New commands: LICENSE multi-machine, floating, webhook pause/resume, MFA regen, dashboard --
+# -- Webhook pause/resume, MFA regeneration, dashboard --
 
 from datetime import UTC
 
 from pydantic import BaseModel as _BaseModel
-
-
-class ListMachinesParams(_BaseModel):
-    license_key: str
-
-class DeactivateMachineParams(_BaseModel):
-    license_key: str
-    machine_fingerprint: str
-
-class CreateFloatingParams(_BaseModel):
-    app_id: str
-    seat_count: int = 1
-    concurrent_limit: int = 1
-    tier: str = "standard"
-
-class CheckoutSeatParams(_BaseModel):
-    license_key: str
-    machine_fingerprint: str
-    label: str | None = None
-
-class ReleaseSeatParams(_BaseModel):
-    license_key: str
-    machine_fingerprint: str
-
-class ListActiveSeatsParams(_BaseModel):
-    license_id: str
 
 
 class WebhookPauseParams(_BaseModel):
@@ -1936,38 +1585,6 @@ class WebhookResumeParams(_BaseModel):
 
 class DashboardStatsParams(_BaseModel):
     pass
-
-async def license_list_machines(db, user, **params):
-    from services.license_machines import list_machines
-    return {"machines": await list_machines(db, params["license_key"], user)}
-
-async def license_deactivate_machine(db, user, **params):
-    from services.license_machines import deactivate_machine
-    return await deactivate_machine(db, params["license_key"], params["machine_fingerprint"], user)
-
-async def license_create_floating(db, user, **params):
-    from services.floating_license import create_floating_license
-    lic = await create_floating_license(db, user_id=user.id, app_id=params["app_id"],
-        seat_count=params["seat_count"], concurrent_limit=params["concurrent_limit"],
-        tier=params.get("tier", "standard"))
-    return {"id": lic.id, "key": lic.key, "seat_count": params["seat_count"],
-            "concurrent_limit": params["concurrent_limit"]}
-
-async def license_checkout_seat(db, user, **params):
-    from services.floating_license import checkout_seat
-    return await checkout_seat(db, params["license_key"], params["machine_fingerprint"],
-                               params.get("label"))
-
-async def license_release_seat(db, user, **params):
-    from services.floating_license import release_seat
-    return await release_seat(db, params["license_key"], params["machine_fingerprint"])
-
-async def license_list_active_seats(db, user, **params):
-    from services.floating_license import list_active_seats
-    # Owner-or-admin only — otherwise any authed user could enumerate another
-    # tenant's active seat holders (machine fingerprints/labels) by license_id.
-    await _require_license_owner(db, user, params["license_id"])
-    return await list_active_seats(db, params["license_id"])
 
 
 async def webhook_pause(db, user, **params):
@@ -1990,7 +1607,6 @@ async def admin_get_dashboard_stats(db, user, **params):
     from datetime import datetime, timedelta
 
     from models.audit import AuditLog
-    from models.license import License
     from models.user import Session
     from models.user import User as UserModel
     from sqlalchemy import func, select
@@ -2004,7 +1620,6 @@ async def admin_get_dashboard_stats(db, user, **params):
         )).scalar() or 0
     except Exception:
         logging.getLogger(__name__).debug("ignored error", exc_info=True)
-    active_licenses = (await db.execute(select(func.count(License.id)).where(License.status == "active"))).scalar() or 0
     new_users_30d = (await db.execute(select(func.count(UserModel.id)).where(UserModel.created_at >= thirty))).scalar() or 0
     error_30d = 0
     try:
@@ -2012,15 +1627,9 @@ async def admin_get_dashboard_stats(db, user, **params):
     except Exception:
         logging.getLogger(__name__).debug("ignored error", exc_info=True)
     return {"total_users": total_users, "active_sessions": active_sessions,
-            "active_licenses": active_licenses, "new_users_30d": new_users_30d,
+            "new_users_30d": new_users_30d,
             "error_events_30d": error_30d}
 
-registry.register("LICENSE.LIST_MACHINES", license_list_machines, ListMachinesParams, auth_required=True, description="List all machines activated for a license", category="LICENSE")
-registry.register("LICENSE.DEACTIVATE_MACHINE", license_deactivate_machine, DeactivateMachineParams, auth_required=True, description="Deactivate a specific machine fingerprint from a license", category="LICENSE")
-registry.register("LICENSE.CREATE_FLOATING", license_create_floating, CreateFloatingParams, auth_required=True, permissions=["sys.admin"], description="Create a floating (concurrent-use) license", category="LICENSE")
-registry.register("LICENSE.CHECKOUT_SEAT", license_checkout_seat, CheckoutSeatParams, auth_required=True, description="Check out a floating seat for a machine", category="LICENSE")
-registry.register("LICENSE.RELEASE_SEAT", license_release_seat, ReleaseSeatParams, auth_required=True, description="Release a floating seat back to the pool", category="LICENSE")
-registry.register("LICENSE.LIST_ACTIVE_SEATS", license_list_active_seats, ListActiveSeatsParams, auth_required=True, description="List active concurrent seat holders for a floating license", category="LICENSE")
 registry.register("WEBHOOK.PAUSE", webhook_pause, WebhookPauseParams, auth_required=True, permissions=["sys.admin"], description="Pause delivery for a webhook endpoint", category="WEBHOOK")
 registry.register("WEBHOOK.RESUME", webhook_resume, WebhookResumeParams, auth_required=True, permissions=["sys.admin"], description="Resume delivery for a paused webhook endpoint", category="WEBHOOK")
 
@@ -3759,7 +3368,7 @@ registry.register("FLOW.TEST", _flow_test, FlowTestParams, auth_required=True,
     permissions=["flow.read"], description="Dry-run a flow definition against a sample context", category="FLOW")
 
 # Task 12 patch — adds AUDIT.SEARCH, AUDIT.STATS, AUTH.INVALIDATE_RESET_TOKENS,
-# DOWNLOAD.PRESIGN, MFA.REGENERATE_CODES, USER.EXPORT_DATA
+# MFA.REGENERATE_CODES, USER.EXPORT_DATA
 # (FLAG.* singular aliases removed — audit P3: dead duplicate of FLAGS.*; UI uses FLAGS.*)
 from pydantic import BaseModel as _TargetBM
 from pydantic import Field as _TargetField
@@ -4198,8 +3807,7 @@ registry.register("COMPLIANCE.STATUS.SET", _compliance_set, ComplianceSetStatusP
     permissions=["sys.admin"], description="Update SOC2 or HIPAA readiness status metadata", category="COMPLIANCE")
 
 
-# ── FGA / ENTITLEMENT explainability (authorization & entitlement debugging) ──
-import services.entitlement_explain as _ent_explain_svc
+# ── FGA explainability (authorization debugging) ──
 import services.fga_explain as _fga_explain_svc
 
 
@@ -4213,29 +3821,16 @@ class FGAExplainParams(BaseModel):
     max_depth: int = Field(5, ge=0, le=25)
 
 
-class EntitlementExplainParams(BaseModel):
-    product_id: str
-    feature_key: str
-    user_id: str | None = None
-
-
 async def fga_explain(db, user, **params):
     return await _fga_explain_svc.explain_check(db, **{k: v for k, v in params.items() if k in ("object_type", "object_id", "relation", "subject_type", "subject_id", "namespace", "max_depth")})
 
 
-async def entitlement_explain(db, user, **params):
-    uid = params.get("user_id") or str(user.id)
-    return await _ent_explain_svc.explain_entitlement(db, uid, params["product_id"], params["feature_key"])
-
-
 registry.register("FGA.EXPLAIN", fga_explain, FGAExplainParams, auth_required=True, permissions=["sys.admin"], description="Explain why an FGA relation check passes or fails (authorization debugging)", category="FGA")
-registry.register("ENTITLEMENT.EXPLAIN", entitlement_explain, EntitlementExplainParams, auth_required=True, permissions=["sys.admin"], description="Explain why a user has or lacks a feature entitlement", category="ENTITLEMENT")
 
 
 from schemas.account_tools import (
     AuditSearchParams,
     AuditStatsParams,
-    DownloadPresignParams,
     InvalidateResetTokensParams,
     MfaRegenerateCodesParams,
     UserExportDataParams,
@@ -4243,7 +3838,6 @@ from schemas.account_tools import (
 from services.account_tools import (
     audit_search,
     audit_stats,
-    download_presign,
     export_user_data,
     invalidate_reset_tokens,
     regenerate_mfa_recovery_codes,
@@ -4256,8 +3850,6 @@ async def audit_search_handler(db, user, **params):
 async def audit_stats_handler(db, user, **params):
     return await audit_stats(db, **params)
 
-async def download_presign_handler(db, user, **params):
-    return await download_presign(db, user=user, **params)
 
 async def mfa_regenerate_codes_handler(db, user, **params):
     user_id = _self_or_admin_uid(user, params)
@@ -4277,7 +3869,6 @@ async def invalidate_reset_tokens_handler(db, user, **params):
 
 registry.register("AUDIT.SEARCH", audit_search_handler, AuditSearchParams, auth_required=True, permissions=["audit.read"], description="Search audit logs by command, result, user, or error text", category="AUDIT")
 registry.register("AUDIT.STATS", audit_stats_handler, AuditStatsParams, auth_required=True, permissions=["audit.read"], description="Return audit log aggregate stats", category="AUDIT")
-registry.register("DOWNLOAD.PRESIGN", download_presign_handler, DownloadPresignParams, auth_required=True, description="Generate a short-lived presigned download URL", category="DOWNLOAD")
 registry.register("MFA.REGENERATE_CODES", mfa_regenerate_codes_handler, MfaRegenerateCodesParams, auth_required=True, description="Regenerate recovery codes for the current user", category="MFA")
 registry.register("USER.EXPORT_DATA", user_export_data_handler, UserExportDataParams, auth_required=True, description="Export a user's profile, sessions, and audit data", category="USER")
 registry.register("AUTH.INVALIDATE_RESET_TOKENS", invalidate_reset_tokens_handler, InvalidateResetTokensParams, auth_required=True, permissions=["sys.admin"], description="Invalidate outstanding reset tokens for a user", category="AUTH")
@@ -4406,7 +3997,5 @@ registry.register("HOOK.SECRET.SET", hook_secret_set, HookSecretSetParams, auth_
 registry.register("HOOK.SECRET.LIST", hook_secret_list, HookSecretListParams, auth_required=True, permissions=["sys.admin"], description="List secret keys for an auth hook", category="HOOK")
 registry.register("HOOK.SECRET.DELETE", hook_secret_delete, HookSecretDeleteParams, auth_required=True, permissions=["sys.admin"], description="Delete a secret from an auth hook", category="HOOK")
 registry.register("HOOK.TEMPLATE.LIST", hook_template_list, auth_required=True, permissions=["sys.admin"], description="List available auth hook templates", category="HOOK")
-
-
 
 

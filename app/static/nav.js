@@ -14,7 +14,6 @@
     { href: '/admin', label: 'Dashboard' },
     { href: '/users-ui', label: 'Users' },
     { href: '/teams', label: 'Teams' },
-    { href: '/products', label: 'Products' },
     { href: '/audit', label: 'Audit' },
   ];
 
@@ -32,7 +31,6 @@
     { section: 'Platform' },
     { href: '/hooks', label: 'Auth Hooks' },
     { href: '/flags', label: 'Feature Flags' },
-    { href: '/entitlements', label: 'Entitlements' },
     { href: '/risk', label: 'Risk Engine' },
     { href: '/threat', label: 'Threat Intel' },
     { href: '/onboarding', label: 'Onboarding' },
@@ -57,10 +55,6 @@
     { href: '/fga', label: 'Fine-Grained Authz' },
     { href: '/jit', label: 'JIT Provisioning' },
     { href: '/policy', label: 'Policies' },
-    { section: 'Licensing' },
-    { href: '/licenses', label: 'Licenses' },
-    { href: '/trials', label: 'Trials' },
-    { href: '/offline', label: 'Offline Activation' },
     { section: 'Compliance & Infra' },
     { href: '/domains', label: 'Domain Verification' },
     { href: '/gdpr', label: 'GDPR' },
@@ -68,7 +62,6 @@
     { href: '/keys', label: 'Signing Keys' },
     { href: '/network', label: 'Networks' },
     { href: '/services', label: 'Services' },
-    { href: '/downloads', label: 'Downloads' },
     { href: '/system', label: 'System Admin' },
   ];
 

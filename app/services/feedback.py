@@ -1,8 +1,7 @@
 """In-app feedback: FEEDBACK.SUBMIT (public, called by the apps) and FEEDBACK.LIST (admin).
 
-Works with or without the sales module. Per-IP limits come from the command
-rate limiter. The licence key is never stored: only its SHA-256, and the
-licence id when the key is real and belongs to the product.
+The product slug names a registered app. Per-IP limits come from the command
+rate limiter. A key pasted into the form is never stored: only its SHA-256.
 """
 
 from __future__ import annotations
@@ -16,10 +15,8 @@ import re
 import uuid
 from urllib.parse import quote as _url_quote
 
+from models.app import App
 from models.feedback import Feedback
-from models.license import License
-from models.product import Product
-from sales.launch_offer import offer_status
 from sqlalchemy import select
 from utils.errors import BastionError
 
@@ -35,7 +32,7 @@ _KEY_IN_TEXT = re.compile(r"\b[A-Za-z0-9]{2,16}(?:[\s\-\u2010-\u2015]?[A-Za-z0-9
 def _scrub_key(m: re.Match) -> str:
     """Keys mix letters and digits; plain words in a row do not."""
     text = m.group(0)
-    return "[licence key removed]" if sum(c.isdigit() for c in text) >= 2 else text
+    return "[key removed]" if sum(c.isdigit() for c in text) >= 2 else text
 _EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{1,63}$")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _VERSION_RE = re.compile(r"^[A-Za-z0-9._+\-]{1,64}$")
@@ -58,7 +55,7 @@ def _ip_hash(ip: str | None) -> str | None:
     return hmac.new(k, ip.encode(), hashlib.sha256).hexdigest()
 
 
-def _validate(product_slug, kind, rating, message, app_version, contact_email, license_key) -> dict:
+def _validate(product_slug, kind, rating, message, app_version, contact_email, product_key) -> dict:
     slug = str(product_slug or "").strip().lower()
     if not _SLUG_RE.fullmatch(slug):
         raise FeedbackError("VALIDATION_ERROR", "Invalid product_slug", 422)
@@ -84,10 +81,10 @@ def _validate(product_slug, kind, rating, message, app_version, contact_email, l
         if not _EMAIL_RE.fullmatch(email):
             raise FeedbackError("VALIDATION_ERROR", "Invalid contact email", 422)
     key = None
-    if license_key not in (None, ""):
-        key = str(license_key).strip()
+    if product_key not in (None, ""):
+        key = str(product_key).strip()
         if len(key) > 64 or _CTRL_RE.search(key):
-            raise FeedbackError("VALIDATION_ERROR", "Invalid licence key", 422)
+            raise FeedbackError("VALIDATION_ERROR", "Invalid product key", 422)
     return {"slug": slug, "kind": kind, "rating": rating, "message": msg,
             "app_version": ver, "email": email, "key": key}
 
@@ -98,7 +95,7 @@ async def _send_notice(row: Feedback, redact: str | None, send_email=None) -> No
         return
     msg = row.message
     if redact:
-        msg = msg.replace(redact, "[licence key removed]")
+        msg = msg.replace(redact, "[key removed]")
     head = f"{row.product_slug} {row.kind}" + (f" rating {row.rating}/5" if row.rating else "")
     contact = row.contact_email or "-"
     text = (f"New {head}\nVersion: {row.app_version or '-'}\nContact: {contact}\n"
@@ -123,33 +120,27 @@ async def _send_notice(row: Feedback, redact: str | None, send_email=None) -> No
 
 
 async def submit_feedback(db, *, product_slug, kind, rating=None, message="", app_version=None,
-                          license_key=None, contact_email=None, client_ip=None, ip=None,
+                          product_key=None, contact_email=None, client_ip=None, ip=None,
                           send_email=None) -> dict:
     ip = client_ip or ip
-    v = _validate(product_slug, kind, rating, message, app_version, contact_email, license_key)
-    product = (await db.execute(select(Product).where(Product.slug == v["slug"]))).scalar_one_or_none()
-    if product is None:
-        # Same answer as a stored row, so the command cannot list which products exist.
-        return {"received": True, "id": str(uuid.uuid4()),
-                "launch_offer": await offer_status(db, product_slug=v["slug"])}
+    v = _validate(product_slug, kind, rating, message, app_version, contact_email, product_key)
+    app = (await db.execute(select(App.id).where(App.slug == v["slug"]))).first()
+    if app is None:
+        # Same answer as a stored row, so the command cannot list which apps exist.
+        return {"received": True, "id": str(uuid.uuid4())}
 
     kfp = _key_fp(v["key"]) if v["key"] else None
 
-    license_id = None
-    if v["key"]:
-        lic = (await db.execute(select(License.id, License.app_id).where(License.key == v["key"]))).first()
-        if lic and lic.app_id == product.app_id:
-            license_id = lic.id
-
     message = _KEY_IN_TEXT.sub(_scrub_key, v["message"])
+    if v["key"]:
+        message = message.replace(v["key"], "[key removed]")
     row = Feedback(product_slug=v["slug"], kind=v["kind"], rating=v["rating"], message=message,
-                   app_version=v["app_version"], license_id=license_id, key_hash=kfp,
+                   app_version=v["app_version"], key_hash=kfp,
                    contact_email=v["email"], ip_hash=_ip_hash(ip))
     db.add(row)
     await db.flush()
     await _send_notice(row, v["key"], send_email)
-    return {"received": True, "id": row.id,
-            "launch_offer": await offer_status(db, product_slug=v["slug"])}
+    return {"received": True, "id": row.id}
 
 
 async def list_feedback(db, *, product_slug=None, kind=None, limit=50, offset=0) -> dict:
@@ -161,7 +152,7 @@ async def list_feedback(db, *, product_slug=None, kind=None, limit=50, offset=0)
     rows = (await db.execute(q.limit(limit).offset(offset))).scalars().all()
     return {"items": [{
         "id": r.id, "product_slug": r.product_slug, "kind": r.kind, "rating": r.rating,
-        "message": r.message, "app_version": r.app_version, "license_id": r.license_id,
+        "message": r.message, "app_version": r.app_version,
         "contact_email": r.contact_email, "status": r.status,
         "created_at": r.created_at.isoformat() if r.created_at else None,
     } for r in rows], "limit": limit, "offset": offset}

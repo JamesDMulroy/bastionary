@@ -35,17 +35,6 @@ border-radius:6px;text-decoration:none;display:inline-block">Verify Email</a></p
 <p style="color:#6b7280;font-size:13px">If you did not enable MFA, secure your account immediately
 by resetting your password.</p>""",
     },
-    "license_activation": {
-        "subject": "License Activated — {product_name}",
-        "body": """<h2>License Activated</h2>
-<p>Your license for <strong>{product_name}</strong> is now active.</p>
-<table style="border-collapse:collapse;margin:12px 0">
-<tr><td style="padding:4px 12px;color:#6b7280">Key</td><td style="padding:4px 12px"><code>{license_key}</code></td></tr>
-<tr><td style="padding:4px 12px;color:#6b7280">Plan</td><td style="padding:4px 12px">{plan}</td></tr>
-<tr><td style="padding:4px 12px;color:#6b7280">Expires</td><td style="padding:4px 12px">{expires_at}</td></tr>
-</table>
-<p style="color:#6b7280;font-size:13px">Manage your license at <a href="{portal_url}">{portal_url}</a>.</p>""",
-    },
     "team_invite": {
         "subject": "You've been invited to {team_name}",
         "body": """<h2>Team Invitation</h2>

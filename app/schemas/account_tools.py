@@ -17,11 +17,6 @@ class AuditStatsParams(BaseModel):
     days: int = Field(default=30, ge=1, le=3650)
 
 
-class DownloadPresignParams(BaseModel):
-    license_id: str
-    expires_in: int = Field(default=300, ge=30, le=300)
-
-
 class MfaRegenerateCodesParams(BaseModel):
     user_id: str | None = None
 

@@ -62,7 +62,7 @@ def _ban_duration_minutes(ban_count: int) -> int:
 
 
 def get_rate_limit_for_tier(tier: str | None) -> tuple[int, int]:
-    """Return (max_requests, window_seconds) for a given license tier.
+    """Return (max_requests, window_seconds) for a given rate-limit tier.
 
     A max_requests of 0 means unlimited (caller should skip enforcement).
     """

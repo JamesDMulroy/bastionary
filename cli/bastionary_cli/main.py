@@ -14,11 +14,10 @@ from rich.table import Table
 from bastionary_cli import __version__
 from bastionary_cli.client import BastionaryError, Client
 from bastionary_cli.config import CliConfig
-from bastionary_cli.licensing import offline_app, payment_app, trial_app
 
 app = typer.Typer(
     name="bastionary",
-    help="Bastionary CLI — auth, licensing, providers (and more).",
+    help="Bastionary CLI — auth, mail, providers (and more).",
     no_args_is_help=True,
     rich_markup_mode="rich",
 )
@@ -169,9 +168,6 @@ def commands(prefix: str | None = typer.Argument(None, help="Optional prefix fil
 
 providers_app = typer.Typer(help="Inspect/configure SMS and email providers.")
 app.add_typer(providers_app, name="providers")
-app.add_typer(trial_app, name="trial")
-app.add_typer(payment_app, name="payment")
-app.add_typer(offline_app, name="offline")
 
 
 def _list_providers_table(title: str, items: list[dict]) -> Table:

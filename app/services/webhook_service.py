@@ -23,7 +23,6 @@ logger = logging.getLogger("bastion.webhooks")
 # Valid event types
 EVENT_TYPES = {
     "user.created", "user.updated",
-    "license.activated", "license.deactivated",
     "team.created", "member.added",
     "app.installed", "key.rotated",
     "system.alert",

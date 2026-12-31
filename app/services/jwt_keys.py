@@ -412,7 +412,7 @@ def get_jwks_document() -> dict:
         logger.debug("ignored error", exc_info=True)
 
     try:
-        if alg != "EdDSA":  # licence files are verified with this key: always publish it
+        if alg != "EdDSA":  # secondary tokens are verified with this key: always publish it
             _, ed_pub = get_ed25519_keys()
             ed_key = _ed25519_jwk(ed_pub)
             if not any(k.get("kid") == ed_key["kid"] for k in keys):

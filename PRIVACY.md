@@ -26,7 +26,7 @@ Secrets such as signing keys and stored credentials are encrypted with
 The server only contacts another service when you configure one: an outgoing mail
 relay, a sign-in provider (Google, Microsoft, SAML and others), object storage for
 backups, a location lookup for sign-in checks (`BASTION_GEOIP_LOOKUP_URL`, off unless
-set), or a payment provider if you turn on selling. Each receives only what that
+set). Each receives only what that
 feature needs.
 
 When a password is checked against known breaches, only the first five characters of

@@ -140,11 +140,7 @@ _command_limits: dict[str, tuple[int, int]] = {
     "MFA.VERIFY": (10, 60),             # 10 MFA enable-verify attempts per minute
     "MFA.VALIDATE": (10, 60),           # 10 login MFA-code checks per minute
     "MFA.DISABLE": (10, 60),            # 10 MFA disable attempts per minute
-    "LICENSE.VALIDATE": (10, 60),       # 10 validates per minute per org
-    "LICENSE.ACTIVATE": (1, 60),        # 1 activation per minute per machine (via fingerprint)
-    "LICENSE.DEACTIVATE": (5, 60),      # 5 app deactivations per minute per identity (no login)
     "EXPORT.USERS": (2, 60),            # 2 exports per minute per org
-    "EXPORT.LICENSES": (2, 60),         # 2 exports per minute per org
 }
 
 _limits_lock = threading.Lock()
@@ -162,7 +158,7 @@ def get_command_limit(command: str) -> tuple[int, int] | None:
     Examples:
         get_command_limit("AUTH.LOGIN") -> (5, 60)
         get_command_limit("AUTH.UNKNOWN") -> (5, 60) via "AUTH.*" wildcard
-        get_command_limit("LICENSE.VALIDATE") -> (10, 60)
+        get_command_limit("MFA.VALIDATE") -> (10, 60)
     """
     with _limits_lock:
         # Exact match
@@ -210,7 +206,7 @@ async def check_command_rate_limit(
     Args:
         user_id: User ID from JWT token (optional for anon)
         org_id: Organization ID from JWT or API key (optional)
-        command: Command code (e.g., "LICENSE.VALIDATE")
+        command: Command code (e.g., "MFA.VALIDATE")
 
     Returns:
         (allowed: bool, remaining: int, reset_at: float)
@@ -250,7 +246,7 @@ async def check_command_rate_limit(
             return True, -1, now  # No identity at all — nothing to key on
         limit_key = f"cmd:{command}:{scope}"
     else:
-        # User-level limits for auth/license operations
+        # User-level limits for signed-in operations
         if not user_id:
             return True, -1, now  # No user context, allow
         limit_key = f"cmd:{command}:{user_id}"

@@ -4,8 +4,8 @@ Bastionary Backend — FastAPI entry point
 
 Self-hosted identity platform:
 - Authentication (JWT, MFA, SSO)
-- Licensing (validate, activate, revoke)
-- Product delivery & updates
+- Bastionary Mail (JMAP, IMAP, SMTP)
+- App updates and installs
 - Audit trail & compliance
 """
 
@@ -21,12 +21,9 @@ import sys
 from sentry_init import init_sentry; init_sentry()
 from contextlib import asynccontextmanager
 
-# Import all routers (97 endpoints across auth, licensing, OIDC, SAML, SCIM, admin)
-import commands.definitions
-import commands.offline
-import commands.payments
-import commands.sales
-import commands.trials  # noqa: F401 — trial licences (TRIAL.CREATE/STATUS/EXTEND)
+# Import all routers (auth, OIDC, SAML, SCIM, admin, mail, updates)
+import commands.definitions  # registers the command handlers
+import commands.feedback  # noqa: F401 — FEEDBACK.SUBMIT and FEEDBACK.LIST
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -113,7 +110,6 @@ from routers import (
     discoverable_credentials,
     domain_auto_join,
     domain_verification,
-    downloads,
     dpop,
     dpop_tokens,
     email,
@@ -127,7 +123,6 @@ from routers import (
     enterprise_connections,
     enterprise_portal,
     entities,
-    entitlements,
     execute,
     experiments,
     feature_flags,
@@ -136,7 +131,6 @@ from routers import (
     fga_review,
     fga_service,
     flags,
-    floating_license,
     flow_engine,
     flow_runner,
     gdpr,
@@ -159,12 +153,6 @@ from routers import (
     kerberos_proxy,
     ldap,
     ldap_auth,
-    license,
-    license_crypto,
-    license_crypto_tools,
-    license_file,
-    license_machines,
-    license_transfer,
     login_history,
     m2m,
     m2m_service,
@@ -181,7 +169,6 @@ from routers import (
     mtls_bridge,
     nested_orgs,
     oauth_pkce,
-    offline_license,
     oidc,
     oidc_client_secrets,
     oidc_consent,
@@ -201,8 +188,6 @@ from routers import (
     policy,
     policy_engine,
     presence,
-    product,
-    product_stats,
     profile_pictures,
     progressive_profile,
     prometheus_metrics,
@@ -380,7 +365,7 @@ async def lifespan(app: FastAPI):
 _docs_enabled = settings.debug
 app = FastAPI(
     title="Bastionary",
-    description="Bastionary — self-hosted identity platform: authentication, SSO/SCIM, licensing, and update delivery.",
+    description="Bastionary — self-hosted identity platform: authentication, SSO/SCIM, mail and update delivery.",
     version=settings.app_version,
     docs_url="/api/docs" if _docs_enabled else None,
     redoc_url="/api/redoc" if _docs_enabled else None,
@@ -424,8 +409,6 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/users-ui",            "users.html"),
     ("/teams",               "teams.html"),
     ("/audit",               "audit.html"),
-    # Commerce
-    ("/products",            "products.html"),
     # Security & auth methods
     ("/security",            "security.html"),
     ("/sessions",            "sessions.html"),
@@ -441,7 +424,6 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/mcp-clients",         "mcp-clients.html"),
     ("/agents",              "agents.html"),
     ("/flags",               "flags.html"),
-    ("/entitlements",        "entitlements.html"),
     ("/consent",             "consent.html"),
     ("/flows",               "flows.html"),
     ("/channels",            "channels.html"),
@@ -451,9 +433,6 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/developers",          "developers.html"),
     ("/docs-site",           "developers.html"),
     # Enterprise
-    ("/licenses",            "licenses.html"),
-    ("/trials",              "trials.html"),
-    ("/offline",             "offline.html"),
     ("/saml",                "saml.html"),
     ("/sso-enforcement",     "sso-enforcement.html"),
     ("/enterprise-connections", "enterprise-connections.html"),
@@ -468,7 +447,6 @@ _UI_PAGES: list[tuple[str, str]] = [
     ("/keys",                "keys.html"),
     ("/network",             "network.html"),
     ("/services",            "services.html"),
-    ("/downloads",           "downloads.html"),
     ("/mail",                "mail.html"),
     ("/system",              "system.html"),
     # Auth hooks / SOC 2
@@ -601,12 +579,8 @@ _ALL_API_ROUTERS = (
     teams, organizations, nested_orgs,
     # SSO & Federation
     oidc, saml, saml_catalog, saml_public, enterprise_connections, social_auth,
-    # Licensing
-    license, floating_license, 
-    # Entitlements
-    entitlements, 
-    # Products & Downloads
-    apps, downloads, updates, 
+    # Apps & Updates
+    apps, updates, 
     # Admin & Analytics
     admin, admin_extended, analytics, metrics, experiments, enterprise_portal,
     # Webhooks & Events
@@ -631,8 +605,8 @@ _ALL_API_ROUTERS = (
     # Previously-orphan routers (no explicit mount before)
     auth_hooks, config_mgmt, cross_org, custom_claims, delegated_admin,
     device_auth, domain_verification, fga, fga_model, fga_review, authz_v1, authzen, flags, guest,
-    guest_conversion, home_realm, impersonation, ldap, license_crypto_tools,
-    license_file, messenger_ws, oidc_consent, password_check,
+    guest_conversion, home_realm, impersonation, ldap, 
+    messenger_ws, oidc_consent, password_check,
     progressive_profile, push_notifications, service, session_alerts,
     sms_auth, sms_login, social_unlink, sse, sso_enforcement,
     tenant_isolation, webhook_retention,
@@ -656,17 +630,17 @@ _ALL_API_ROUTERS = (
     dpop_tokens, email_templates, haveibeenpwned,
     org_activity, oidc_client_secrets,
     # Sprint follow-up #8: 5 more thin status routers
-    breached_password_db, license_machines, 
+    breached_password_db, 
     flow_runner,
     # Sprint follow-up #9 — wired
-    discoverable_credentials, license_transfer, 
+    discoverable_credentials, 
     impersonation_guard, url_org_sync,
     # Sprint follow-up #10: 5 more thin status routers
     feature_flags, policy_engine, session_manager,
-    infra_manager, offline_license,
+    infra_manager, 
     # Sprint follow-up #11: 5 more thin status routers
     db_admin, oidc_provider, email_sender,
-    product_stats, sms_mfa,
+    sms_mfa,
     # Sprint follow-up #12: 5 more thin status routers
     m2m_service, par_service, 
     organization_sso,
@@ -677,11 +651,11 @@ _ALL_API_ROUTERS = (
     email_service, mcp_auth, service_manager,
     config_manager, cross_org_collab,
     # Sprint follow-up #15: 5 more thin status routers
-    fga_service, ldap_auth, license_crypto,
+    fga_service, ldap_auth, 
     user_import_export, team,
     # Sprint follow-up #16: 5 more thin status routers
     anomaly_detection, guest_auth, organization,
-    permission, product,
+    permission, 
     # Sprint follow-up #17: 5 more thin status routers
     saml_auth, user,
     compliance_service, consent_service,
@@ -706,18 +680,6 @@ _ALL_API_ROUTERS = (
 )
 for _r in _ALL_API_ROUTERS:
     app.include_router(_r.router, prefix="/api")
-
-# Optional licence sales (docs/LICENCE-SALES.md): both answer 404 unless enabled.
-from sales.routes import page_router as _sales_pages
-from sales.routes import webhook_router as _sales_webhook
-
-app.include_router(_sales_webhook, prefix="/api")
-app.include_router(_sales_pages)
-
-# Seller payment providers (docs/PAYMENTS.md): 404 for any provider not configured.
-from payments.routes import router as _payments_webhook
-
-app.include_router(_payments_webhook, prefix="/api")
 
 # ─────────────────────────────────────────────────────────────────────────
 # Keep: storage, sync, search and realtime for apps (docs/KEEP.md)
@@ -961,7 +923,7 @@ def _percentiles_ms(m: dict) -> dict:
 async def api_info():
     return {
         "service": "Bastionary",
-        "description": "Self-hosted identity platform: authentication, SSO/SCIM, licensing, and update delivery.",
+        "description": "Self-hosted identity platform: authentication, SSO/SCIM, mail and update delivery.",
         "docs": "/api/docs",
         "status": "online",
     }

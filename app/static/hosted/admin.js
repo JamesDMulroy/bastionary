@@ -72,7 +72,6 @@ function renderStats(s) {
   document.getElementById('s-sessions').textContent = s.active_sessions ?? '—';
   document.getElementById('s-new').textContent      = s.new_users_30d ?? '—';
   document.getElementById('s-errors').textContent   = s.error_events_30d ?? '—';
-  document.getElementById('s-licenses').textContent = s.active_licenses ?? '—';
 }
 
 function renderHealthDashboard(d) {

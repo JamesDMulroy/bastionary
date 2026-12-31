@@ -85,7 +85,7 @@ async function loadApps() {
     const apps = d.items || [];
     const sel = $('app-select');
     if (apps.length === 0) {
-      sel.innerHTML = '<option value="">No apps registered — create one in Licenses</option>';
+      sel.innerHTML = '<option value="">No apps registered — create one in App Registry</option>';
     } else {
       sel.innerHTML = '<option value="">Select an app…</option>' +
         apps.map(a => `<option value="${esc(a.id)}">${esc(a.name || a.slug)}</option>`).join('');

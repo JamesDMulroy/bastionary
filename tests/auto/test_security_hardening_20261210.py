@@ -1,7 +1,7 @@
 """Regression tests for the 2026-12-10 security hardening pass.
 
-Each test pins one boundary: a token, webhook or licence action that used to
-reach further than it should.
+Each test pins one boundary: a token or webhook action that used to reach
+further than it should.
 """
 from datetime import UTC, datetime, timedelta
 
@@ -9,12 +9,9 @@ import models  # noqa: F401  Register every relationship target.
 import pytest
 import pytest_asyncio
 from database import Base
-from models.license import License
-from models.license_machine import LicenseMachine
 from models.oidc import OIDCClient
 from models.user import Session, User
-from services import captcha, license_transfer, oidc_provider
-from sqlalchemy import select
+from services import captcha, oidc_provider
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from utils.errors import BastionError
 from utils.security import create_access_token, hash_token
@@ -137,28 +134,3 @@ async def test_captcha_fails_closed_when_verifier_is_unreachable(monkeypatch):
 
     monkeypatch.setattr(captcha, "CAPTCHA_PROVIDER", "no-such-provider")
     assert (await captcha.verify_captcha("any-token"))["success"] is False
-
-
-# ---- licences ----------------------------------------------------------------
-
-def _license(lid: str, **kwargs) -> License:
-    return License(id=lid, user_id="user-a", app_id="app-1", key="SF-" + lid,
-                   key_hash=hash_token("SF-" + lid), status="active", **kwargs)
-
-
-@pytest.mark.asyncio
-async def test_transfer_deactivates_the_previous_owners_machines(db):
-    db.add(_license("lic-t", activation_count=2))
-    db.add_all([
-        LicenseMachine(id="m-1", license_id="lic-t", machine_fingerprint="fp-1", is_active=True),
-        LicenseMachine(id="m-2", license_id="lic-t", machine_fingerprint="fp-2", is_active=True),
-    ])
-    await db.flush()
-
-    await license_transfer.transfer_license(db, "lic-t", "user-a", "user-b")
-    machines = (await db.execute(select(LicenseMachine))).scalars().all()
-    for machine in machines:
-        await db.refresh(machine)
-    assert [m.is_active for m in machines] == [False, False]
-    lic = (await db.execute(select(License).where(License.id == "lic-t"))).scalar_one()
-    assert lic.user_id == "user-b" and lic.activation_count == 0

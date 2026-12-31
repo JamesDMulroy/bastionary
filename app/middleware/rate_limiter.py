@@ -3,15 +3,13 @@
 Provides four layers of rate limiting:
 1. Per-endpoint — applied via @rate_limit decorator on specific routes
 2. Per-IP (anonymous fallback: 60 req/hr, BASTION_RATE_LIMIT_ANONYMOUS_PER_HOUR)
-3. Per-user with license tier support:
+3. Per-user with tier support (admin or standard):
    - signed in:  3,600 req/hr (BASTION_RATE_LIMIT_USER_PER_HOUR)
-   - pro:        1,000 req/hr
-   - enterprise: unlimited
    - admin:      unlimited
 
 Returns 429 with Retry-After header when limits are exceeded.
 All responses include X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset headers.
-Enterprise/admin tier responses include X-RateLimit-Tier: unlimited.
+Admin responses include X-RateLimit-Tier: unlimited.
 """
 
 import logging
@@ -109,7 +107,7 @@ def get_blocked_ips() -> list[str]:
         return sorted(_ip_blocklist)
 
 
-# ── License tier cache ────────────────────────────────────────────────────────
+# ── Rate-limit tier cache ────────────────────────────────────────────────────────
 # Maps user_id -> (tier, cached_at)
 # TTL = 300s so a tier change takes effect within 5 minutes
 _tier_cache: dict[str, tuple[str, float]] = {}
@@ -306,7 +304,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             if not allowed:
                 return _rate_limited_response(ep_max, remaining, reset_at, now)
 
-        # ── 2. Identify user + license tier ───────────────────────────────
+        # ── 2. Identify user + tier ───────────────────────────────────
         user_id = _extract_user_id(request)
         tier = None
         if user_id:
@@ -384,13 +382,9 @@ def _extract_user_id(request: Request) -> str | None:
 
 
 async def _lookup_user_tier(user_id: str) -> str:
-    """Query the DB for the user's highest active license tier.
-
-    Returns the best tier found, or 'free' for authenticated users with no license.
-    """
+    """Return the user's rate-limit tier: 'admin' for a superadmin, else 'free'."""
     try:
         from database import async_session
-        from models.license import License
         from models.user import User
         from sqlalchemy import select
 
@@ -403,25 +397,7 @@ async def _lookup_user_tier(user_id: str) -> str:
             if row and row[0]:
                 return "admin"
 
-            # Find highest active license tier
-            result = await db.execute(
-                select(License.tier).where(
-                    License.user_id == user_id,
-                    License.status == "active",
-                )
-            )
-            tiers = [r[0] for r in result.all()]
-
-            if not tiers:
-                return "free"
-
-            # Rank: enterprise > pro > free/standard
-            tier_rank = {"enterprise": 3, "pro": 2, "free": 1, "standard": 1}
-            best = max(tiers, key=lambda t: tier_rank.get(t, 0))
-            # Normalize "standard" -> "free" for rate limit lookup
-            if best == "standard":
-                return "free"
-            return best
+            return "free"
 
     except Exception:
         logger.exception("tier_lookup_failed user_id=%s", user_id)

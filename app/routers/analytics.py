@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, Query
 from middleware.auth import require_superadmin
 from models.app import App, AppInstall
 from models.audit import ApiKey
-from models.license import License
 from models.team import Team, TeamMember
 from models.user import Session, User
 from sqlalchemy import func, select
@@ -29,16 +28,12 @@ async def analytics_summary(
         total_users = (await db.execute(select(func.count(User.id)))).scalar() or 0
         total_apps = (await db.execute(select(func.count(App.id)))).scalar() or 0
         total_installs = (await db.execute(select(func.count(AppInstall.id)))).scalar() or 0
-        active_licenses = (
-            await db.execute(select(func.count(License.id)).where(License.status == "active"))
-        ).scalar() or 0
         return success_response(
             "ANALYTICS.SUMMARY",
             {
                 "total_users": total_users,
                 "total_apps": total_apps,
                 "total_installs": total_installs,
-                "active_licenses": active_licenses,
             },
         )
     except BastionError as e:
@@ -118,19 +113,6 @@ async def analytics_timeseries(
             for row in (await db.execute(q_installs)).all()
         ]
 
-        # License activations � approximate with License.created_at
-        lic_period = _period_expr(dialect, License.created_at, granularity)
-        q_lic = (
-            select(lic_period, func.count(License.id).label("count"))
-            .where(License.created_at >= start_dt, License.created_at <= end_dt)
-            .group_by(lic_period)
-            .order_by(lic_period)
-        )
-        license_activations = [
-            {"period": str(row[0]), "count": int(row[1])}
-            for row in (await db.execute(q_lic)).all()
-        ]
-
         return success_response(
             "ANALYTICS.TIMESERIES",
             {
@@ -139,7 +121,6 @@ async def analytics_timeseries(
                 "end": end_dt.isoformat(),
                 "registrations": regs,
                 "installs": installs,
-                "license_activations": license_activations,
             },
         )
     except BastionError as e:

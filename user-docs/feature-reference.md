@@ -9,14 +9,6 @@
 - Session management
 - Password policies (history, complexity, expiry)
 
-## Licensing
-- License key generation (SF-XXXX-XXXX-XXXX format)
-- Online and offline validation
-- Machine fingerprint binding
-- Activation/deactivation
-- Grace period support
-- Tier-based feature gating
-
 
 ## Teams & Organizations
 - Team creation and management
@@ -26,10 +18,9 @@
 - Team invitations
 - Cross-org collaboration
 
-## Products & Downloads
-- Product catalog management
-- Version tracking
-- Secure download URLs
+## App Updates
+- Update channels and staged rollouts
+- Delta patches
 - Changelog management
 - Update checking API
 
@@ -51,6 +42,5 @@
 - GDPR data export/deletion
 
 ## Guides
-- [Licensing](licensing.md): register an app, issue licences, trials, entitlements and offline licences.
-- [Selling and updates](selling-and-updates.md): roles, publishing updates, and selling through your own payment provider.
-- [Payment providers](../docs/PAYMENTS.md): provider settings, webhooks and payment commands.
+- [Bastionary Mail](../docs/MAIL.md): mailboxes, JMAP, IMAP and SMTP.
+- [Deployment](../docs/DEPLOYMENT.md): run it on your own server.

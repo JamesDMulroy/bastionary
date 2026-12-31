@@ -31,6 +31,10 @@ _SENSITIVE_SUFFIXES = ("_secret", "_password", "_token", "_code", "_pem", "_key"
 
 # Commands whose bare "code" parameter is a one-time code or an OAuth
 # authorization code, not a permission code.
+# Commands whose "message" is free text from an anonymous sender, which may
+# hold a pasted key; it is kept, scrubbed, in its own table, not in the audit log.
+_FREE_TEXT_COMMANDS = ("FEEDBACK.SUBMIT",)
+
 _ONE_TIME_CODE_PREFIXES = ("AUTH.", "MFA.", "SMS.", "OIDC.", "OAUTH.", "RECOVERY.", "EMAIL_OTP.", "MAGIC.")
 
 
@@ -39,6 +43,8 @@ def _is_sensitive(key: str, command: str = "") -> bool:
     if k in ("public_key", "public_key_pem"):
         return False
     if k in SENSITIVE_FIELDS or k.endswith(_SENSITIVE_SUFFIXES):
+        return True
+    if k == "message" and command.upper() in _FREE_TEXT_COMMANDS:
         return True
     return k == "code" and command.upper().startswith(_ONE_TIME_CODE_PREFIXES)
 

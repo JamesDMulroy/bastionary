@@ -6,18 +6,13 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from models.audit import AuditLog
-from models.license import License
 from models.mfa import MFARecoveryCode
-from models.product import Product
 from models.user import Session, User
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import AuthError, NotFoundError
+from utils.errors import AuthError
 from utils.security import hash_token
 from utils.sql_like import LIKE_ESCAPE, escape_like
-
-from config import get_settings
-from services import download_links
 
 _invalidated_reset_users: dict[str, float] = {}
 
@@ -76,24 +71,6 @@ async def audit_stats(db: AsyncSession, *, days: int = 30) -> dict[str, Any]:
         "by_result": [{"result": r, "count": n} for r, n in result_rows],
         "top_commands": [{"command": c, "count": n} for c, n in command_rows],
     }
-
-
-async def download_presign(db: AsyncSession, *, user: User, license_id: str,
-                           expires_in: int = download_links.MAX_LINK_TTL_SECONDS) -> dict[str, Any]:
-    """DOWNLOAD.PRESIGN: single-use signed serve URL (<= 5 min) for the caller's own active licence."""
-    lic = (await db.execute(select(License).where(
-        License.id == license_id, License.user_id == user.id, License.status == "active",
-    ))).scalar_one_or_none()
-    if lic is None:
-        raise NotFoundError("License", license_id)
-    product = (await db.execute(select(Product).where(Product.app_id == lic.app_id))).scalars().first()
-    if product is None:
-        raise NotFoundError("Product", f"for license {license_id}")
-    settings = get_settings()
-    link = await download_links.issue_link(
-        db, base_url=settings.app_url, secret=settings.jwt_secret, license_id=lic.id,
-        product_id=product.id, user_id=user.id, ttl_seconds=expires_in)
-    return {"license_id": lic.id, "product_id": product.id, **link}
 
 
 async def regenerate_mfa_recovery_codes(db: AsyncSession, *, user_id: str) -> dict[str, Any]:

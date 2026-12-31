@@ -1,8 +1,7 @@
 """In-app survey answers and issue reports (FEEDBACK.SUBMIT).
 
-The licence key is never stored: only its SHA-256 (key_hash) and, when it
-matches a real licence, that licence's id. The client IP is stored only as an
-HMAC.
+A product key pasted into the form is never stored: only its SHA-256
+(key_hash). The client IP is stored only as an HMAC.
 """
 
 import uuid
@@ -23,7 +22,6 @@ class Feedback(Base):
     rating: Mapped[int | None] = mapped_column(Integer, nullable=True)
     message: Mapped[str] = mapped_column(Text, nullable=False, default="")
     app_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    license_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     contact_email: Mapped[str | None] = mapped_column(String(320), nullable=True)
     ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)

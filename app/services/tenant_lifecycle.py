@@ -118,7 +118,7 @@ def export_bundle(tenant_id: str, *, include: list[str] | None = None) -> dict[s
         "id": bundle_id,
         "tenant_id": tenant_id,
         "created_at": _now(),
-        "include": include or ["users", "audit", "licenses", "webhooks"],
+        "include": include or ["users", "audit", "webhooks"],
         "state_at_export": dict(state),
         "manifest_json": json.dumps({"tenant": tenant_id, "sections": include or []}),
         "status": "ready",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Bastionary — auth and licensing. All of it. None of the BS.</title>
+<title>Bastionary — auth and mail. All of it. None of the BS.</title>
 <meta name="description" content="The free, open source auth platform you host yourself. 6 SMS providers, 6 email providers, adaptive risk, SAML, SCIM, WebAuthn, FGA, all in one binary." />
 <link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
@@ -97,14 +97,14 @@
 
 <!-- Hero -->
 <section class="relative z-10 max-w-7xl mx-auto px-8 pt-20 pb-32 text-center fade-in">
-  <span class="pill">v0.4.0 · 399 commands · production-ready</span>
+  <span class="pill">v0.4.0 · free and open source · self-hosted</span>
   <h1 class="mt-8 text-6xl md:text-7xl font-extrabold tracking-tight gradient-text">
-    Auth and licensing.<br/>
+    Auth and mail.<br/>
     <span class="accent-text">All of it. None of the BS.</span>
   </h1>
   <p class="mt-8 text-xl text-white/60 max-w-3xl mx-auto leading-relaxed">
-    Free and open source. Sign-in, enterprise SSO, access control and software
-    licensing behind one API, in one install you host yourself.
+    Free and open source. Sign-in, enterprise SSO, access control and your own
+    mail server behind one API, in one install you host yourself.
   </p>
   <div class="mt-12 flex flex-wrap items-center justify-center gap-4">
     <a href="/login" class="btn-primary">Start free →</a>
@@ -173,13 +173,13 @@
     </div>
     <div class="glass feature-card">
       <div class="text-3xl mb-4">📦</div>
-      <h3 class="text-xl font-semibold mb-2">Products, Downloads & Licenses</h3>
-      <p class="text-white/60 text-sm leading-relaxed">Define products. Gate downloads by license. Manage installs per device. Floating licenses. Entitlements. Update channels.</p>
+      <h3 class="text-xl font-semibold mb-2">App Updates & Installs</h3>
+      <p class="text-white/60 text-sm leading-relaxed">Ship app updates through channels with staged rollouts and delta patches. Track installs per device.</p>
     </div>
     <div class="glass feature-card">
       <div class="text-3xl mb-4">🖥️</div>
       <h3 class="text-xl font-semibold mb-2">Full Admin Dashboard</h3>
-      <p class="text-white/60 text-sm leading-relaxed">55+ built-in admin pages covering all 399 commands: users, teams, audit, webhooks, feature flags, DPoP bindings, JIT provisioning, threat intel, session management, app registry, auth methods, and more — no custom dashboard to build.</p>
+      <p class="text-white/60 text-sm leading-relaxed">55+ built-in admin pages covering every command: users, teams, audit, webhooks, feature flags, DPoP bindings, JIT provisioning, threat intel, session management, app registry, auth methods, and more — no custom dashboard to build.</p>
     </div>
   </div>
 </section>
@@ -189,7 +189,7 @@
   <div class="text-center mb-12">
     <span class="pill">Developer Experience</span>
     <h2 class="mt-6 text-4xl md:text-5xl font-bold gradient-text">One API. Every feature.</h2>
-    <p class="mt-4 text-white/60">A single <code class="text-purple-300">/api/v1/execute</code> endpoint runs all 399 commands. Or use the typed SDK. Or the CLI.</p>
+    <p class="mt-4 text-white/60">A single <code class="text-purple-300">/api/v1/execute</code> endpoint runs every command. Or use the typed SDK. Or the CLI.</p>
   </div>
   <div class="glass rounded-2xl p-2">
     <pre class="code-block"><span class="c"># Switch email provider at runtime — no code changes</span>
@@ -250,7 +250,7 @@ $ <span class="k">curl</span> -X POST https://your-instance/api/v1/execute \
         <tr><td class="font-medium">Adaptive Risk Engine</td><td><span class="check">✓ Built-in</span></td><td><span class="check">✓ (Enterprise)</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
         <tr><td class="font-medium">Policy Engine (OPA-style)</td><td><span class="check">✓</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
         <tr><td class="font-medium">Signing key management</td><td><span class="check">✓ JWK+ACME</span></td><td><span class="check">✓ (managed)</span></td><td><span class="check">✓ (managed)</span></td><td><span class="check">✓ (managed)</span></td></tr>
-        <tr><td class="font-medium">Software licensing</td><td><span class="check">✓ Built-in</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
+        <tr><td class="font-medium">Built-in mail server</td><td><span class="check">✓ Built-in</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
         <tr><td class="font-medium">Admin dashboard</td><td><span class="check">✓ 50+ pages</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td><td><span class="check">✓</span></td></tr>
         <tr><td class="font-medium">Self-hostable</td><td><span class="check">✓</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td><td><span class="x">✗</span></td></tr>
       </tbody>

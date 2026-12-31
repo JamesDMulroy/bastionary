@@ -1,6 +1,6 @@
 # Bastionary
 
-Free, open-source, self-hosted identity, authorization and licensing for your apps.
+Free, open-source, self-hosted identity, authorization and mail for your apps.
 You run it on your own infrastructure and you own your data.
 
 There is no hosted service and nothing to sign up for: you download it and run it on your own
@@ -11,7 +11,6 @@ Bastionary is a FastAPI backend that gives your product:
 - **Authentication**: passwords, JWT access/refresh tokens, MFA (TOTP, email OTP, WebAuthn), magic links, API keys, device flow.
 - **SSO and provisioning**: OIDC (as client and provider), SAML, SCIM 2.0, social login, enterprise connections.
 - **Authorization**: RBAC, ABAC, fine-grained (FGA) policies, teams and organizations, tenant isolation.
-- **Licensing**: license keys, activation and machine binding, floating licenses, entitlements, offline-friendly validation.
 - **Feature flags**: runtime flags and per-tenant overrides.
 - **Audit**: hash-chained audit log, export, retention, security alerts.
 - **Mail**: Bastionary Mail, a web and phone mail client that signs in with Bastionary, in `clients/mail/` (`docs/MAIL.md`).

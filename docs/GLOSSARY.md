@@ -1,7 +1,7 @@
-# Product catalog glossary
+# App catalog glossary
 
-- **Product:** A catalog record defined by the [product model](../app/models/product.py).
-- **Slug:** The product's unique catalog identifier, distinct from display text.
+- **App:** A catalog record defined by the [app model](../app/models/app.py).
+- **Slug:** The app's unique catalog identifier, distinct from display text.
 - **Release:** A versioned build represented by an [app version record](../app/models/app_version.py).
   A source record does not by itself establish that a release was published.
 - **Filter:** A condition narrowing the records shown. No matches does

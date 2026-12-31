@@ -198,19 +198,6 @@ class BastionClient {
   get isAuthenticated() { return !!this.token; }
 
   // ─── Hand-written convenience helpers (kept for back-compat) ────────────
-  async getProducts(isActive = true) { return this.execute('PRODUCT.LIST', { is_active: isActive }); }
-  async getProduct(slug)              { return this.execute('PRODUCT.GET', { slug }); }
-  async getLicenses(page = 1, perPage = 50) { return this.execute('LICENSE.LIST', { page, per_page: perPage }); }
-  async validateLicense(key, machineFingerprint = null) {
-    const params = { key };
-    if (machineFingerprint) params.machine_fingerprint = machineFingerprint;
-    return this.execute('LICENSE.VALIDATE', params);
-  }
-  async activateLicense(key, machineFingerprint) {
-    return this.execute('LICENSE.ACTIVATE', { key, machine_fingerprint: machineFingerprint });
-  }
-  async getDownload(licenseId)        { return this.execute('DOWNLOAD.GET', { license_id: licenseId }); }
-  async getDownloads(page = 1, perPage = 50) { return this.execute('DOWNLOAD.LIST', { page, per_page: perPage }); }
   async getProfile()                  { return this.execute('USER.ME', {}); }
   async updateProfile(params)         { return this.execute('USER.UPDATE', params); }
   async health() {
@@ -316,11 +303,6 @@ const BASTION_COMMANDS = Object.freeze({
     create: 'DOMAIN.CREATE',
     verify: 'DOMAIN.VERIFY',
   }),
-  download: Object.freeze({
-    get: 'DOWNLOAD.GET',
-    list: 'DOWNLOAD.LIST',
-    presign: 'DOWNLOAD.PRESIGN',
-  }),
   dpa: Object.freeze({
     accept: 'DPA.ACCEPT',
     acceptances: 'DPA.ACCEPTANCES',
@@ -352,13 +334,6 @@ const BASTION_COMMANDS = Object.freeze({
     connectionUpdate: 'ENTERPRISE.CONNECTION.UPDATE',
     portalBrandingUpdate: 'ENTERPRISE.PORTAL.BRANDING.UPDATE',
     portalGet: 'ENTERPRISE.PORTAL.GET',
-  }),
-  entitlement: Object.freeze({
-    check: 'ENTITLEMENT.CHECK',
-    explain: 'ENTITLEMENT.EXPLAIN',
-    list: 'ENTITLEMENT.LIST',
-    override: 'ENTITLEMENT.OVERRIDE',
-    set: 'ENTITLEMENT.SET',
   }),
   experiment: Object.freeze({
     assign: 'EXPERIMENT.ASSIGN',
@@ -437,25 +412,6 @@ const BASTION_COMMANDS = Object.freeze({
     revoke: 'KEY.REVOKE',
     rotate: 'KEY.ROTATE',
   }),
-  license: Object.freeze({
-    activate: 'LICENSE.ACTIVATE',
-    checkoutSeat: 'LICENSE.CHECKOUT_SEAT',
-    create: 'LICENSE.CREATE',
-    createFloating: 'LICENSE.CREATE_FLOATING',
-    deactivate: 'LICENSE.DEACTIVATE',
-    deactivateMachine: 'LICENSE.DEACTIVATE_MACHINE',
-    get: 'LICENSE.GET',
-    list: 'LICENSE.LIST',
-    listActiveSeats: 'LICENSE.LIST_ACTIVE_SEATS',
-    listAll: 'LICENSE.LIST_ALL',
-    listMachines: 'LICENSE.LIST_MACHINES',
-    releaseSeat: 'LICENSE.RELEASE_SEAT',
-    revoke: 'LICENSE.REVOKE',
-    rsaSign: 'LICENSE.RSA_SIGN',
-    rsaVerify: 'LICENSE.RSA_VERIFY',
-    transfer: 'LICENSE.TRANSFER',
-    validate: 'LICENSE.VALIDATE',
-  }),
   log: Object.freeze({
     aggregate: 'LOG.AGGREGATE',
   }),
@@ -518,15 +474,6 @@ const BASTION_COMMANDS = Object.freeze({
     get: 'POLICY.GET',
     list: 'POLICY.LIST',
     update: 'POLICY.UPDATE',
-  }),
-  product: Object.freeze({
-    create: 'PRODUCT.CREATE',
-    delete_: 'PRODUCT.DELETE',
-    get: 'PRODUCT.GET',
-    list: 'PRODUCT.LIST',
-    publishUpdate: 'PRODUCT.PUBLISH_UPDATE',
-    stats: 'PRODUCT.STATS',
-    update: 'PRODUCT.UPDATE',
   }),
   profile: Object.freeze({
     completeStep: 'PROFILE.COMPLETE_STEP',

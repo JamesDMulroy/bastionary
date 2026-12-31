@@ -19,13 +19,9 @@ from models.consent import ConsentType, UserConsent
 from models.contact import ContactMessageDB
 from models.device_auth import DeviceAuthGrant
 from models.domain_idp import DomainIdpMapping
-from models.download import Download
-from models.download_entitlement import DownloadEntitlement
-from models.download_link_nonce import DownloadLinkNonce
 from models.email_change import EmailChangeRequest
 from models.email_otp import EmailOTPCode
 from models.enterprise import EnterpriseConnection, LdapDirectoryConfig, ScimGroup
-from models.entitlement import Entitlement, UserEntitlementOverride
 from models.entity import Entity
 from models.execute_idempotency_key import ExecuteIdempotencyKey
 from models.experiment import ExperimentAssignment, ExperimentEvent, ExperimentModel
@@ -33,9 +29,6 @@ from models.feature_flag import FeatureFlagModel, FeatureFlagOverride
 from models.feedback import Feedback
 from models.guest_session import GuestSession
 from models.keep import KeepObject, KeepSearchDoc, KeepSyncCursor, KeepSyncDelta
-from models.launch_offer_claim import LaunchOfferClaim
-from models.license import License
-from models.license_machine import LicenseMachine
 from models.magic_link import MagicLinkToken
 
 # Registered so Base.metadata.create_all() builds these tables at startup, and so
@@ -49,8 +42,6 @@ from models.oidc import OIDCAuthorizationCode, OIDCClient, OIDCClientSecret
 from models.oidc_consent import OidcConsentGrant
 from models.organization import Organization, OrganizationDomain
 from models.permission import Permission, Role, RolePermission, UserRole
-from models.processed_webhook_event import ProcessedWebhookEvent
-from models.product import Product
 from models.runtime_config import RuntimeConfig
 from models.saml import SAMLConfiguration
 from models.security_alert import SecurityAlertCursor, SecurityAlertGroup
@@ -100,13 +91,9 @@ __all__ = [
     "DataProcessingAgreementAcceptance",
     "DeviceAuthGrant",
     "DomainIdpMapping",
-    "Download",
-    "DownloadEntitlement",
-    "DownloadLinkNonce",
     "EmailChangeRequest",
     "EmailOTPCode",
     "EnterpriseConnection",
-    "Entitlement",
     "Entity",
     "ExecuteIdempotencyKey",
     "ExperimentAssignment",
@@ -121,10 +108,7 @@ __all__ = [
     "KeepSearchDoc",
     "KeepSyncCursor",
     "KeepSyncDelta",
-    "LaunchOfferClaim",
     "LdapDirectoryConfig",
-    "License",
-    "LicenseMachine",
     "MFADevice",
     "MFARecoveryCode",
     "MagicLinkToken",
@@ -138,8 +122,6 @@ __all__ = [
     "Organization",
     "OrganizationDomain",
     "Permission",
-    "ProcessedWebhookEvent",
-    "Product",
     "ReadReplica",
     "Role",
     "RolePermission",
@@ -157,7 +139,6 @@ __all__ = [
     "UsedResetToken",
     "User",
     "UserConsent",
-    "UserEntitlementOverride",
     "UserRole",
     "WebhookDelivery",
     "WebhookEndpoint",

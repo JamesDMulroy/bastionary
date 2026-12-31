@@ -62,8 +62,8 @@
   <text x="495" y="302" text-anchor="middle" class="txt label">Audit Engine</text>
   <text x="495" y="320" text-anchor="middle" class="txt sub">Hash-chained events</text>
   <rect x="556" y="278" width="90" height="58" class="box small"/>
-  <text x="601" y="302" text-anchor="middle" class="txt label">License Engine</text>
-  <text x="601" y="320" text-anchor="middle" class="txt sub">Seat · machine · offline</text>
+  <text x="601" y="302" text-anchor="middle" class="txt label">Mail Engine</text>
+  <text x="601" y="320" text-anchor="middle" class="txt sub">JMAP · IMAP · SMTP</text>
   <rect x="503" y="358" width="90" height="42" class="box small"/>
   <text x="548" y="383" text-anchor="middle" class="txt label">Feature Flags</text>
 
@@ -72,7 +72,7 @@
   <path d="M484 486v28c0 8 29 14 64 14s64-6 64-14v-28" stroke="#fff" stroke-width="2" fill="none"/>
   <ellipse cx="548" cy="514" rx="64" ry="13" stroke="#fff" stroke-width="2" fill="none"/>
   <text x="548" y="502" text-anchor="middle" class="txt label">PostgreSQL</text>
-  <text x="548" y="524" text-anchor="middle" class="txt muted">Users · sessions · audit · licenses</text>
+  <text x="548" y="524" text-anchor="middle" class="txt muted">Users · sessions · audit · mail</text>
 
   <rect x="708" y="72" width="142" height="88" class="box"/>
   <path d="M758 111c0-11 8-19 19-19 7 0 13 3 16 8l12 12-9 9-12-12c-3 4-8 7-14 7-7 0-12-5-12-11z" stroke="#fff" stroke-width="2" fill="none"/>

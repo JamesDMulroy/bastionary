@@ -52,12 +52,9 @@ DEFAULT_PERMISSIONS = [
     ("audit.export", "Export audit logs", "audit"),
     ("sys.admin", "System administration", "system"),
     ("key.manage", "Manage API keys", "key"),
-    # License, product, download permissions
-    ("license.manage", "Create, revoke, and manage licenses", "license"),
-    ("license.validate", "Validate license keys", "license"),
-    ("product.manage", "Create, update, and delete products", "product"),
-    ("product.view", "View product catalog", "product"),
-    ("download.manage", "Manage downloads", "download"),
+    # App update permissions
+    ("product.manage", "Publish app updates and set rollouts", "product"),
+    ("product.view", "View apps and updates", "product"),
 ]
 
 DEFAULT_ROLES = [
@@ -66,7 +63,7 @@ DEFAULT_ROLES = [
         "user.read", "user.list", "team.manage", "member.invite",
         "member.remove", "member.manage", "app.manage", "install.manage",
         "role.manage", "audit.read",
-        "license.manage", "product.manage", "download.manage",
+        "product.manage",
     ]),
     ("member", "Standard team member", ["user.read", "team.create", "product.view"]),
     ("viewer", "Read-only access", ["user.read", "product.view"]),

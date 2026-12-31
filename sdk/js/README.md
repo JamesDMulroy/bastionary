@@ -19,7 +19,7 @@ Copy the file into your project. There is no package on npm.
 
 `execute(command, params)` sends `POST /api/v1/execute` with `{"command": ..., "params": {...}}` and returns the reply
 envelope (`{ ok, command, data }`), or throws `BastionError` (with `.code`) when the reply has `ok: false`. Every command
-also has a generated method, grouped by namespace, for example `bastion.license.validate({ key })`.
+also has a generated method, grouped by namespace, for example `bastion.user.me()`.
 
 The client keeps the access and refresh tokens in `localStorage`; when the server answers 401 it uses the refresh token
 once and repeats the call. For a server-to-server caller, pass an API key instead: `new BastionClient(url, { apiKey })`.
