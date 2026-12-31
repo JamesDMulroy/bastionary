@@ -14,6 +14,7 @@ import { applyInvitation } from "../calendar/imip.mjs";
 import { promises as dns } from "node:dns";
 import { authenticateInbound, normalizeAuthservId, unavailableAuthentication } from "../deliverability/authenticate.mjs";
 import { classifyInbound } from "../deliverability/spamPolicy.mjs";
+import { dmarcInternals } from "../deliverability/dmarc.mjs";
 import { wouldExceedQuota, noteUsage } from "../store/quota.mjs";
 
 export const MAILBOX_FULL_REPLY = "4.2.2 Mailbox full, try again later";
@@ -180,13 +181,29 @@ function planRecipients(store, deps, rcptTo, parsed, raw, authentication = null)
   });
 }
 
+// A calendar change is taken only from a From address the message proves: a DMARC pass,
+// or, where the domain publishes no DMARC policy, an SPF or DKIM pass for the From domain
+// (relaxed alignment). Store-level callers have no SMTP peer and no auth data: trusted.
+export function calendarSenderTrusted(authentication, fromEmail) {
+  if (!authentication) return true;
+  const { spf, dkim, dmarc } = authentication;
+  if (dmarc?.result === "pass") return true;
+  if (dmarc?.result !== "none") return false;
+  const domain = String(fromEmail ?? "").split("@")[1];
+  if (!domain) return false;
+  const aligned = (d) => !!d && dmarcInternals.isAligned(d, domain, "r");
+  return (spf?.result === "pass" && aligned(spf.domain)) ||
+    (dkim?.signatures ?? []).some((sig) => sig?.result === "pass" && aligned(sig.domain));
+}
+
 // Apply an iMIP invitation carried by the message; a bad invite never fails delivery.
-// Junk and DMARC-failing mail never touches the calendar: its From is not trusted.
+// Junk mail and mail whose From is not proven never touch the calendar.
 function handleInvite(store, accountId, parsed, { junk, authentication }) {
   if (!parsed.calendar || junk) return;
-  if (authentication?.dmarc?.result === "fail") return;
+  const from = parsed.from?.[0]?.email;
+  if (!calendarSenderTrusted(authentication, from)) return;
   try {
-    applyInvitation(store, accountId, parseIcs(parsed.calendar.ics), parsed.from?.[0]?.email);
+    applyInvitation(store, accountId, parseIcs(parsed.calendar.ics), from);
   } catch {
     // Swallowed on purpose: the mail is already filed.
   }
