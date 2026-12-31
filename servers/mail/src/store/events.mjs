@@ -54,26 +54,31 @@ export function patchEvent(ev, fields) {
 const FAR_FUTURE = 8.64e15; // the largest Date
 const DAY = 86400000;
 const STEP_MS = { secondly: 1000, minutely: 60000, hourly: 3600000, daily: DAY, weekly: 7 * DAY };
-// Worst-case spacing of occurrences for a rule with no BY* parts: a monthly
-// rule on the 31st skips up to 5 months in 12; a yearly Feb 29 can wait 8 years.
-const SPARSE_MS = { monthly: 2 * 31 * DAY, yearly: 8 * 366 * DAY };
+const posInt = (n) => Number.isSafeInteger(n) && n >= 1;
 
 /**
  * When a COUNT rule's last occurrence can start at the latest, or null when
- * the rule's shape (BYMONTHDAY, BYSETPOS, ...) gives no simple bound. The bound
- * is generous: a range search may still return a few extra, never miss one.
+ * the rule's shape gives no simple bound (BYMONTHDAY, BYSETPOS, a month day
+ * some months lack, Feb 29, ...). Generous: a search may return a few extra,
+ * never miss one.
  */
-function countEnd(startMs, r) {
+function countEnd(start, startMs, r) {
   const parts = Object.keys(r).filter((k) => !["@type", "frequency", "interval", "count", "byDay"].includes(k));
-  if (parts.length) return null;
-  const every = (r.interval ?? 1) * r.count;
+  const interval = r.interval ?? 1;
+  if (parts.length || !posInt(interval) || !posInt(r.count)) return null;
+  const every = interval * r.count;
   if (r.byDay) {
-    // Weekly by day: each week holds at least one occurrence.
-    if (r.frequency !== "weekly" || r.byDay.some((d) => d.nthOfPeriod != null)) return null;
+    // Weekly by plain weekday: each week holds at least one occurrence.
+    if (r.frequency !== "weekly" || !Array.isArray(r.byDay) || r.byDay.some((d) => d?.nthOfPeriod != null)) return null;
     return startMs + every * 7 * DAY;
   }
-  const step = STEP_MS[r.frequency] ?? SPARSE_MS[r.frequency];
-  return step ? startMs + every * step : null;
+  if (STEP_MS[r.frequency]) return startMs + every * STEP_MS[r.frequency];
+  // Monthly and yearly repeat on the start's day, which every month has only up to the 28th.
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(String(start));
+  if (!m) return null;
+  if (r.frequency === "monthly" && Number(m[2]) <= 28) return startMs + every * 31 * DAY;
+  if (r.frequency === "yearly" && !(m[1] === "02" && m[2] === "29")) return startMs + every * 366 * DAY;
+  return null;
 }
 
 /**
@@ -92,14 +97,15 @@ export function eventRange(ev) {
     for (const r of rules) {
       if (!r) continue;
       const until = typeof r.until === "string" ? Date.parse(r.until) : NaN;
-      const counted = Number.isInteger(r.count) && r.count > 0 ? countEnd(startMs, r) : null;
+      const counted = Number.isInteger(r.count) && r.count > 0 ? countEnd(ev.start, startMs, r) : null;
       const ruleEnd = Number.isFinite(until) ? until : counted ?? FAR_FUTURE;
       last = Math.max(last, ruleEnd >= FAR_FUTURE ? FAR_FUTURE : ruleEnd + dur + DAY);
     }
     endMs = Math.max(endMs, last);
     const overrides = ev.recurrenceOverrides && typeof ev.recurrenceOverrides === "object" ? ev.recurrenceOverrides : {};
-    for (const o of Object.values(overrides)) {
-      const moved = o && typeof o.start === "string" ? Date.parse(o.start) : NaN;
+    for (const [key, o] of Object.entries(overrides)) {
+      if (!o || (o.start == null && o.duration == null)) continue;
+      const moved = Date.parse(typeof o.start === "string" ? o.start : key);
       if (Number.isFinite(moved)) endMs = Math.max(endMs, moved + durationMs(o.duration ?? ev.duration) + DAY);
     }
   }

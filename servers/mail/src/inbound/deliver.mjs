@@ -189,8 +189,9 @@ export function calendarSenderTrusted(authentication, fromEmail) {
   const { spf, dkim, dmarc } = authentication;
   if (dmarc?.result === "pass") return true;
   if (dmarc?.result !== "none") return false;
-  const domain = String(fromEmail ?? "").split("@")[1];
-  if (!domain) return false;
+  const addr = String(fromEmail ?? "");
+  const domain = addr.slice(addr.lastIndexOf("@") + 1);
+  if (!addr.includes("@") || !domain) return false;
   const aligned = (d) => !!d && dmarcInternals.isAligned(d, domain, "r");
   return (spf?.result === "pass" && aligned(spf.domain)) ||
     (dkim?.signatures ?? []).some((sig) => sig?.result === "pass" && aligned(sig.domain));

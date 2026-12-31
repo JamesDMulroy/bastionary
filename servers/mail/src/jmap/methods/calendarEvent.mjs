@@ -65,7 +65,8 @@ export function createCalendarEventHandlers(store, shared) {
       } catch (err) {
         // The event is saved either way; a failed send must not undo it.
         console.error(`[calendar] ${m.method} for ${id} not sent: ${err?.message ?? err}`);
-        unsent ??= { type: "sendFailed", method: m.method, description: String(err?.message ?? err) };
+        // The detail (relay host, address) stays in the server log.
+        unsent ??= { type: "sendFailed", method: m.method, description: "The mail server could not send the invitation." };
       }
     }
     return unsent;
