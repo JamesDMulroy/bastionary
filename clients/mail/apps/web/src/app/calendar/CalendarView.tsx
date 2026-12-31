@@ -144,13 +144,20 @@ export function CalendarView() {
     setEditing({ event, draft, guestText: draft.guests.join(", ") });
   }
 
-  async function run(task: () => Promise<void>, failure: string) {
+  /** Runs a change; a saved change whose guest email failed still shows a warning. */
+  async function run(
+    task: (onNotSent: (message: string) => void) => Promise<void>,
+    failure: string,
+  ) {
     if (!client) return;
     setBusy(true);
+    let notSent: string | null = null;
     try {
-      await task();
+      await task((message) => {
+        notSent = message;
+      });
       await reload(client, me);
-      setError(null);
+      setError(notSent);
     } catch (err) {
       setError(`${failure} ${err instanceof Error ? err.message : ""}`.trim());
     } finally {
@@ -173,11 +180,12 @@ export function CalendarView() {
       return;
     }
     const organizer = { email: me[0] ?? "" };
-    await run(async () => {
+    await run(async (onNotSent) => {
       await saveEvent(
         client,
         eventFields(draft, organizer, editing.event ?? undefined),
         editing.event?.id,
+        onNotSent,
       );
       setEditing(null);
     }, "Could not save the event.");
@@ -484,8 +492,8 @@ export function CalendarView() {
                     disabled={busy}
                     onClick={() => {
                       const id = editing.event!.id;
-                      void run(async () => {
-                        await deleteEvent(client!, id);
+                      void run(async (onNotSent) => {
+                        await deleteEvent(client!, id, onNotSent);
                         setEditing(null);
                       }, "Could not delete the event.");
                     }}
@@ -503,8 +511,8 @@ export function CalendarView() {
               onClose={() => setViewing(null)}
               onEdit={() => openEdit(viewing.event)}
               onRespond={(status) =>
-                void run(async () => {
-                  await respond(client!, viewing.event, me, status);
+                void run(async (onNotSent) => {
+                  await respond(client!, viewing.event, me, status, onNotSent);
                   setViewing(null);
                 }, "Could not send your reply.")
               }

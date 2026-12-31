@@ -451,11 +451,33 @@ function setResult(
   if (failed) throw new CalendarError(failed.type ?? "serverFail", failed.description);
 }
 
+/** Called when the change was saved but the guests' email was not sent. */
+export type NotSentHandler = (message: string) => void;
+
+/** The plain warning for a saved change whose scheduling email did not go out, or null. */
+export function notScheduledMessage(args: Record<string, unknown>, key: string): string | null {
+  const miss = (
+    args.notScheduled as Record<string, { type?: string; description?: string }> | null | undefined
+  )?.[key];
+  if (!miss) return null;
+  const why =
+    miss.type === "rateLimit"
+      ? "Too many invitations were sent recently; try again later."
+      : (miss.description ?? "The mail server could not send it.");
+  return `Saved, but the guests were not emailed. ${why}`;
+}
+
+function reportNotSent(args: Record<string, unknown>, key: string, onNotSent?: NotSentHandler) {
+  const message = notScheduledMessage(args, key);
+  if (message && onNotSent) onNotSent(message);
+}
+
 /** Creates or updates an event; guests get an invitation or update by email. */
 export async function saveEvent(
   client: CalendarInvoker,
   fields: Omit<CalendarEvent, "id">,
   id?: string,
+  onNotSent?: NotSentHandler,
 ): Promise<string> {
   const set = id ? { update: { [id]: fields } } : { create: { new: fields } };
   const res = await client.invoke([
@@ -464,20 +486,28 @@ export async function saveEvent(
   const args = responseFor(res, "s0");
   if (id) {
     setResult(args, id, "notUpdated");
+    reportNotSent(args, id, onNotSent);
     return id;
   }
   setResult(args, "new", "notCreated");
   const created = (args.created as Record<string, { id?: string }> | null)?.new?.id;
   if (!created) throw new CalendarError("serverFail", "the event was not created");
+  reportNotSent(args, created, onNotSent);
   return created;
 }
 
 /** Deletes an event; if I organized it, guests get a cancellation. */
-export async function deleteEvent(client: CalendarInvoker, id: string): Promise<void> {
+export async function deleteEvent(
+  client: CalendarInvoker,
+  id: string,
+  onNotSent?: NotSentHandler,
+): Promise<void> {
   const res = await client.invoke([
     ["CalendarEvent/set", { destroy: [id], sendSchedulingMessages: true }, "d0"],
   ]);
-  setResult(responseFor(res, "d0"), id, "notDestroyed");
+  const args = responseFor(res, "d0");
+  setResult(args, id, "notDestroyed");
+  reportNotSent(args, id, onNotSent);
 }
 
 /** The participant key that is me on this event, or null. */
@@ -501,6 +531,7 @@ export async function respond(
   event: CalendarEvent,
   me: string[],
   status: Exclude<ParticipationStatus, "needs-action">,
+  onNotSent?: NotSentHandler,
 ): Promise<void> {
   const key = myParticipant(event, me);
   if (!key || !event.participants)
@@ -509,7 +540,7 @@ export async function respond(
     ...event.participants,
     [key]: { ...event.participants[key], participationStatus: status },
   };
-  await saveEvent(client, { ...stripId(event), participants }, event.id);
+  await saveEvent(client, { ...stripId(event), participants }, event.id, onNotSent);
 }
 
 function stripId(e: CalendarEvent): Omit<CalendarEvent, "id"> {

@@ -15,6 +15,7 @@ import {
   expandOccurrences,
   isOrganizer,
   loadCalendar,
+  notScheduledMessage,
   parseGuests,
   respond,
   saveEvent,
@@ -29,7 +30,7 @@ interface Sent {
   raw: string | Uint8Array;
 }
 
-function server(email = "alice@mail.example.net") {
+function server(email = "alice@mail.example.net", mailDown = false) {
   const store = createMemoryStore();
   const account = store.createAccount({ id: `acct-${email}`, email });
   store.addIdentity(account.id, { email });
@@ -38,6 +39,7 @@ function server(email = "alice@mail.example.net") {
   const handlers = createHandlers(store, {
     transport: {
       send: async (m: Sent) => {
+        if (mailDown) throw new Error("connection refused");
         sent.push(m);
         return { code: 250, text: "ok" };
       },
@@ -151,6 +153,50 @@ describe("calendar client", () => {
     await deleteEvent(s.client, id);
     expect(s.sent).toHaveLength(3);
     expect(raw(s.sent[2]!)).toMatch(/method=CANCEL/i);
+  });
+
+  it("saves the event but warns when the invitation email could not be sent", async () => {
+    const s = server("alice@mail.example.net", true);
+    const warnings: string[] = [];
+    const fields = eventFields(
+      draft(s.calendarId, { guests: ["bob@example.com"] }),
+      me,
+      undefined,
+      "UTC",
+    );
+    const id = await saveEvent(s.client, fields, undefined, (m) => warnings.push(m));
+    expect(id).toBeTruthy();
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/^Saved, but the guests were not emailed\./);
+    expect(warnings[0]).not.toMatch(/connection refused/);
+    const data = await loadCalendar(s.client, new Date("2027-02-01T00:00:00Z"));
+    expect(data.events.map((e) => e.id)).toContain(id);
+
+    await deleteEvent(s.client, id, (m) => warnings.push(m));
+    expect(warnings).toHaveLength(2);
+    expect((await loadCalendar(s.client, new Date("2027-02-01T00:00:00Z"))).events).toHaveLength(0);
+  });
+
+  it("gives no warning when the guests were emailed", async () => {
+    const s = server();
+    const warnings: string[] = [];
+    const fields = eventFields(
+      draft(s.calendarId, { guests: ["bob@example.com"] }),
+      me,
+      undefined,
+      "UTC",
+    );
+    await saveEvent(s.client, fields, undefined, (m) => warnings.push(m));
+    expect(s.sent).toHaveLength(1);
+    expect(warnings).toEqual([]);
+  });
+
+  it("explains a rate-limited invitation in plain words", () => {
+    expect(notScheduledMessage({ notScheduled: { e1: { type: "rateLimit" } } }, "e1")).toMatch(
+      /Too many invitations/,
+    );
+    expect(notScheduledMessage({ notScheduled: { e1: { type: "rateLimit" } } }, "e2")).toBeNull();
+    expect(notScheduledMessage({}, "e1")).toBeNull();
   });
 
   it("mails the organizer a REPLY when I accept an invitation", async () => {
