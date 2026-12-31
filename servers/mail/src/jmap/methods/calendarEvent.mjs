@@ -42,18 +42,22 @@ function ownAddresses(store, accountId) {
  * shared: { newUid, transport?, now?, sendGate? }. sendGate is the same outbound
  * budget EmailSubmission uses, so invitations cannot bypass the send limits. With a transport, a set call that passes
  * sendSchedulingMessages: true mails invitations, updates, cancellations and
- * replies to the other people on the event (JMAP Calendars, iMIP).
+ * replies to the other people on the event (JMAP Calendars, iMIP). The event is
+ * saved even when a mail is not sent; the set response then lists it under
+ * notScheduled: { [id]: { type: "rateLimit" | "sendFailed", method, description } }.
  */
 export function createCalendarEventHandlers(store, shared) {
   const now = shared.now ?? (() => Date.now());
   const schedule = async (accountId, before, after, id) => {
-    if (!shared.transport) return;
+    if (!shared.transport) return null;
     const plan = schedulingPlan(before, after, ownAddresses(store, accountId));
     if (plan.sequence != null && after) store.updateEvent(accountId, id, { sequence: plan.sequence });
+    let unsent = null;
     for (const m of plan.messages) {
       const refusal = shared.sendGate?.(accountId, m.to.length);
       if (refusal) {
         console.error(`[calendar] ${m.method} for ${id} not sent: ${refusal}`);
+        unsent ??= { type: "rateLimit", method: m.method, description: String(refusal) };
         continue;
       }
       try {
@@ -61,8 +65,10 @@ export function createCalendarEventHandlers(store, shared) {
       } catch (err) {
         // The event is saved either way; a failed send must not undo it.
         console.error(`[calendar] ${m.method} for ${id} not sent: ${err?.message ?? err}`);
+        unsent ??= { type: "sendFailed", method: m.method, description: String(err?.message ?? err) };
       }
     }
+    return unsent;
   };
   return {
     "CalendarEvent/get": (args, ctx) => {
@@ -137,7 +143,11 @@ export function createCalendarEventHandlers(store, shared) {
           if (before) sends.push([before, null, id]);
         } else notDestroyed[id] = { type: "notFound" };
       }
-      for (const [before, after, id] of sends) await schedule(accountId, before, after, id);
+      const notScheduled = {};
+      for (const [before, after, id] of sends) {
+        const unsent = await schedule(accountId, before, after, id);
+        if (unsent) notScheduled[id] = unsent;
+      }
       return {
         accountId,
         oldState,
@@ -148,6 +158,7 @@ export function createCalendarEventHandlers(store, shared) {
         notCreated: nonEmpty(notCreated),
         notUpdated,
         notDestroyed,
+        ...(Object.keys(notScheduled).length ? { notScheduled } : {}),
       };
     },
   };

@@ -171,9 +171,13 @@ test("invitations spend the account's send budget and stop when it is used up", 
   // Two guests per invite; the hour allows three recipients in all.
   const handlers = createHandlers(store, { transport, now: () => Date.UTC(2027, 0, 1), sendLimits: { perHour: 3 } });
   const create = (k) => dispatch({ using: [], methodCalls: [["CalendarEvent/set", { accountId: account.id, sendSchedulingMessages: true, create: { [k]: { calendarId: cal.id, title: k, start: "2027-01-05T10:00:00", participants: base.participants } } }, "c"]] }, handlers, { accountId: account.id });
-  await create("first");
+  const first = (await create("first")).methodResponses[0][1];
   assert.equal(sent.length, 1);
+  assert.equal(first.notScheduled, undefined, "a sent invite is not reported");
   const second = (await create("second")).methodResponses[0][1];
-  assert.ok(second.created.second.id, "the event is still saved");
+  const id = second.created.second.id;
+  assert.ok(id, "the event is still saved");
   assert.equal(sent.length, 1, "the second invite is over the hourly budget");
+  assert.equal(second.notScheduled[id].type, "rateLimit", "the caller is told the invite was not sent");
+  assert.equal(second.notScheduled[id].method, "REQUEST");
 });
