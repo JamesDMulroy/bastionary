@@ -1,13 +1,19 @@
-trailer: true
-end-of-file: true
-lint: true
-format: true
-end-of-file-fix: true
-[tracing]
-level: DEBUG
-log_file: bastion.log
-[format]
-provider: color
-use_auto_format: true
-[formatters]
-trim_trailing_whitespace: true
+# Install once with `pip install pre-commit && pre-commit install`.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        args: [--fix]

@@ -4,11 +4,14 @@ import asyncio
 import hashlib
 import hmac
 import json
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from utils.ssrf import pinned_async_client, validate_outbound_url
+
+from services.webhooks_outbound import sign_timestamped
 
 
 @dataclass
@@ -76,6 +79,9 @@ async def _deliver_single(
     headers = {
         "Content-Type": "application/json",
         "X-Webhook-Signature": signature,
+        # Timestamped form (t=<unix>,v1=<hex> over "<t>.<body>"): receivers that
+        # check it and the age of t are safe from replayed deliveries.
+        "X-Bastionary-Signature": sign_timestamped(endpoint.secret, payload_bytes, int(time.time())),
         "X-Webhook-Event": event,
         "X-Webhook-Delivery": delivery.id,
     }

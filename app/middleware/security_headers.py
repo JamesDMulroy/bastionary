@@ -2,6 +2,7 @@
 
 import os
 
+from hosted_csp import STRICT_CSP
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
@@ -14,14 +15,22 @@ _DOCS_CSP = (
     "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
     "img-src 'self' data: https://fastapi.tiangolo.com; "
-    "font-src 'self' https://cdn.jsdelivr.net"
+    "font-src 'self' https://cdn.jsdelivr.net; "
+    "object-src 'none'; frame-ancestors 'none'"
 )
 
-# Relaxed CSP for hand-written HTML UI pages (inline styles/scripts, fonts, tailwind, static js)
-_HTML_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+# Every HTML page Bastionary serves loads its scripts from /static (see
+# hosted_csp.py and tests/auto/test_hosted_csp.py), so no page needs inline script.
+_HTML_CSP = STRICT_CSP
 
 # Strict CSP for API endpoints
 _API_CSP = "default-src 'none'; frame-ancestors 'none'"
+
+PERMISSIONS_POLICY = (
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), "
+    "display-capture=(), "
+    "publickey-credentials-create=(self), publickey-credentials-get=(self)"
+)
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -46,6 +55,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if "referrer-policy" not in response.headers:
             response.headers["Referrer-Policy"] = "strict-origin"
         response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+        # Passkeys need publickey-credentials-*; nothing here uses the rest.
+        if "permissions-policy" not in response.headers:
+            response.headers["Permissions-Policy"] = PERMISSIONS_POLICY
 
         # HSTS enabled by default in production (opt-out via DISABLE_HSTS=true)
         if os.getenv("DISABLE_HSTS", "false").lower() != "true":

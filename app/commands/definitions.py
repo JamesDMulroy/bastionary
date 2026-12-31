@@ -4232,7 +4232,7 @@ registry.register("FGA.EXPLAIN", fga_explain, FGAExplainParams, auth_required=Tr
 registry.register("ENTITLEMENT.EXPLAIN", entitlement_explain, EntitlementExplainParams, auth_required=True, permissions=["sys.admin"], description="Explain why a user has or lacks a feature entitlement", category="ENTITLEMENT")
 
 
-from schemas.task12_patch import (
+from schemas.account_tools import (
     AuditSearchParams,
     AuditStatsParams,
     DownloadPresignParams,
@@ -4240,7 +4240,7 @@ from schemas.task12_patch import (
     MfaRegenerateCodesParams,
     UserExportDataParams,
 )
-from services.task12_patch import (
+from services.account_tools import (
     audit_search,
     audit_stats,
     download_presign,

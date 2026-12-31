@@ -285,3 +285,21 @@ def _is_valid_e164(phone: str) -> bool:
         return False
     digits = phone[1:]
     return digits.isdigit() and 7 <= len(digits) <= 14
+
+
+async def check_sms_mfa(user, otp_code) -> dict | None:
+    """Return the SMS MFA challenge for a sign-in that has no code yet, else None."""
+    if not getattr(user, "phone_verified", False):
+        return None
+    metadata = getattr(user, "metadata_json", None) or {}
+    sms_mfa = metadata.get("sms_mfa", {}) or {}
+    if not sms_mfa.get("enrolled"):
+        return None
+    if otp_code:
+        return None
+    phone = getattr(user, "phone_number", "") or ""
+    if len(phone) >= 4:
+        phone_masked = ("*" * (len(phone) - 4)) + phone[-4:]
+    else:
+        phone_masked = "***"
+    return {"mfa_required": True, "mfa_method": "sms", "phone_masked": phone_masked}

@@ -27,6 +27,8 @@ services:
       BASTION_CORS_ORIGINS: ${BASTION_CORS_ORIGINS:-["http://localhost:1420","http://localhost:8400"]}
     ports:
       - "${BASTION_PORT:-8400}:8400"
+    volumes:
+      - app_data:/app/data
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8400/health')"]
       interval: 30s
@@ -36,3 +38,4 @@ services:
 
 volumes:
   postgres_data:
+  app_data:

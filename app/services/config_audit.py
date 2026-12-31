@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from database import Base
 from sqlalchemy import Column, DateTime, String, Text
 from sqlalchemy.ext.asyncio import AsyncSession
+from utils.sql_like import LIKE_ESCAPE, escape_like
 
 
 class ConfigAuditLog(Base):
@@ -90,7 +91,7 @@ async def list_config_changes(
     from sqlalchemy import select as _select
     q = _select(ConfigAuditLog).order_by(ConfigAuditLog.created_at.desc()).limit(limit).offset(offset)
     if command_prefix:
-        q = q.where(ConfigAuditLog.command.like(f"{command_prefix}%"))
+        q = q.where(ConfigAuditLog.command.like(f"{escape_like(command_prefix)}%", escape=LIKE_ESCAPE))
     result = await db.execute(q)
     return [
         {

@@ -14,6 +14,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import AuthError, NotFoundError
 from utils.security import hash_token
+from utils.sql_like import LIKE_ESCAPE, escape_like
 
 from config import get_settings
 from services import download_links
@@ -34,8 +35,8 @@ async def audit_search(db: AsyncSession, *, query: str | None = None, user_id: s
     if result:
         stmt = stmt.where(AuditLog.result == result)
     if query:
-        like = f"%{query}%"
-        stmt = stmt.where(or_(AuditLog.command.ilike(like), AuditLog.error_message.ilike(like)))
+        like = f"%{escape_like(query)}%"
+        stmt = stmt.where(or_(AuditLog.command.ilike(like, escape=LIKE_ESCAPE), AuditLog.error_message.ilike(like, escape=LIKE_ESCAPE)))
 
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar() or 0
     stmt = stmt.order_by(AuditLog.created_at.desc()).offset((page - 1) * per_page).limit(per_page)

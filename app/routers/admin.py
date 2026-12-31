@@ -18,6 +18,7 @@ from services.compliance import (
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import BastionError, NotFoundError, error_response, internal_message, success_response
+from utils.sql_like import LIKE_ESCAPE, escape_like
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -41,9 +42,9 @@ async def admin_list_users(
 
         # Search filter
         if search:
-            _s = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            _s = escape_like(search)
             pattern = f"%{_s}%"
-            filt = or_(User.email.ilike(pattern, escape="\\"), User.username.ilike(pattern, escape="\\"))
+            filt = or_(User.email.ilike(pattern, escape=LIKE_ESCAPE), User.username.ilike(pattern, escape=LIKE_ESCAPE))
             q = q.where(filt)
             count_q = count_q.where(filt)
 
@@ -230,10 +231,10 @@ async def admin_audit_log(
             count_q = count_q.where(AuditLog.user_id == user_id)
 
         if action:
-            _a = action.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            _a = escape_like(action)
             pattern = f"%{_a}%"
-            q = q.where(AuditLog.command.ilike(pattern, escape="\\"))
-            count_q = count_q.where(AuditLog.command.ilike(pattern, escape="\\"))
+            q = q.where(AuditLog.command.ilike(pattern, escape=LIKE_ESCAPE))
+            count_q = count_q.where(AuditLog.command.ilike(pattern, escape=LIKE_ESCAPE))
 
         if result_filter:
             q = q.where(AuditLog.result == result_filter)

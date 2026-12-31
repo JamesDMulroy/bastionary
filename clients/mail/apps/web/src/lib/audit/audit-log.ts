@@ -1,5 +1,5 @@
 // This is a Phase-1 in-memory store: the hash chain is volatile (wiped on restart) and per-process,
-// TODO: persist the chain to a durable append-only store and reload+verify on boot before this is treated as a production audit log.
+// TODO(bastionary, 2026-12-31): persist the chain to a durable append-only store and reload+verify on boot before this is treated as a production audit log.
 import { createHash } from "node:crypto";
 import { logger } from "@/lib/logger";
 

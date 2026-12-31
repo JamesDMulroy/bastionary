@@ -14,24 +14,28 @@ sent through the API. We expose two routes:
                               we still accept the route so the wiring is in
                               place; capability is currently `disabled`.
 
-Security: Resend signs webhook payloads with HMAC-SHA256 over the raw body
-using the webhook signing secret you configure in the Resend dashboard
-(Settings → Webhooks → Signing secret). Set `BASTION_RESEND_WEBHOOK_SECRET`
-in `.env` and we verify every incoming POST. Invalid signatures → 401.
+Security: Resend signs each delivery the Svix way: HMAC-SHA256, keyed with
+the base64 part of the endpoint's "whsec_..." signing secret, over
+"<svix-id>.<svix-timestamp>.<raw body>", sent base64-encoded in the
+svix-signature header as space-separated "v1,<sig>" entries. Set
+BASTION_RESEND_WEBHOOK_SECRET; with no secret every POST is refused. A
+timestamp more than five minutes from now is refused, so a captured delivery
+cannot be replayed later.
 
-Bounce handling: when a `bounced` or `complained` event arrives we mark the
-recipient as suppressed in the `email_suppressions` table so future signups
-don't re-send to a known-dead address. Useful for deliverability score
-maintenance and avoiding a Resend abuse trip.
+Bounces and complaints are logged with the recipient. Bastionary keeps no
+suppression list yet: if ``services.email_suppressions`` is installed, its
+``suppress`` is called for each recipient.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import logging
+import time
 from datetime import UTC
 
-from fastapi import APIRouter, Header, Request
+from fastapi import APIRouter, Request
 from utils.errors import AuthError, ValidationError, success_response
 
 from config import get_settings
@@ -40,40 +44,55 @@ logger = logging.getLogger("bastion.resend_webhook")
 router = APIRouter(prefix="/resend", tags=["resend-webhooks"])
 
 
-def _verify_signature(raw_body: bytes, signature_header: str | None) -> bool:
-    """
-    Verify Resend webhook signature. Resend uses Svix-style signing:
-    `svix-signature` header has format `v1,<base64-hmac>`. We compute
-    HMAC-SHA256(secret, raw_body) and compare in constant time.
-    """
-    settings = get_settings()
-    secret = getattr(settings, "resend_webhook_secret", None)
+SIGNATURE_TOLERANCE_SECONDS = 300
+
+
+def _verify_signature(
+    raw_body: bytes,
+    msg_id: str | None,
+    timestamp: str | None,
+    signature_header: str | None,
+    now: float | None = None,
+) -> bool:
+    """Return True only for a fresh delivery signed with the configured secret."""
+    secret = get_settings().resend_webhook_secret
     if not secret:
-        # No secret configured — log and reject. Fail-closed by default so a
-        # misconfigured deploy can't silently accept forged events.
         logger.warning("resend_webhook_no_secret_configured — rejecting")
         return False
-    if not signature_header:
+    if not (msg_id and timestamp and signature_header):
         return False
-    # svix-signature header is space-delimited list of "v1,<sig>" pairs.
-    expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    try:
+        sent_at = int(timestamp)
+        key = base64.b64decode(secret.removeprefix("whsec_"), validate=True)
+    except ValueError:
+        return False
+    if abs((time.time() if now is None else now) - sent_at) > SIGNATURE_TOLERANCE_SECONDS:
+        return False
+    signed = msg_id.encode() + b"." + timestamp.encode() + b"." + raw_body
+    expected = base64.b64encode(hmac.new(key, signed, hashlib.sha256).digest()).decode()
     for part in signature_header.split():
-        # Accept both "v1,<hex>" (Resend native) and bare hex.
-        if "," in part:
-            _, sig = part.split(",", 1)
-        else:
-            sig = part
-        if hmac.compare_digest(sig.strip(), expected):
+        version, _, sig = part.partition(",")
+        if version == "v1" and hmac.compare_digest(sig, expected):
             return True
     return False
 
 
+async def _signed_json(request: Request) -> dict:
+    raw = await request.body()
+    h = request.headers
+    if not _verify_signature(raw, h.get("svix-id"), h.get("svix-timestamp"), h.get("svix-signature")):
+        raise AuthError("invalid webhook signature")
+    try:
+        payload = await request.json()
+    except Exception:
+        raise ValidationError("invalid JSON body")
+    if not isinstance(payload, dict):
+        raise ValidationError("invalid JSON body")
+    return payload
+
+
 @router.post("/events")
-async def resend_events(
-    request: Request,
-    svix_signature: str | None = Header(default=None, alias="svix-signature"),
-    resend_signature: str | None = Header(default=None, alias="resend-signature"),
-):
+async def resend_events(request: Request):
     """
     Outbound delivery events. Body shape (Resend docs):
       {
@@ -87,14 +106,7 @@ async def resend_events(
         }
       }
     """
-    raw = await request.body()
-    sig = svix_signature or resend_signature
-    if not _verify_signature(raw, sig):
-        raise AuthError("invalid webhook signature")
-    try:
-        payload = await request.json()
-    except Exception:
-        raise ValidationError("invalid JSON body")
+    payload = await _signed_json(request)
 
     event_type = payload.get("type", "")
     data = payload.get("data", {}) or {}
@@ -117,9 +129,8 @@ async def resend_events(
                 await suppress(addr, reason=event_type, source="resend_webhook")
                 logger.info("email_suppressed addr=%s reason=%s", addr, event_type)
         except ImportError:
-            # Suppression table not yet in place — log only, don't error.
-            # Listed as TODO in NEXT-STEPS for follow-up commit.
-            logger.warning("email_suppressions module missing — skipping suppress for %s", recipients)
+            logger.warning("email_bounce_not_suppressed (no suppression list) addrs=%s reason=%s",
+                           recipients, event_type)
         except Exception:
             logger.exception("email_suppress_failed")
 
@@ -127,11 +138,7 @@ async def resend_events(
 
 
 @router.post("/inbound")
-async def resend_inbound(
-    request: Request,
-    svix_signature: str | None = Header(default=None, alias="svix-signature"),
-    resend_signature: str | None = Header(default=None, alias="resend-signature"),
-):
+async def resend_inbound(request: Request):
     """
     Inbound email (replies + support@). Resend POSTs a parsed message:
       {
@@ -150,14 +157,7 @@ async def resend_inbound(
     your sending domain. This route returns 200 OK as a no-op so any test
     POSTs from the dashboard succeed; real routing happens after upgrade.
     """
-    raw = await request.body()
-    sig = svix_signature or resend_signature
-    if not _verify_signature(raw, sig):
-        raise AuthError("invalid webhook signature")
-    try:
-        payload = await request.json()
-    except Exception:
-        raise ValidationError("invalid JSON body")
+    payload = await _signed_json(request)
 
     data = payload.get("data", {}) or {}
     sender = data.get("from", "")

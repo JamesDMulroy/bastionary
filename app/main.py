@@ -64,6 +64,7 @@ from routers import (
     account_lockout,
     account_recovery,
     account_recovery_api,
+    account_tools_service,
     adaptive_mfa,
     admin,
     admin_extended,
@@ -241,7 +242,6 @@ from routers import (
     sso_enforcement,
     step_up_auth,
     structured_logging,
-    task12_patch_service,
     team,
     teams,
     tenant_isolation,
@@ -301,7 +301,9 @@ settings = get_settings()
 try:
     from pythonjsonlogger import jsonlogger as _jsonlogger
     _handler = logging.StreamHandler(sys.stdout)
-    _handler.setFormatter(_jsonlogger.JsonFormatter('%(asctime)s %(name)s %(levelname)s %(message)s'))
+    from utils.request_id import RequestIdFilter
+    _handler.addFilter(RequestIdFilter())
+    _handler.setFormatter(_jsonlogger.JsonFormatter('%(asctime)s %(name)s %(levelname)s %(request_id)s %(message)s'))
     logging.root.setLevel(logging.INFO)
     logging.root.addHandler(_handler)
 except Exception:
@@ -690,7 +692,7 @@ _ALL_API_ROUTERS = (
     home_realm_service, push_notifications_service, data_retention_service,
     audit_retention_service, geographic_session_service,
     # Sprint follow-up #20: 5 more thin status routers
-    app_service, task12_patch_service, email_providers_service,
+    app_service, account_tools_service, email_providers_service,
     sms_providers_service,
     # Wave 5-18 real probes retained (canned 0.5.0-sprint stubs removed, R1)
     cluster_health, kerberos_proxy, mtls_bridge, kafka_acl, oauth_pkce,

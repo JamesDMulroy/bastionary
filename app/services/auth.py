@@ -318,7 +318,7 @@ async def post_authentication_pipeline(
 
     # SMS MFA gate: if user has SMS MFA enrolled and no OTP code was provided, challenge
     try:
-        from services.auth_sms_mfa_patch import check_sms_mfa
+        from services.sms_mfa import check_sms_mfa
         sms_challenge = await check_sms_mfa(user, None)
         if sms_challenge:
             return sms_challenge

@@ -1,10 +1,11 @@
-# Admin typography
+# Console typography
 
-[admin/styles.css](../../admin/styles.css) sets a 14px base on the
-document and 1.6 line height on the body. The body stack is the platform
-system fonts, followed by Segoe UI, Roboto, Helvetica Neue and sans-serif.
-Check the stylesheet for component-specific sizing.
+The hosted console pages load [app/static/fonts/fonts.css](../../app/static/fonts/fonts.css),
+which self-hosts two variable fonts (no third-party font requests):
 
-[app/src/identity.css](../../app/src/identity.css) separately declares
-Public Sans, Cormorant Garamond and JetBrains Mono tokens. This does not
-establish that Admin or any deployed surface loads those fonts.
+- **Inter** for body and interface text, falling back to `system-ui, sans-serif`.
+- **JetBrains Mono** for code, keys and identifiers.
+
+Both are under the SIL Open Font License; see the `LICENSE-*.txt` files in the
+same folder. Sizes and line heights come from Tailwind utility classes in
+[app/static/tailwind.css](../../app/static/tailwind.css).

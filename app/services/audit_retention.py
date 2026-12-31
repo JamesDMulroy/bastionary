@@ -17,6 +17,7 @@ from models.system_settings import AuditLogArchive, AuditRetentionPolicy
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.errors import ValidationError
+from utils.sql_like import LIKE_ESCAPE, escape_like
 
 DEFAULT_RETENTION_DAYS = 365
 
@@ -110,7 +111,7 @@ async def archive_audit(
 
     stmt = select(AuditLog).where(AuditLog.created_at < cutoff)
     if category:
-        stmt = stmt.where(AuditLog.command.like(f"{category}.%"))
+        stmt = stmt.where(AuditLog.command.like(f"{escape_like(category)}.%", escape=LIKE_ESCAPE))
     stmt = stmt.limit(max_rows)
 
     result = await db.execute(stmt)
@@ -169,7 +170,7 @@ async def purge_audit(
     # Count candidates
     count_stmt = select(func.count(AuditLog.id)).where(AuditLog.created_at < cutoff)
     if category:
-        count_stmt = count_stmt.where(AuditLog.command.like(f"{category}.%"))
+        count_stmt = count_stmt.where(AuditLog.command.like(f"{escape_like(category)}.%", escape=LIKE_ESCAPE))
     live_count_result = await db.execute(count_stmt)
     live_candidates = live_count_result.scalar() or 0
 
@@ -177,7 +178,7 @@ async def purge_audit(
     if include_archive:
         a_stmt = select(func.count(AuditLogArchive.id)).where(AuditLogArchive.created_at < cutoff)
         if category:
-            a_stmt = a_stmt.where(AuditLogArchive.command.like(f"{category}.%"))
+            a_stmt = a_stmt.where(AuditLogArchive.command.like(f"{escape_like(category)}.%", escape=LIKE_ESCAPE))
         archive_count_result = await db.execute(a_stmt)
         archive_candidates = archive_count_result.scalar() or 0
 
@@ -199,14 +200,14 @@ async def purge_audit(
     # Destructive path — only executed when caller explicitly opts in.
     live_del = delete(AuditLog).where(AuditLog.created_at < cutoff)
     if category:
-        live_del = live_del.where(AuditLog.command.like(f"{category}.%"))
+        live_del = live_del.where(AuditLog.command.like(f"{escape_like(category)}.%", escape=LIKE_ESCAPE))
     live_result = await db.execute(live_del)
     plan["deleted_live"] = live_result.rowcount or 0
 
     if include_archive:
         arch_del = delete(AuditLogArchive).where(AuditLogArchive.created_at < cutoff)
         if category:
-            arch_del = arch_del.where(AuditLogArchive.command.like(f"{category}.%"))
+            arch_del = arch_del.where(AuditLogArchive.command.like(f"{escape_like(category)}.%", escape=LIKE_ESCAPE))
         arch_result = await db.execute(arch_del)
         plan["deleted_archive"] = arch_result.rowcount or 0
 

@@ -7,4 +7,12 @@ venv/
 *.pem
 .pytest_cache/
 .tmp/
-ADDED-LIST.txt
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+.DS_Store
+*.key
+.env.*
+!.env.example

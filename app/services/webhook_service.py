@@ -16,6 +16,8 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.ssrf import pinned_async_client, validate_outbound_url
 
+from services.webhooks_outbound import sign_timestamped
+
 logger = logging.getLogger("bastion.webhooks")
 
 # Valid event types
@@ -229,6 +231,9 @@ class WebhookService:
         headers = {
             "Content-Type": "application/json",
             "X-Webhook-Signature": signature,
+            # Timestamped form (t=<unix>,v1=<hex> over "<t>.<body>"): receivers that
+            # check it and the age of t are safe from replayed deliveries.
+            "X-Bastionary-Signature": sign_timestamped(endpoint.secret, payload_bytes, int(time.time())),
             "X-Webhook-Event": event_type,
             "User-Agent": "Bastionary-Webhooks/1.0",
         }

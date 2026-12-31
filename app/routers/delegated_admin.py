@@ -22,7 +22,7 @@ from utils.errors import (
 router = APIRouter(prefix="/delegated-admin", tags=["admin", "delegated-admin"])
 
 
-# ── Pydantic v2 models (TODO: move to app/schemas/delegated_admin.py) ──
+# ── Pydantic v2 models (TODO(bastionary, 2026-12-31): move to app/schemas/delegated_admin.py) ──
 
 
 class DelegatedUserUpdateParams(BaseModel):

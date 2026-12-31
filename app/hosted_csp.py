@@ -2,8 +2,8 @@
 
 A page qualifies when its HTML has no inline <script>, no on*= handler attribute and no
 javascript: URL, and the same holds for every /static script it loads (handlers built in
-template strings count). Qualifying pages are served with STRICT_CSP; the rest keep the
-relaxed policy in middleware/security_headers.py until they are converted.
+template strings count). Every page qualifies today, and middleware/security_headers.py
+serves STRICT_CSP for all HTML; tests/auto/test_hosted_csp.py keeps it that way.
 """
 
 import re

@@ -2,6 +2,16 @@
 
 ## Unreleased
 - Bastionary Mail is now part of Bastionary, in `clients/mail/`: a web mail client, an iPhone and Android app and a push relay, signing in with Bastionary accounts. A new admin page, `/mail`, registers both clients and prints their settings (`docs/MAIL.md`). Mail is stored and delivered by Bastionary Mail's own server, `servers/mail/` (JMAP, SMTP in and out, DKIM, SPF and DMARC checks, Sieve filters, calendars), which signs people in with their Bastionary account.
+- Security: passkey registration now decodes the attestation as CBOR and checks the relying-party hash at its real place in the authenticator data. Before, a matching 32-byte run anywhere in the blob was accepted.
+- Security: Resend webhooks are verified the way Resend signs them (Svix: HMAC-SHA256 over id, timestamp and body, five-minute window). The old check could never pass, so every Resend event was refused. Set the secret in `BASTION_RESEND_WEBHOOK_SECRET`.
+- Security: every HTML page is served with the strict content policy (no inline script, no plugins, no framing), and every response gets a `Permissions-Policy` that turns off camera, microphone, location, payment and device access, leaving passkeys on.
+- Security: `%`, `_` and `\` in search text are escaped in every SQL `LIKE` pattern (`utils/sql_like.py`), so a search for `%` no longer matches everything.
+- Webhooks from every delivery path now also carry `X-Bastionary-Signature: t=<unix>,v1=<hex>`, signed over `<t>.<body>`. Check it and reject old timestamps to stop replayed deliveries; `X-Webhook-Signature` is still sent.
+- Error responses carry a `request_id` (the same value as the `X-Security-Request-ID` header), and JSON log lines carry it too, so a reported error can be found in the logs.
+- The Docker image is built in two stages and runs as an unprivileged user, with data under the `/app/data` volume and a health check. `docker-compose.yml` keeps that volume.
+- Removed the unused `deploy/`, `k8s/`, `helm/` and `migrations/` folders, the feature-flag stubs and the old admin prototype. Migrations live in `app/alembic/`.
+- Renamed the `task12_patch` modules to `account_tools`; the routes are under `/account-tools-service`.
+- Added a `pre-commit` setup: private-key and secret scanning (gitleaks), YAML and merge-conflict checks, and ruff.
 
 ## 0.6.0 - 2026-12-28
 - Fixed: a fresh install was missing about 25 tables, among them `auth_hooks`, so every sign-in failed with an internal error. The setup step now creates every table the app defines, migration `a915fa0a2026` adds any table an existing install is missing, and a test fails if a new table is left out.

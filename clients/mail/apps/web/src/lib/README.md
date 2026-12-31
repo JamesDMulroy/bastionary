@@ -1,26 +1,23 @@
-# Purpose
-This directory contains various modules used by the apps/web/src application. The purpose of these modules is to provide a set of reusable components and utilities for building web applications using Python.
+# lib
 
-# Module index
-## models
-- `models/__init__.py`: Initialization for the models module.
-## services
-- `services/__init__.py`: Initialization for the services module.
-- `services/email.py`: Service class for sending and receiving emails.
-## utilities
-- `utilities/__init__.py`: Initialization for the utilities module.
-- `utilities/helpers.py`: Helper functions for general-purpose utilities.
-- `utilities/validators.py`: Validator classes for validating user input.
+Shared TypeScript modules for the Bastionary Mail web app. Each folder holds one concern; tests sit beside the code as `*.test.ts`.
 
-# Conventions
-- All modules have an `__init__.py` file to avoid importing the module as a package.
-- Modules and functions follow PEP 8 conventions for naming and formatting.
-- Use type hints and docstrings to document functions and methods.
-- Follow the "explicit is better than implicit" principle.
+| Path | What it holds |
+| --- | --- |
+| `ai/` | Local, on-device assistance helpers |
+| `audit/` | Client-side audit log entries |
+| `auth/` | Session handling for the browser and the server, safe redirect paths, revoked-token checks |
+| `config/` | Content Security Policy and site settings |
+| `crypto/` | OpenPGP encryption and signing |
+| `jmap/` | JMAP client, mail actions, server-side mailbox moves |
+| `mail/` | Attachments, message bodies, calendar invites, forwarding, identities, app passwords |
+| `privacy/` | Privacy posture and per-tenant overrides |
+| `standards/` | JMAP protocol constants |
+| `theme/` | Theme provider |
+| `api-version.ts` | API version check |
+| `jmap-download.ts` | Attachment downloads served from the app's own origin |
+| `jmap-rate-limit.ts`, `rate-limit.ts` | Per-method and general rate limits |
+| `request-size-limit.ts` | Request body size limit |
+| `logger.ts` | Logging |
 
-# Adding a module
-- Create a new directory within the lib folder for the new module.
-- Create an `__init__.py` file and an initial `__main__.py` file in the new directory.
-- Write the necessary code to provide the desired functionality.
-- Update the `app/src/lib/__init__.py` file to import the new module.
-- Add a reference to the new module in the `app/src/__init__.py` file.
+Add a module as a new file or folder here, import it by path (`@/lib/...`), and put its test beside it.

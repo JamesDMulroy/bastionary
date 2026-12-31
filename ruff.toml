@@ -1,17 +1,12 @@
-# Ruff configuration for Bastionary (B-P3-14 lint debt cleanup, 2026-05-16)
-# Goal: keep ruff check app to a small, honest set of findings.
+# Ruff configuration for Bastionary.
+# Goal: keep `ruff check app` to a small, honest set of findings.
 # Every ignore below is a deliberate, justified false-positive class.
 
 target-version = "py312"
 line-length = 120
 
-# Dead / non-shipped code never imported by the running app: Jimmy-generated
-# stub trees plus a temp scratch dir. Linting them yields hundreds of
-# meaningless F821s. Not part of the production build.
+# Generated migration scripts follow Alembic's template, not our style.
 extend-exclude = [
-    "app/.tmp",
-    "app/services/schemas",
-    "app/services/planned",
     "app/alembic/versions",
 ]
 
@@ -27,8 +22,8 @@ ignore = [
     # E711: SQLAlchemy Column == None generates SQL IS NULL. Intentional in ORM
     # query expressions. Rewriting to "is None" breaks the query.
     "E711",
-    # E712: SQLAlchemy Column == True generates SQL = true. CLAUDE.md mandates
-    # active=true. False positive in ORM query context.
+    # E712: SQLAlchemy Column == True generates SQL = true, used for
+    # active == True filters. False positive in ORM query context.
     "E712",
     # E741: a few short-lived loop locals named l. Pure style.
     "E741",

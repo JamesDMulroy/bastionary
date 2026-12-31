@@ -70,7 +70,7 @@ has no Google button.
 ## Self-hosting
 
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): PostgreSQL, systemd, nginx, TLS.
-- `Dockerfile` and `docker-compose.yml`; Kubernetes manifests in `k8s/` and `helm/`.
+- `Dockerfile` and `docker-compose.yml` (API plus PostgreSQL 16; the image runs as an unprivileged user).
 - [docs/DOCKER-QUICKSTART.md](docs/DOCKER-QUICKSTART.md): one-command install with Docker Compose; [docs/QUICKSTART.md](docs/QUICKSTART.md): first steps after install.
 - Client libraries for Python and JavaScript/TypeScript: [docs/SDKS.md](docs/SDKS.md); any AuthZEN client works too ([docs/AUTHZEN.md](docs/AUTHZEN.md)).
 
@@ -82,7 +82,7 @@ pytest tests -q
 ```
 
 A few tests need PostgreSQL and are skipped or error unless `TEST_DATABASE_URL` is set (see `tests/auto/test_security_alerts.py`).
-Layout: the application is `app/` (`main.py`, `routers/`, `services/`, `models/`, `schemas/`, `commands/`), which is what the Dockerfile builds; `admin/` is the admin console, `cli/` the command-line client.
+Layout: the application is `app/` (`main.py`, `routers/`, `services/`, `models/`, `schemas/`, `commands/`), which is what the Dockerfile builds; the admin console is `app/hosted/` with its scripts in `app/static/hosted/`, and `cli/` is the command-line client.
 Browser client: [sdk/js/](sdk/js/) (one file, no dependencies, no package to install).
 Docs: [docs/](docs/), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md).
 

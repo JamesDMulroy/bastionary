@@ -61,6 +61,9 @@ def _b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data)
 
 
+_CBOR_SIMPLE = {20: False, 21: True, 22: None}
+
+
 def _decode_cbor_minimal(data: bytes) -> tuple[object, int]:
     """Tiny single-purpose CBOR decoder sufficient for COSE_Key maps.
 
@@ -119,7 +122,30 @@ def _decode_cbor_minimal(data: bytes) -> tuple[object, int]:
             offset += used
             out_map[k] = v
         return out_map, offset
+    if major == 7 and minor in _CBOR_SIMPLE:  # false, true, null
+        return _CBOR_SIMPLE[minor], 1
     raise ValueError(f"Unsupported CBOR major type: {major}")
+
+
+def _auth_data_from_attestation(attestation_bytes: bytes, rp_id: str) -> bytes:
+    """Return authData from a CBOR attestationObject, checked against rp_id.
+
+    The object is decoded as the map {"fmt", "attStmt", "authData"}, so bytes
+    an attacker places inside attStmt (an x5c certificate, an extension) can
+    never be mistaken for authenticator data.
+    """
+    try:
+        attestation, used = _decode_cbor_minimal(attestation_bytes)
+    except (ValueError, IndexError, UnicodeDecodeError) as exc:
+        raise AuthError("Invalid attestationObject encoding") from exc
+    if used != len(attestation_bytes) or not isinstance(attestation, dict):
+        raise AuthError("Invalid attestationObject encoding")
+    auth_data = attestation.get("authData")
+    if not isinstance(auth_data, bytes) or len(auth_data) < 37:
+        raise AuthError("Authenticator data missing or too short")
+    if not hmac.compare_digest(auth_data[:32], hashlib.sha256(rp_id.encode()).digest()):
+        raise AuthError("Authenticator data is for a different relying party")
+    return auth_data
 
 
 def _verify_cose_signature(public_key_b64: str, signature: bytes, signed_payload: bytes) -> None:
@@ -284,31 +310,15 @@ async def verify_registration(
     if client_data.get("origin") != rp_origin:
         raise AuthError(f"Origin mismatch: expected {rp_origin}, got {client_data.get('origin')}")
 
-    # Decode attestationObject (simplified — we accept "none" attestation)
+    # Decode attestationObject. The attestation statement itself is not
+    # verified ("none" attestation policy); only authData is used.
     attestation_b64 = response.get("response", {}).get("attestationObject", "")
     try:
         attestation_bytes = _b64url_decode(attestation_b64)
     except Exception as exc:
         raise AuthError(f"Invalid attestationObject: {exc}") from exc
 
-    # Extract authenticator data from attestation object.
-    # For "none" attestation with CBOR, we do a simplified extraction:
-    # The authData starts after the CBOR map overhead. We look for the
-    # rpIdHash (32 bytes of SHA-256 of rp_id) as a marker.
-    # TODO(security): replace substring scan with proper CBOR decode of
-    # attestationObject — see Step B finding. Substring search can be tricked
-    # by an attacker who places the rp_id_hash bytes earlier in the attestation
-    # blob (e.g. inside an x5c cert or extension), causing authData parsing to
-    # start at the wrong offset. cbor2 is not yet in requirements.txt; add it
-    # and parse {"fmt", "attStmt", "authData"} explicitly. The minimal CBOR
-    # decoder _decode_cbor_minimal in this file already supports the major
-    # types needed and could be reused here.
-    rp_id_hash = hashlib.sha256(rp_id.encode()).digest()
-    auth_data_start = attestation_bytes.find(rp_id_hash)
-    if auth_data_start < 0:
-        raise AuthError("Could not locate authenticator data in attestation object")
-
-    auth_data = attestation_bytes[auth_data_start:]
+    auth_data = _auth_data_from_attestation(attestation_bytes, rp_id)
 
     # Parse authData: rpIdHash(32) + flags(1) + signCount(4) + [attestedCredData]
     if len(auth_data) < 37:

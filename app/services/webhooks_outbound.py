@@ -58,7 +58,7 @@ def _now() -> float:
     return time.time()
 
 
-def _sign(secret: str, body: bytes, timestamp: int) -> str:
+def sign_timestamped(secret: str, body: bytes, timestamp: int) -> str:
     """Compute the v1 HMAC signature header.
 
     Format: ``t=<unix>,v1=<hexdigest>`` over ``f"{t}.{body.decode()}"``.
@@ -132,7 +132,7 @@ async def _deliver_once(sub: dict[str, Any], event: str, payload: dict[str, Any]
         "Content-Type": "application/json",
         "X-Bastionary-Event": event,
         "X-Bastionary-Tenant": sub["tenant_id"],
-        "X-Bastionary-Signature": _sign(sub["secret"], body, ts),
+        "X-Bastionary-Signature": sign_timestamped(sub["secret"], body, ts),
     }
     delivery_id = str(uuid.uuid4())
     record = {

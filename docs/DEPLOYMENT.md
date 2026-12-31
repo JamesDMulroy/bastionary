@@ -27,10 +27,10 @@ EOF
 
 ## 3. Deploy Code
 
-From the repository root, package the root requirements file, application modules, migration/seed scripts, and project metadata needed by the runtime:
+From the repository root, package the root requirements file, application modules (migrations live in `app/alembic/`), seed scripts, and project metadata needed by the runtime:
 
 ```bash
-tar -czf bastionary.tar.gz requirements.txt alembic.ini app/ migrations/ scripts/ --exclude="__pycache__" --exclude="*.db" --exclude="venv" --exclude=".env"
+tar -czf bastionary.tar.gz requirements.txt alembic.ini app/ scripts/ --exclude="__pycache__" --exclude="*.db" --exclude="venv" --exclude=".env"
 scp bastionary.tar.gz user@server:/tmp/
 ```
 

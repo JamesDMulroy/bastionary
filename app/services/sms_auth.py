@@ -16,6 +16,7 @@ from sqlalchemy import Boolean, DateTime, String, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 from utils.errors import AuthError, ValidationError
+from utils.sql_like import LIKE_ESCAPE, escape_like
 
 logger = logging.getLogger("bastion.sms_auth")
 
@@ -141,7 +142,7 @@ async def sms_login(db: AsyncSession, phone: str, code: str) -> dict:
         # Ensure uniqueness
         from sqlalchemy import func as sqlfunc
         count = (await db.execute(
-            select(sqlfunc.count(User.id)).where(User.username.like(f"{safe_username}%"))
+            select(sqlfunc.count(User.id)).where(User.username.like(f"{escape_like(safe_username)}%", escape=LIKE_ESCAPE))
         )).scalar() or 0
         if count:
             safe_username = f"{safe_username}_{count}"

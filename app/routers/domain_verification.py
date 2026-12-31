@@ -4,7 +4,7 @@ Wires up the real async service in services/domain_verification.py and also
 exposes a DNS-lookup-based verification endpoint for the classic
 `verify_domain` (domain + txt_record) call that desktop clients may use.
 
-TODO: Factor Pydantic models into app/schemas/domain_verification.py.
+TODO(bastionary, 2026-12-31): factor the Pydantic models into app/schemas/domain_verification.py.
 """
 
 import services.domain_verification as domain_svc
@@ -19,7 +19,7 @@ from utils.errors import BastionError, error_response, success_response
 router = APIRouter(prefix="/domain-verification", tags=["domain-verification", "sso"])
 
 
-# ── Pydantic v2 models (TODO: move to app/schemas/domain_verification.py) ──
+# ── Pydantic v2 models ──
 
 
 class CreateVerificationParams(BaseModel):

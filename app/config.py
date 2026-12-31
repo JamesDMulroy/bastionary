@@ -106,6 +106,8 @@ class Settings(BaseSettings):
     cloudflare_email_token: str = ""
     cloudflare_from: str = ""
     resend_from: str = ""
+    # Signing secret of the Resend webhook endpoint ("whsec_...").
+    resend_webhook_secret: str = ""
 
     # SMS — multi-provider
     sms_provider: str = "http"  # http | twilio | vonage | aws_sns | messagebird | plivo

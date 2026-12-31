@@ -1,18 +1,20 @@
-# Admin color tokens
+# Console colors
 
-The HTML Admin pages load [admin/styles.css](../../admin/styles.css).
-This reference describes that stylesheet, not a contrast audit.
+The hosted console pages in [app/hosted/](../../app/hosted/) are styled with
+Tailwind utility classes compiled into
+[app/static/tailwind.css](../../app/static/tailwind.css), plus a few
+arbitrary color values in the page markup. These are the values in use:
 
-| Token | Admin value | Use |
-| --- | --- | --- |
-| `--bg-body` | `#0f0c0a` | Main surface |
-| `--bg-sidebar` | `#1a1512` | Sidebar |
-| `--text-primary` | `#f5f0ec` | Default foreground |
-| `--accent` | `#e8702a` | Accent |
-| `--accent-hover` | `#f07838` | Accent hover |
-| `--success` | `#05c48e` | Success |
-| `--warning` | `#f5a623` | Warning |
-| `--danger` | `#e84e4e` | Error |
+| Value | Use |
+| --- | --- |
+| `#0f0c0a` | Page background |
+| `#fafafa` | Default text |
+| `#e8702a` | Accent: primary buttons, links, checkbox `accent-color` |
+| `#f4a56a` | Light accent: headings, highlighted text |
+| `#86efac` | Success |
+| `#fcd34d` | Warning |
+| `#fca5a5` | Error |
+| `#7dd3fc` | Information |
 
-The separate [identity stylesheet](../../app/src/identity.css) is not the
-source of the values in this table.
+Some pages also set the accent as an RGB triplet, `--accent: 232 112 42`, on
+`:root`. This page describes the markup; it is not a contrast audit.
