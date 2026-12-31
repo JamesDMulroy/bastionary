@@ -69,7 +69,12 @@ def _issue_oidc_access_token(user_id: str, extra: dict, expires_minutes: int | N
 
 
 def get_discovery_document() -> dict:
-    """Return the OpenID Connect discovery document (.well-known/openid-configuration)."""
+    """Return the OpenID Connect discovery document (.well-known/openid-configuration).
+
+    Every URL listed here must be a real route (tests/auto/test_discovery_endpoints_resolve.py).
+    No registration_endpoint: client registration is superadmin-only, not open
+    RFC 7591 dynamic registration, so it is not advertised to clients.
+    """
     s = get_settings()
     issuer = _get_issuer()
     return {
@@ -78,9 +83,9 @@ def get_discovery_document() -> dict:
         "token_endpoint": f"{issuer}/api/oidc/token",
         "userinfo_endpoint": f"{issuer}/api/oidc/userinfo",
         "jwks_uri": f"{issuer}/api/oidc/jwks",
-        "registration_endpoint": f"{issuer}/api/oidc/register",
         "revocation_endpoint": f"{issuer}/api/oidc/revoke",
         "introspection_endpoint": f"{issuer}/api/oidc/introspect",
+        "end_session_endpoint": f"{issuer}/api/oidc/logout",
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token", "client_credentials"],
         "subject_types_supported": ["public"],
@@ -92,7 +97,7 @@ def get_discovery_document() -> dict:
             "preferred_username", "picture", "nonce", "auth_time",
         ],
         "code_challenge_methods_supported": ["S256"],
-        "pushed_authorization_request_endpoint": f"{issuer}/api/par/create",
+        "pushed_authorization_request_endpoint": f"{issuer}/api/oauth/par",
         "require_pushed_authorization_requests": False,
     }
 
@@ -160,8 +165,8 @@ async def create_client(
     A public client (public=True) gets no secret and must use S256 PKCE; it is
     for apps that cannot keep a secret, such as a phone app.
     The plaintext client_secret is returned ONCE — only its hash is stored. The
-    discovery document advertises this as registration_endpoint; the route gates
-    it to superadmins (controlled IdP, not open dynamic registration).
+    route gates it to superadmins (controlled IdP, not open dynamic
+    registration), so the discovery document does not advertise it.
     """
     if not client_name or not client_name.strip():
         raise ValidationError("client_name is required")

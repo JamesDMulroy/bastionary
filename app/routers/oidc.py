@@ -31,7 +31,6 @@ router = APIRouter(prefix="/oidc", tags=["oidc"])
 async def discovery():
     """OpenID Connect discovery document."""
     doc = oidc_svc.get_discovery_document()
-    doc["end_session_endpoint"] = doc.get("issuer", "") + "/api/oidc/logout"
     doc["frontchannel_logout_supported"] = True
     doc["backchannel_logout_supported"] = True
     doc["backchannel_logout_session_supported"] = True
@@ -53,7 +52,7 @@ async def register_client(
     user: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Register a new OIDC client (NXT-36 F5 — the advertised registration_endpoint).
+    """Register a new OIDC client (NXT-36 F5; superadmin-only, so not advertised in discovery).
 
     Superadmin-gated (controlled IdP, not open RFC 7591 dynamic registration).
     Body: {client_name, redirect_uris: [..]|str, scopes?, require_consent?,
