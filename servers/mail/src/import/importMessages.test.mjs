@@ -64,3 +64,26 @@ test("garbage mixed with valid messages only skips the garbage", () => {
   assert.deepEqual(result, { imported: 2, skipped: 1 });
   assert.equal(allEmails(store, accountId).length, 2);
 });
+
+test("imported mail keeps its own date as the received time", () => {
+  const { store, accountId, mailboxId } = setup();
+  importMessages(store, accountId, mailboxId, [raw(1)]);
+  const [e] = allEmails(store, accountId);
+  assert.equal(e.receivedAt, Date.parse("Mon, 06 Jul 2026 09:00:00 +0000"));
+});
+
+test("different messages that share a Message-ID are all imported", () => {
+  const { store, accountId, mailboxId } = setup();
+  const a = raw(1);
+  const b = a.replace("Body 1", "Body 1, a second alert");
+  assert.deepEqual(importMessages(store, accountId, mailboxId, [a, b]), { imported: 2, skipped: 0 });
+  assert.deepEqual(importMessages(store, accountId, mailboxId, [a, b]), { imported: 0, skipped: 2 });
+});
+
+test("a message with no Message-ID is imported once", () => {
+  const { store, accountId, mailboxId } = setup();
+  const noId = raw(4).replace("Message-ID: <import-4@example.com>\r\n", "");
+  assert.ok(!/Message-ID/.test(noId));
+  assert.deepEqual(importMessages(store, accountId, mailboxId, [noId]), { imported: 1, skipped: 0 });
+  assert.deepEqual(importMessages(store, accountId, mailboxId, [noId]), { imported: 0, skipped: 1 });
+});
