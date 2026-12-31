@@ -16,3 +16,9 @@ coverage/
 *.key
 .env.*
 !.env.example
+
+# Editors and local archives
+.idea/
+.vscode/
+_archive/
+*.swp

@@ -29,7 +29,7 @@ class AwsSesAdapter(EmailProvider):
         import boto3  # type: ignore
         s = self._settings()
         region = getattr(s, "aws_ses_region", None) or getattr(s, "aws_region", None) or "us-east-1"
-        sender = from_addr or getattr(s, "aws_ses_from", None) or "noreply@bastionary.dev"
+        sender = from_addr or getattr(s, "aws_ses_from", None) or "noreply@example.com"
         try:
             client = boto3.client(
                 "ses",

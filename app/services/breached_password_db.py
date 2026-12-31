@@ -33,7 +33,7 @@ async def get_breach_count(password: str) -> int:
 
     Returns 0 if the password is clean or if the HIBP API is unavailable.
     """
-    sha1 = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+    sha1 = hashlib.sha1(password.encode("utf-8"), usedforsecurity=False).hexdigest().upper()
     prefix = sha1[:5]
     suffix = sha1[5:]
 

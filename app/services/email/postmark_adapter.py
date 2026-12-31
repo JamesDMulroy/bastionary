@@ -26,7 +26,7 @@ class PostmarkAdapter(EmailProvider):
     async def send(self, *, to, subject, html, text=None, from_addr=None, reply_to=None) -> EmailResult:
         import httpx
         s = self._settings()
-        sender = from_addr or getattr(s, "postmark_from", None) or "noreply@bastionary.dev"
+        sender = from_addr or getattr(s, "postmark_from", None) or "noreply@example.com"
         payload = {
             "From": sender,
             "To": to,

@@ -14,6 +14,8 @@
 - Removed the unused `deploy/`, `k8s/`, `helm/` and `migrations/` folders, the feature-flag stubs and the old admin prototype. Migrations live in `app/alembic/`.
 - Renamed the `task12_patch` modules to `account_tools`; the routes are under `/account-tools-service`.
 - Added a `pre-commit` setup: private-key and secret scanning (gitleaks), YAML and merge-conflict checks, and ruff.
+- The default first administrator is now `admin@example.com` (a reserved example domain), and the built-in fallback sender for the SES, Postmark, Resend and SendGrid adapters is `noreply@example.com`. The old defaults used `bastionary.dev`, a domain nobody controls. Set `BASTION_SUPERADMIN_EMAIL` and your provider's sender address; security alerts are still not sent while the administrator address is a default.
+- A `Makefile` for common tasks (`make help`), and new sections in `docs/DEPLOYMENT.md`: restoring a backup, rolling back a release, monitoring, and suggested service levels. `CONTRIBUTING.md` now covers the release process, and `docs/BRANCH-PROTECTION.md` describes how `main` is protected.
 
 ## 0.6.0 - 2026-12-28
 - Fixed: a fresh install was missing about 25 tables, among them `auth_hooks`, so every sign-in failed with an internal error. The setup step now creates every table the app defines, migration `a915fa0a2026` adds any table an existing install is missing, and a test fails if a new table is left out.
@@ -43,3 +45,5 @@
 - `docker-compose.yml` no longer ships default secrets: `BASTION_JWT_SECRET` and `BASTION_SUPERADMIN_PASSWORD` must be set.
 - `WEBHOOK.REGISTER` answers `VALIDATION_ERROR` with the reason for a refused URL or unknown event, instead of an internal error.
 - Removed the hosted-service billing, payment, subscription, trial and affiliate code.
+
+Versions before 0.6.0 were never published, so there are no earlier entries.

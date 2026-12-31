@@ -26,7 +26,7 @@ class SendGridAdapter(EmailProvider):
     async def send(self, *, to, subject, html, text=None, from_addr=None, reply_to=None) -> EmailResult:
         import httpx
         s = self._settings()
-        sender = from_addr or getattr(s, "sendgrid_from", None) or getattr(s, "smtp_from", None) or "noreply@bastionary.dev"
+        sender = from_addr or getattr(s, "sendgrid_from", None) or getattr(s, "smtp_from", None) or "noreply@example.com"
         content = [{"type": "text/html", "value": html}]
         if text:
             content.insert(0, {"type": "text/plain", "value": text})

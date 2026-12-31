@@ -124,7 +124,7 @@ def score_password(password: str) -> dict:
 
 async def check_breach(password: str) -> dict:
     """Check password against HaveIBeenPwned using k-anonymity (only sends first 5 chars of SHA1)."""
-    sha1 = hashlib.sha1(password.encode()).hexdigest().upper()
+    sha1 = hashlib.sha1(password.encode(), usedforsecurity=False).hexdigest().upper()
     prefix, suffix = sha1[:5], sha1[5:]
 
     try:

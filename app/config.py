@@ -184,7 +184,7 @@ class Settings(BaseSettings):
     guest_token_expire_hours: int = 24
 
     # Superadmin bootstrap
-    superadmin_email: str = "admin@bastionary.dev"
+    superadmin_email: str = "admin@example.com"
     superadmin_password: str = "CHANGE-ME"
 
     # Session-bound access tokens: a first-party access JWT without a `sid`

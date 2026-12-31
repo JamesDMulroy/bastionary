@@ -11,7 +11,7 @@ Bastionary is free, open-source software that you host yourself. Everything belo
    (PowerShell: `$env:BASTION_DEBUG="true"; $env:BASTION_SUPERADMIN_PASSWORD="choose-a-password"; uvicorn main:app --port 8400`).
    Debug mode is for your own machine only, never for a server other people can reach, and the administrator password must be 12 or more characters and used nowhere else. Debug mode is needed for a first run: with it off, the server refuses to start while `BASTION_JWT_SECRET` and `BASTION_SUPERADMIN_PASSWORD` still have their insecure defaults.
 4. Check health with `curl http://localhost:8400/health`. A healthy response is `{"status":"ok"}`.
-5. The first start sets up an empty database by itself: tables, default roles and permissions, and the first administrator, `admin@bastionary.dev` (set `BASTION_SUPERADMIN_EMAIL` to change it) with the password from `BASTION_SUPERADMIN_PASSWORD`. If that password is unset, no administrator is created; set it and start again. Sign in at `http://localhost:8400/login`.
+5. The first start sets up an empty database by itself: tables, default roles and permissions, and the first administrator, `admin@example.com` (set `BASTION_SUPERADMIN_EMAIL` to change it) with the password from `BASTION_SUPERADMIN_PASSWORD`. If that password is unset, no administrator is created; set it and start again. Sign in at `http://localhost:8400/login`.
 6. A SQLite database is created automatically at `app/bastion.db` (beside `app/config.py`). For a real deployment, set `BASTION_DATABASE_URL` to a PostgreSQL SQLAlchemy async URL, for example `postgresql+asyncpg://bastionary:password@db-host:5432/bastionary`.
 
 ## Your first API call

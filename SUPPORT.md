@@ -11,4 +11,11 @@ no hosted service and no paid support plan.
 - **Found a security hole?** Do not open a public issue. Follow
   [SECURITY.md](SECURITY.md).
 
+Questions and bugs go to the issue tracker on the project's forge. Security fixes
+are handled on a best-effort basis as described in [SECURITY.md](SECURITY.md).
+
+There is no status page because there is no hosted service. Each operator monitors
+their own install. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), `/health`, and
+`/metrics`.
+
 Pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).

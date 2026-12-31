@@ -41,7 +41,7 @@ curl http://localhost:8400/health
 ```
 
 The first start on an empty database sets everything up: tables, default roles and permissions, and the first
-administrator. Sign in at `http://localhost:8400/login` with `admin@bastionary.dev` (change it with
+administrator. Sign in at `http://localhost:8400/login` with `admin@example.com` (change it with
 `BASTION_SUPERADMIN_EMAIL`) and the password you set. Use a long password you use nowhere else: if `BASTION_SUPERADMIN_PASSWORD` is unset or shorter
 than 12 characters, no administrator is created; set it and start again.
 

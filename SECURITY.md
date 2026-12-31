@@ -2,17 +2,13 @@
 
 ## Supported Versions
 
-| Version | Supported |
-|---------|-----------|
-| 0.6.x (current) | Yes |
-| < 0.6.0 | No |
+Version 0.6.x receives security fixes. Older versions do not.
 
 ## Reporting a Vulnerability
 
-**Do not open a public issue for security vulnerabilities.**
+Use GitHub private vulnerability reporting: **https://github.com/JamesDMulroy/bastionary/security/advisories/new**
 
-Report security issues privately with GitHub private vulnerability reporting: **https://github.com/JamesDMulroy/bastionary/security/advisories/new**
-(also published at https://bastionary.com/.well-known/security.txt)
+Do not open a public issue for a security vulnerability. This is the only private reporting channel.
 
 Include:
 - Description of the vulnerability
@@ -20,8 +16,23 @@ Include:
 - Potential impact
 - Your name/handle (for credit, if desired)
 
-We respond within **48 hours** and aim to patch within **7 days** for critical issues.
-Researchers who responsibly disclose will be credited in release notes.
+## Response
+
+Volunteer maintainers handle reports on a best-effort basis. There is no paid SLA. We aim to acknowledge a report within 48 hours where possible. We target a fix for critical issues within 7 days. Other fixes are targeted for the next release.
+
+## Coordinated disclosure
+
+Please allow 90 days for coordinated disclosure, or disclose earlier once a fix is released. We will credit the reporter in the CHANGELOG if they want credit.
+
+## Scope
+
+In scope are code in this repository (`app/`, `cli/`, `sdk/`, `clients/mail`, and `servers/mail`) and the published container image.
+
+Out of scope are someone else's deployment or its configuration, bastionary.com (a static site), volumetric denial of service, social engineering, findings that require a compromised host or admin account, and missing best-practice headers with no demonstrated impact.
+
+## Safe harbour
+
+We will not take legal action over good-faith research within this policy. Test only against your own install.
 
 ## Security Controls
 
@@ -69,4 +80,3 @@ pip-audit --requirement requirements.txt
 ```
 
 Run it before every release and in your own CI.
-

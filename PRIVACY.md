@@ -1,33 +1,61 @@
 # Privacy
 
-Bastionary is software you install and run yourself. Whoever runs a server is
-responsible for the data on it and for telling their own users how it is handled.
+Effective date: 31 December 2026.
 
-## What the project collects
+Bastionary collects nothing for the project. It has no telemetry, phone-home
+requests, or analytics. Whoever runs an install is the controller of the data in
+that install.
 
-Nothing. The software sends no telemetry, usage statistics or crash reports to the
-project or to anyone else. There are no accounts with the project, no sign-up and no
-hosted service.
+## What an install stores
 
-## What your server stores
+An install stores data in the operator's database and the `/app/data` volume. It
+may store:
 
-Your server keeps what it needs to work, in the database and storage folder you
-configure:
+- accounts and profile fields;
+- password hashes;
+- MFA factors;
+- sessions;
+- audit log entries;
+- consent records; and
+- mail, when Bastionary Mail is used.
 
-- accounts: email address, name, password hash, sign-in factors and sessions;
-- audit records of sign-ins and administrative changes;
-- mail, contacts, calendars and files that your users store in it.
+## Retention
 
-Secrets such as signing keys and stored credentials are encrypted with
-`BASTION_ENCRYPTION_KEY`.
+These are the defaults and setting names in the application code:
 
-## Outside services
+| Data | Default | Setting |
+|---|---:|---|
+| Audit logs | 90 days | No `BASTION_*` setting; `AUDIT_LOG_RETENTION_DAYS` in `app/services/data_retention.py` |
+| Revoked or expired sessions | 60 days | No `BASTION_*` setting; `SESSION_RETENTION_DAYS` in `app/services/data_retention.py` |
+| FGA decision logging | Enabled | `BASTION_FGA_LOG_DECISIONS` |
+| FGA decision log period | 30 days | `BASTION_FGA_DECISION_LOG_DAYS` |
 
-The server only contacts another service when you configure one: an outgoing mail
-relay, a sign-in provider (Google, Microsoft, SAML and others), object storage for
-backups, a location lookup for sign-in checks (`BASTION_GEOIP_LOOKUP_URL`, off unless
-set). Each receives only what that
-feature needs.
+The retention service deletes audit logs older than 90 days and revoked sessions
+older than 60 days when its purge runs. The named application code does not show
+automatic deletion for the other data listed above; it is kept until the operator
+or the user deletes it.
 
-When a password is checked against known breaches, only the first five characters of
-its SHA-1 hash are sent to the Have I Been Pwned range service. The password itself never leaves your server.
+## User rights
+
+The GDPR routes support export at `GET /gdpr/me/export` and deletion at
+`DELETE /gdpr/me/data`. With the default API prefix, these are
+`/api/v1/gdpr/me/export` and `/api/v1/gdpr/me/data`.
+
+Users can view and change their consent at `GET /consent/me` and
+`POST /consent/me`; sending `granted: false` withdraws consent. Consent history is
+available at `GET /consent/me/history`.
+
+Users correct their own profile with the `USER.UPDATE` command, sent to
+`POST /api/v1/execute`.
+
+## Contact
+
+For data in an install, contact the operator of that install. For the project,
+use GitHub private vulnerability reporting:
+https://github.com/JamesDMulroy/bastionary/security/advisories/new
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-12-31 | Rewritten to list retention, rights and contact. |

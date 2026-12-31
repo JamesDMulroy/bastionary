@@ -1,0 +1,80 @@
+# Bastionary source gates on the private Forgejo runner.
+#
+# The runner is a host executor on a shared production host and has no memory
+# limit of its own, so every Python step runs through `capped`: at most 3 GiB of
+# address space, nice 15 and idle I/O priority. The job never builds containers
+# or the mail web client (a Next.js build is too heavy for that host); build
+# those on a workstation with `make check` and `pnpm build` before a release.
+#
+# No pull_request trigger: the host executor must never run untrusted code. A
+# member pushes a reviewed contribution to a branch, and it is tested here.
+name: ci
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+concurrency:
+  group: bastionary-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  gates:
+    runs-on: [linux, prod2]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, pinned by commit
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Python environment
+        run: |
+          work=$(mktemp -d)
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          uv venv -q -p /usr/local/bin/python3.12 "$work/venv"
+          VIRTUAL_ENV="$work/venv" uv pip install -q -r requirements.txt -r requirements-dev.txt pip-audit==2.9.0
+          echo "$work/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Lint
+        run: ruff check --output-format concise .
+
+      - name: Security lint (high severity blocks)
+        run: bandit -q -r app -lll -x app/alembic
+
+      - name: Type check (may not get worse)
+        run: |
+          # Baseline 2026-12-31: 325 errors. Lower MYPY_BASELINE as they are fixed.
+          MYPY_BASELINE=325
+          out=$(mypy app 2>&1 || true)
+          n=$(printf '%s\n' "$out" | sed -n 's/^Found \([0-9]*\) error.*/\1/p')
+          n=${n:-0}
+          echo "mypy errors: $n (baseline $MYPY_BASELINE)"
+          if [ "$n" -gt "$MYPY_BASELINE" ]; then printf '%s\n' "$out" | tail -40; exit 1; fi
+
+      - name: Tests
+        run: |
+          capped() ( ulimit -v 3145728; exec nice -n 15 ionice -c 3 "$@" )
+          capped python -m pytest -q -p no:cacheprovider tests
+
+      - name: Migrations build a fresh database
+        run: |
+          capped() ( ulimit -v 3145728; exec nice -n 15 ionice -c 3 "$@" )
+          export BASTION_DATABASE_URL="sqlite+aiosqlite:///$WORK/fresh.db"
+          export BASTION_JWT_SECRET=$(python -c 'import secrets; print(secrets.token_hex(32))')
+          export BASTION_SUPERADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+          export BASTION_ENCRYPTION_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')
+          capped alembic upgrade head
+          capped alembic current
+
+      - name: Dependency audit
+        run: |
+          pip-audit -r requirements.txt --progress-spinner off
+          npm --prefix servers/mail audit --audit-level=high
+
+      - name: Secret scan (history; reviewed false positives in .gitleaksignore)
+        run: gitleaks git --redact --no-banner .
+
+      - name: Clean up
+        if: always()
+        run: rm -rf "$WORK"

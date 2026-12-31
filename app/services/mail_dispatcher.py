@@ -32,7 +32,7 @@ async def prepare_delivery(job, user) -> PreparedDelivery:
                        "html": render_template("welcome"), "text": None, "from_addr": sender, "reply_to": None}
     elif job.kind in {"security_privileged_signin", "security_repeated_denial"}:
         recipient = settings.superadmin_email
-        if not isinstance(recipient, str) or not recipient.strip() or recipient.strip().casefold() == "admin@bastionary.dev":
+        if not isinstance(recipient, str) or not recipient.strip() or recipient.strip().casefold() in {"admin@example.com", "admin@bastionary.dev"}:
             raise ValueError("security_recipient_not_configured")
         safe_id = html.escape(str(job.user_id or job.id), quote=True)
         safe_time = html.escape(str(job.created_at_utc), quote=True)

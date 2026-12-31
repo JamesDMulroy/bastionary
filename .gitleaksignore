@@ -1,0 +1,33 @@
+# Reviewed gitleaks findings that are not secrets (2026-12-31).
+# Every entry is a placeholder or test fixture: YOUR_API_KEY / YOUR_API_TOKEN /
+# YOUR_ACCESS_TOKEN in curl examples, admin:PASSWORD in docs/MAIL.md, fake JWT
+# fixtures, a dummy webhook secret in a test mock, and the PGP "BEGIN ... KEY
+# BLOCK" marker template in clients/mail/.../crypto/pgp.ts.
+# Add a line here only after checking the value by hand. Never list a real secret:
+# remove it from history and rotate it instead.
+8e003e9bc70a576e49d8bac9fb0ec54626badfa1:docs/MAIL.md:curl-auth-user:70
+8e003e9bc70a576e49d8bac9fb0ec54626badfa1:docs/MAIL.md:curl-auth-user:71
+55df5de38a5683a965c81a2caaf7f4b45cf33be8:clients/mail/apps/web/src/lib/crypto/pgp.ts:private-key:138
+cccfc7480fd5681aa95680d9ded94a4b2030dcaf:clients/mail/apps/web/src/lib/crypto/pgp.ts:private-key:138
+cccfc7480fd5681aa95680d9ded94a4b2030dcaf:clients/mail/tests/fixtures/bastionaryclaims-interface-typed-view-of-the-veri.json:generic-api-key:3
+cccfc7480fd5681aa95680d9ded94a4b2030dcaf:clients/mail/tests/fixtures/bastionaryclaims-interface-typed-view-of-the-veri.json:generic-api-key:20
+cccfc7480fd5681aa95680d9ded94a4b2030dcaf:clients/mail/tests/fixtures/bastionaryclaims-interface-typed-view-of-the-veri.json:generic-api-key:37
+f25f52046b5d288a7e3f5ebe0075ac907325501f:app/hosted/api-keys.html:curl-auth-header:203
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:64
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:76
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:88
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/tenant/ONBOARDING.md:curl-auth-header:46
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/tenant/ONBOARDING.md:curl-auth-header:55
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/tenant/ONBOARDING.md:curl-auth-header:69
+73520de0085720ea4bfbe22278a368ddecb689b9:docs/tenant/ONBOARDING.md:curl-auth-header:74
+73520de0085720ea4bfbe22278a368ddecb689b9:tests/integration/guest-anonymous-auth-temporary-jwt-tokens-with-li.py:generic-api-key:7
+73520de0085720ea4bfbe22278a368ddecb689b9:tests/mocks/webhook_retention_mock.py:generic-api-key:20
+2b357a42c1f2165c97b2a1e3e84da7cde825b3dd:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:64
+2b357a42c1f2165c97b2a1e3e84da7cde825b3dd:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:76
+2b357a42c1f2165c97b2a1e3e84da7cde825b3dd:docs/cdn/ORIGIN-SHIELD.md:curl-auth-header:88
+debd97de1180700e4fc104e1940113e47ef86de6:docs/tenant/ONBOARDING.md:curl-auth-header:46
+debd97de1180700e4fc104e1940113e47ef86de6:docs/tenant/ONBOARDING.md:curl-auth-header:55
+debd97de1180700e4fc104e1940113e47ef86de6:docs/tenant/ONBOARDING.md:curl-auth-header:69
+debd97de1180700e4fc104e1940113e47ef86de6:docs/tenant/ONBOARDING.md:curl-auth-header:74
+debd97de1180700e4fc104e1940113e47ef86de6:tests/integration/guest-anonymous-auth-temporary-jwt-tokens-with-li.py:generic-api-key:7
+debd97de1180700e4fc104e1940113e47ef86de6:tests/mocks/webhook_retention_mock.py:generic-api-key:20

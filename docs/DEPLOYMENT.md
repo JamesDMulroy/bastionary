@@ -147,3 +147,63 @@ Create and upload a refreshed archive using the command in section 3, unpack it 
 sudo journalctl -u bastionary -n 100
 sudo -u postgres pg_dump bastionary > /backups/bastionary.sql
 ```
+
+## Restore from a backup
+
+Backups from `scripts/backup.sh` use names such as `bastionary_YYYYMMDD_HHMMSS.sql.gz`.
+Stop the service, recreate the database, restore the dump, run the migrations, start the service, and check `/health`:
+
+```bash
+sudo systemctl stop bastionary
+sudo -u postgres dropdb bastionary
+sudo -u postgres createdb -O bastionary bastionary
+gunzip -c bastionary_YYYYMMDD_HHMMSS.sql.gz | sudo -u postgres psql --set ON_ERROR_STOP=1 bastionary
+RUN="sudo systemd-run --quiet --wait --pipe -p User=bastionary -p EnvironmentFile=/opt/bastionary/.env -p WorkingDirectory=/opt/bastionary"
+$RUN /opt/bastionary/venv/bin/alembic upgrade head
+sudo systemctl start bastionary
+curl -i https://bastionary.yourdomain.com/health
+```
+
+Test a restore on a spare machine before you need it.
+
+## Rollback
+
+Take a backup before every upgrade, so you always have a way back.
+
+To roll back, stop the service, put the previous release tag (or its archive) in place, and reinstall its requirements. If the release you are leaving changed the schema, downgrade the database with the section 5 `$RUN` command **while the newer code is still in place**, because only the newer code has the migration that knows how to undo itself. Then start the old code:
+
+```bash
+sudo systemctl stop bastionary
+$RUN /opt/bastionary/venv/bin/alembic downgrade <revision>   # only if the schema changed
+git -C /opt/bastionary checkout <previous-tag>
+/opt/bastionary/venv/bin/pip install -r /opt/bastionary/requirements.txt
+sudo systemctl start bastionary
+```
+
+A downgrade can lose data added since that revision. If unsure, restore the backup taken before the upgrade instead.
+
+## Monitoring
+
+`/health` returns `{"status":"ok"}`. `/health/live` checks that the process is alive. `/health/ready` checks the database. `scripts/healthcheck.sh` uses `BASTIONARY_URL` and can run from cron or an uptime checker.
+
+`/metrics` is off unless `BASTION_METRICS_TOKEN` is set. When it is enabled, send the `X-Metrics-Token` header. Add `?format=prom` or use `Accept: text/plain` for Prometheus text. Metrics include `bastionary_uptime_seconds` and the login counters.
+
+Follow service logs with:
+
+```bash
+sudo journalctl -u bastionary -f
+```
+
+## Service levels
+
+These suggested SLIs and starting targets are for a self-hosted install:
+
+| SLI | Starting target |
+| --- | --- |
+| Availability of `/health/ready` | 99.9% monthly |
+| Login latency p95 | Under 500 ms |
+| Failed-login ratio | Alert on a sudden rise |
+| Backup age | Under 26 hours |
+| Restore tested | Every quarter |
+
+These are starting points to tune, not promises.

@@ -31,7 +31,7 @@ class HIBPResult:
 
 
 def sha1_password(password: str) -> str:
-    return hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+    return hashlib.sha1(password.encode("utf-8"), usedforsecurity=False).hexdigest().upper()
 
 
 async def check_password(password: str, timeout_s: float = 5.0) -> HIBPResult:

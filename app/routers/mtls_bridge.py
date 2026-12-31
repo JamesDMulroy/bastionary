@@ -88,7 +88,7 @@ def _load_peer_cert(request: Request) -> x509.Certificate | None:
 def _cert_to_dict(cert: x509.Certificate) -> dict[str, Any]:
     der = cert.public_bytes(serialization.Encoding.DER)
     sha256 = hashlib.sha256(der).hexdigest()
-    sha1 = hashlib.sha1(der).hexdigest()
+    sha1 = hashlib.sha1(der, usedforsecurity=False).hexdigest()
     sans: list[str] = []
     try:
         san_ext = cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME)
