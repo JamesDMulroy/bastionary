@@ -2,6 +2,12 @@
 // recipient's calendar. REQUEST / PUBLISH create or update, CANCEL cancels,
 // REPLY records an attendee's answer. A VEVENT with RECURRENCE-ID changes one
 // occurrence of a series and never replaces the series itself.
+//
+// Who may change what (anyone can put any ORGANIZER in an attachment):
+// - a new event is taken only from its own organizer (sender = ORGANIZER);
+// - an update or cancel only from the organizer stored on the event;
+// - a REPLY changes only the replying attendee's own answer.
+// The sender is the message's From address; delivery skips junk and DMARC fails.
 
 import { eventFieldsFromParsed, groupByUid, overridePatch, sequenceOf, validAttendees } from "./eventFields.mjs";
 
@@ -19,11 +25,19 @@ function defaultCalendarId(store, accountId) {
   return store.createCalendar(accountId, { name: "Personal", isDefault: true }).id;
 }
 
-function applyReply(store, accountId, existing, ev) {
+const lower = (v) => (typeof v === "string" ? v.trim().toLowerCase() : "");
+
+function storedOrganizer(existing) {
+  const owner = Object.values(existing.participants ?? {}).find((p) => p?.roles?.owner);
+  return lower(owner?.email);
+}
+
+function applyReply(store, accountId, existing, ev, sender) {
   const participants = { ...existing.participants };
   let changed = false;
   for (const a of validAttendees(ev)) {
     const email = a.email.toLowerCase();
+    if (email !== sender) continue;
     const key = Object.keys(participants).find((k) => String(participants[k]?.email).toLowerCase() === email);
     if (!key || typeof a.partstat !== "string") continue;
     participants[key] = { ...participants[key], participationStatus: a.partstat.toLowerCase() };
@@ -46,11 +60,13 @@ function applyInstance(store, accountId, method, existing, inst) {
   return { action: method === "CANCEL" ? "cancelled-occurrence" : "updated-occurrence", eventId: existing.id };
 }
 
-function applyGroup(store, accountId, method, uid, { master, instances }) {
+function applyGroup(store, accountId, method, uid, { master, instances }, sender) {
   const existing = findByUid(store, accountId, uid);
   const ev = master ?? instances[0];
-  if (method === "REPLY") return existing ? applyReply(store, accountId, existing, ev) : IGNORED;
+  if (method === "REPLY") return existing ? applyReply(store, accountId, existing, ev, sender) : IGNORED;
   if (method !== "CANCEL" && method !== "REQUEST" && method !== "PUBLISH") return IGNORED;
+  const organizer = existing ? storedOrganizer(existing) : lower(ev.organizer?.email);
+  if (!organizer || organizer !== sender) return IGNORED;
 
   if (!master) {
     // Only RECURRENCE-ID instances arrived.
@@ -84,10 +100,12 @@ function applyGroup(store, accountId, method, uid, { master, instances }) {
   return { action: "updated", eventId: existing.id };
 }
 
-export function applyInvitation(store, accountId, parsed) {
+export function applyInvitation(store, accountId, parsed, from) {
+  const sender = lower(from);
+  if (!sender) return IGNORED;
   const method = typeof parsed?.method === "string" ? parsed.method.toUpperCase() : "PUBLISH";
   const groups = groupByUid(parsed?.events);
-  const results = [...groups].map(([uid, g]) => applyGroup(store, accountId, method, uid, g));
+  const results = [...groups].map(([uid, g]) => applyGroup(store, accountId, method, uid, g, sender));
   if (results.length === 0) return IGNORED;
   return results.length === 1 ? results[0] : results;
 }

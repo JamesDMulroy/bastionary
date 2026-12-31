@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMemoryStore } from "../store/memoryStore.mjs";
 import { parseIcs } from "./ics.mjs";
-import { applyInvitation } from "./imip.mjs";
+import { applyInvitation as applyFrom } from "./imip.mjs";
+
+const ORG = "olivia@example.com";
+// Most cases come from the organizer; the sender tests below pass their own.
+const applyInvitation = (store, accountId, parsed, from = ORG) => applyFrom(store, accountId, parsed, from);
 
 const UID = "evt-1@example.com";
 
@@ -145,7 +149,7 @@ test("REPLY updates the matching attendee's participationStatus", () => {
     method: "REPLY",
     attendees: ["ATTENDEE;CN=Bob;PARTSTAT=ACCEPTED:mailto:bob@example.com"],
   });
-  const result = applyInvitation(store, accountId, reply);
+  const result = applyInvitation(store, accountId, reply, "Bob@Example.com");
   assert.equal(result.action, "replied");
   const ev = findByUid(store, accountId, UID);
   assert.equal(ev.id, created.eventId);
@@ -239,8 +243,47 @@ test("a later instance-only REQUEST or CANCEL changes one occurrence and keeps t
 test("an all-day invite with no end lasts one day", () => {
   const { store, accountId } = setup();
   applyInvitation(store, accountId, raw("REQUEST", ["UID:allday@example.com", "SUMMARY:Holiday",
-    "DTSTART;VALUE=DATE:20261225"]));
+    "DTSTART;VALUE=DATE:20261225", "ORGANIZER:mailto:olivia@example.com"]));
   const ev = findByUid(store, accountId, "allday@example.com");
   assert.equal(ev.isAllDay, true);
   assert.equal(ev.duration, "P1D");
+});
+
+test("a new invite whose ORGANIZER is not the sender is ignored", () => {
+  const { store, accountId } = setup();
+  assert.equal(applyInvitation(store, accountId, invite(), "mallory@evil.example").action, "ignored");
+  assert.equal(applyInvitation(store, accountId, invite(), null).action, "ignored");
+  assert.equal(allEvents(store, accountId).length, 0);
+});
+
+test("only the stored organizer can update or cancel an event", () => {
+  const { store, accountId } = setup();
+  applyInvitation(store, accountId, invite({ sequence: 0 }));
+  // Mallory forges an update that also names herself as the new organizer.
+  const forged = raw("REQUEST", [`UID:${UID}`, "SUMMARY:Moved", "DTSTART:20261203T090000Z",
+    "SEQUENCE:5", "ORGANIZER:mailto:mallory@evil.example"]);
+  assert.equal(applyInvitation(store, accountId, forged, "mallory@evil.example").action, "ignored");
+  const cancel = invite({ method: "CANCEL", sequence: 6 });
+  assert.equal(applyInvitation(store, accountId, cancel, "mallory@evil.example").action, "ignored");
+  const ev = findByUid(store, accountId, UID);
+  assert.equal(ev.title, "Planning");
+  assert.notEqual(ev.status, "cancelled");
+  assert.equal(applyInvitation(store, accountId, cancel).action, "cancelled");
+});
+
+test("a REPLY changes only the sender's own answer", () => {
+  const { store, accountId } = setup();
+  applyInvitation(store, accountId, invite());
+  const reply = invite({
+    method: "REPLY",
+    attendees: [
+      "ATTENDEE;PARTSTAT=DECLINED:mailto:alice@example.com",
+      "ATTENDEE;PARTSTAT=ACCEPTED:mailto:bob@example.com",
+    ],
+  });
+  assert.equal(applyInvitation(store, accountId, reply, "bob@example.com").action, "replied");
+  const ev = findByUid(store, accountId, UID);
+  assert.equal(participantByEmail(ev, "bob@example.com").participationStatus, "accepted");
+  assert.equal(participantByEmail(ev, "alice@example.com").participationStatus, "needs-action");
+  assert.equal(applyInvitation(store, accountId, reply, "mallory@evil.example").action, "ignored");
 });

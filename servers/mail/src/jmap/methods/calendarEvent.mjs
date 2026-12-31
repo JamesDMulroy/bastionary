@@ -39,7 +39,8 @@ function ownAddresses(store, accountId) {
 }
 
 /**
- * shared: { newUid, transport?, now? }. With a transport, a set call that passes
+ * shared: { newUid, transport?, now?, sendGate? }. sendGate is the same outbound
+ * budget EmailSubmission uses, so invitations cannot bypass the send limits. With a transport, a set call that passes
  * sendSchedulingMessages: true mails invitations, updates, cancellations and
  * replies to the other people on the event (JMAP Calendars, iMIP).
  */
@@ -50,6 +51,11 @@ export function createCalendarEventHandlers(store, shared) {
     const plan = schedulingPlan(before, after, ownAddresses(store, accountId));
     if (plan.sequence != null && after) store.updateEvent(accountId, id, { sequence: plan.sequence });
     for (const m of plan.messages) {
+      const refusal = shared.sendGate?.(accountId, m.to.length);
+      if (refusal) {
+        console.error(`[calendar] ${m.method} for ${id} not sent: ${refusal}`);
+        continue;
+      }
       try {
         await shared.transport.send(buildSchedulingMail(m, { now: now() }));
       } catch (err) {

@@ -2,6 +2,8 @@
 // (store/events.mjs, JSCalendar names). Shared by iMIP (mail invitations) and
 // CalDAV (calendar sync), so both read an invitation the same way.
 
+import { isMailAddress, MAX_GUESTS } from "./schedule.mjs";
+
 /** ISO8601 duration between two parsed dates; date-only spans give whole days. */
 export function durationOf(start, end) {
   const ms = Date.parse(end) - Date.parse(start);
@@ -17,7 +19,7 @@ export function durationOf(start, end) {
 
 export function validAttendees(ev) {
   return Array.isArray(ev.attendees)
-    ? ev.attendees.filter((a) => a && typeof a === "object" && typeof a.email === "string" && a.email)
+    ? ev.attendees.filter((a) => a && typeof a === "object" && isMailAddress(a.email)).slice(0, MAX_GUESTS)
     : [];
 }
 

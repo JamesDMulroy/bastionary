@@ -174,7 +174,12 @@ export function createJmapApp({
       return send(res, 405, { error: "method not allowed" }, { Allow: "GET, POST" });
     }
     if (path.startsWith("/account/app-passwords/") && req.method === "DELETE") {
-      const id = decodeURIComponent(path.slice("/account/app-passwords/".length));
+      let id;
+      try {
+        id = decodeURIComponent(path.slice("/account/app-passwords/".length));
+      } catch {
+        return send(res, 400, { error: "bad id" });
+      }
       const gone = store.deleteAppPassword(accountId, id);
       caldav.forgetSignIns(); // a revoked password stops working at once, not after the cache
       return gone ? send(res, 200, { removed: id }) : send(res, 404, { error: "not found" });

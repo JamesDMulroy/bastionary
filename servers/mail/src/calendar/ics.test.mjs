@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseIcs } from "./ics.mjs";
+import { MAX_COUNT, MAX_INTERVAL, parseIcs } from "./ics.mjs";
+import { validAttendees } from "./eventFields.mjs";
 
 function ics(...lines) {
   return lines.join("\r\n") + "\r\n";
@@ -163,4 +164,17 @@ test("RECURRENCE-ID parses with TZID", () => {
   const { events } = parseIcs(ics("BEGIN:VCALENDAR", "BEGIN:VEVENT",
     "RECURRENCE-ID;TZID=Europe/London:20261209T090000", "END:VEVENT", "END:VCALENDAR"));
   assert.equal(events[0].recurrenceId, "2026-12-09T09:00:00");
+});
+
+test("RRULE COUNT and INTERVAL are capped and junk attendees dropped", () => {
+  const cal = parseIcs([
+    "BEGIN:VCALENDAR", "BEGIN:VEVENT", "UID:cap@example.com", "DTSTART:20270101T090000Z",
+    "RRULE:FREQ=DAILY;COUNT=99999999;INTERVAL=99999999",
+    "ATTENDEE:mailto:ok@example.com", "ATTENDEE:mailto:not an address", "ATTENDEE:mailto:x@y",
+    "END:VEVENT", "END:VCALENDAR", ""].join("\r\n"));
+  const ev = cal.events[0];
+  const rule = ev.recurrenceRules[0];
+  assert.equal(rule.count, MAX_COUNT);
+  assert.equal(rule.interval, MAX_INTERVAL);
+  assert.deepEqual(validAttendees(ev).map((a) => a.email), ["ok@example.com"]);
 });

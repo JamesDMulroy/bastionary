@@ -18,7 +18,7 @@ import { createIdentityHandlers } from "./methods/identity.mjs";
 import { createVacationResponseHandlers } from "./methods/vacationResponse.mjs";
 import { createForwardingHandlers } from "./methods/forwarding.mjs";
 import { createEmailHandlers } from "./methods/email.mjs";
-import { createSubmissionHandlers } from "./methods/submission.mjs";
+import { createSendGate, createSubmissionHandlers } from "./methods/submission.mjs";
 import { randomUUID } from "node:crypto";
 import { createCalendarHandlers } from "./methods/calendar.mjs";
 import { createCalendarEventHandlers } from "./methods/calendarEvent.mjs";
@@ -84,7 +84,9 @@ export function createHandlers(store, deps = {}) {
 
   const calendarShared = { newUid: deps.newUid ?? (() => randomUUID()) };
   // Only event writes mail people (iMIP); calendar writes never do.
-  const calendarEventShared = { ...calendarShared, transport, now };
+  // One outbound budget for sent mail and calendar invitations alike.
+  const sendGate = createSendGate(deps.sendLimits ?? null, () => (now ? now() : Date.now()));
+  const calendarEventShared = { ...calendarShared, transport, now, sendGate };
 
   return {
     "Core/echo": (args) => args,
@@ -101,7 +103,7 @@ export function createHandlers(store, deps = {}) {
 
     ...createEmailHandlers(store, { applyEmailUpdate, blobLookup, newMessageId, now, quotaBytes: deps.quotaBytes ?? 0 }),
 
-    ...createSubmissionHandlers(store, { transport, applyEmailUpdate, newMessageId, now, HOLD_UNTIL_PARAM, sendLimits: deps.sendLimits ?? null }),
+    ...createSubmissionHandlers(store, { transport, applyEmailUpdate, newMessageId, now, HOLD_UNTIL_PARAM, sendLimits: deps.sendLimits ?? null, sendGate }),
 
     ...createCalendarHandlers(store, calendarShared),
 

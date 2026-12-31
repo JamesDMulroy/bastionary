@@ -161,3 +161,19 @@ test("a failed send keeps the event saved", async () => {
   assert.ok(out.created.k.id);
   assert.equal(store.getEvents(account.id, [out.created.k.id]).length, 1);
 });
+
+test("invitations spend the account's send budget and stop when it is used up", async () => {
+  const store = createMemoryStore();
+  const account = store.createAccount({ id: "a1", email: "me@example.org", oidcSubject: "s1" });
+  const cal = (store.listCalendars?.(account.id)[0]) ?? store.createCalendar(account.id, { name: "Personal" });
+  const sent = [];
+  const transport = { send: async (msg) => { sent.push(msg); return { code: 250, text: "ok" }; } };
+  // Two guests per invite; the hour allows three recipients in all.
+  const handlers = createHandlers(store, { transport, now: () => Date.UTC(2027, 0, 1), sendLimits: { perHour: 3 } });
+  const create = (k) => dispatch({ using: [], methodCalls: [["CalendarEvent/set", { accountId: account.id, sendSchedulingMessages: true, create: { [k]: { calendarId: cal.id, title: k, start: "2027-01-05T10:00:00", participants: base.participants } } }, "c"]] }, handlers, { accountId: account.id });
+  await create("first");
+  assert.equal(sent.length, 1);
+  const second = (await create("second")).methodResponses[0][1];
+  assert.ok(second.created.second.id, "the event is still saved");
+  assert.equal(sent.length, 1, "the second invite is over the hourly budget");
+});

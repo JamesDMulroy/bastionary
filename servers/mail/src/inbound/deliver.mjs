@@ -181,10 +181,12 @@ function planRecipients(store, deps, rcptTo, parsed, raw, authentication = null)
 }
 
 // Apply an iMIP invitation carried by the message; a bad invite never fails delivery.
-function handleInvite(store, accountId, parsed) {
-  if (!parsed.calendar) return;
+// Junk and DMARC-failing mail never touches the calendar: its From is not trusted.
+function handleInvite(store, accountId, parsed, { junk, authentication }) {
+  if (!parsed.calendar || junk) return;
+  if (authentication?.dmarc?.result === "fail") return;
   try {
-    applyInvitation(store, accountId, parseIcs(parsed.calendar.ics));
+    applyInvitation(store, accountId, parseIcs(parsed.calendar.ics), parsed.from?.[0]?.email);
   } catch {
     // Swallowed on purpose: the mail is already filed.
   }
@@ -192,7 +194,7 @@ function handleInvite(store, accountId, parsed) {
 
 function storeMessages(store, ctx, plan, skip) {
   const { parsed, raw, mailFrom, authentication, ts } = ctx;
-  return plan.map(({ email, account, decision }) => {
+  return plan.map(({ email, account, decision, junk }) => {
     const base = { recipient: email, accountId: account.id };
     if (decision.discard) return { ...base, stored: false, reason: "discarded-by-rule" };
     if (skip.has(email)) return { ...base, stored: false, reason: "forwarded" };
@@ -217,7 +219,7 @@ function storeMessages(store, ctx, plan, skip) {
       authentication,
       authenticationResults: authentication ? [authentication.header] : [],
     });
-    handleInvite(store, account.id, parsed);
+    handleInvite(store, account.id, parsed, { junk, authentication });
     noteUsage(store, account.id, Buffer.byteLength(String(raw ?? ""), "utf8"));
     return { ...base, stored: true, emailId: rec.id };
   });

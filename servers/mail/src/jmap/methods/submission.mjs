@@ -8,7 +8,7 @@ import { createRateLimiter } from "../../inbound/rateLimit.mjs";
 // Outbound caps, so a stolen or abused account cannot turn the server into a spam
 // source. Every recipient counts once against the hourly and the daily budget.
 // sendLimits: { maxRecipientsPerMessage, perHour, perDay }; 0 or absent = no cap.
-function createSendGate(sendLimits, now) {
+export function createSendGate(sendLimits, now) {
   const limits = sendLimits ?? {};
   const bucket = (perWindow, seconds) => (perWindow > 0
     ? createRateLimiter({ capacity: perWindow, refillPerSecond: perWindow / seconds, now })
@@ -27,7 +27,8 @@ function createSendGate(sendLimits, now) {
 
 export function createSubmissionHandlers(store, shared = {}) {
   const { transport, applyEmailUpdate, newMessageId, now, HOLD_UNTIL_PARAM, sendLimits = null } = shared;
-  const sendRefusal = createSendGate(sendLimits, () => (now ? now() : Date.now()));
+  // One gate per server, shared with calendar invitations (shared.sendGate).
+  const sendRefusal = shared.sendGate ?? createSendGate(sendLimits, () => (now ? now() : Date.now()));
 
   return {
     "EmailSubmission/get": (args, ctx) => {

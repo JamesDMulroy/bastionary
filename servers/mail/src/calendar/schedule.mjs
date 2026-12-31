@@ -15,10 +15,16 @@ export const MAX_GUESTS = 100;
 const SIGNIFICANT = ["start", "duration", "timeZone", "isAllDay", "title", "location", "description", "recurrenceRules", "recurrenceOverrides", "status"];
 
 /** A participant's address: JSCalendar `email`, or `sendTo.imip` ("mailto:..."). */
+/** One plain addr-spec: local@host.tld, no spaces, brackets, quotes, commas or controls. */
+export function isMailAddress(email) {
+  return typeof email === "string" && email.length <= 254
+    && /^[^\s@<>"(),;:\[\]\x00-\x1f\x7f]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(email);
+}
+
 export function addressOf(p) {
   const raw = p?.email ?? p?.sendTo?.imip ?? "";
   const email = String(raw).replace(/^mailto:/i, "").trim().toLowerCase();
-  return /^[^\s@<>"]+@[^\s@<>"]+$/.test(email) ? email : null;
+  return isMailAddress(email) ? email : null;
 }
 
 /** { organizer, attendees } with every participant carrying a clean `email`. */

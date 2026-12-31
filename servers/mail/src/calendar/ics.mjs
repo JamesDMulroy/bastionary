@@ -16,6 +16,9 @@ function parsePerson(line) {
   return { email, name: line.params.CN ?? null };
 }
 
+export const MAX_COUNT = 5000;
+export const MAX_INTERVAL = 1000;
+
 const RECURRENCE_FREQUENCIES = new Map([
   ["YEARLY", "yearly"], ["MONTHLY", "monthly"], ["WEEKLY", "weekly"],
   ["DAILY", "daily"], ["HOURLY", "hourly"], ["MINUTELY", "minutely"],
@@ -33,9 +36,10 @@ function parseRecurrenceRule(value) {
   if (!frequency) return null;
   const rule = { "@type": "RecurrenceRule", frequency };
   const interval = Number.parseInt(parts.get("INTERVAL"), 10);
-  if (Number.isInteger(interval) && interval > 1) rule.interval = interval;
+  // Capped: a hostile file must not ask clients to expand millions of dates.
+  if (Number.isInteger(interval) && interval > 1) rule.interval = Math.min(interval, MAX_INTERVAL);
   const count = Number.parseInt(parts.get("COUNT"), 10);
-  if (Number.isInteger(count) && count > 0) rule.count = count;
+  if (Number.isInteger(count) && count > 0) rule.count = Math.min(count, MAX_COUNT);
   if (parts.has("UNTIL")) {
     const until = toIsoDate(parts.get("UNTIL"));
     if (until) rule.until = until;
