@@ -32,7 +32,7 @@ async def prepare_delivery(job, user) -> PreparedDelivery:
                        "html": render_template("welcome"), "text": None, "from_addr": sender, "reply_to": None}
     elif job.kind in {"security_privileged_signin", "security_repeated_denial"}:
         recipient = settings.superadmin_email
-        if not isinstance(recipient, str) or not recipient.strip() or recipient.strip().casefold() in {"admin@example.com", "admin@bastionary.dev"}:
+        if not _is_configured_recipient(recipient):
             raise ValueError("security_recipient_not_configured")
         safe_id = html.escape(str(job.user_id or job.id), quote=True)
         safe_time = html.escape(str(job.created_at_utc), quote=True)
@@ -157,6 +157,17 @@ async def _send_smtp(prepared: PreparedDelivery) -> DeliveryOutcome:
     except Exception:
         return DeliveryOutcome(False, "smtp_unconfirmed", uncertain=True)
     return DeliveryOutcome(True, "smtp_accepted")
+
+
+_PLACEHOLDER_DOMAINS = frozenset({"example.com", "example.net", "example.org", "bastionary.dev"})
+
+
+def _is_configured_recipient(recipient: object) -> bool:
+    """False for empty values and the shipped placeholder domains (RFC 2606 examples)."""
+    if not isinstance(recipient, str) or "@" not in recipient.strip():
+        return False
+    domain = recipient.strip().casefold().rsplit("@", 1)[1]
+    return domain not in _PLACEHOLDER_DOMAINS
 
 
 def _send_smtp_with_compatibility(send_via_smtp, settings, message) -> None:

@@ -331,9 +331,10 @@ async def test_security_payload_uses_only_configured_owner_and_static_fields(ale
     async with alert_db() as db:
         stored = (await db.execute(select(MailDeliveryJob).where(MailDeliveryJob.id == job.id))).scalar_one()
         assert "owner@example.invalid" not in repr(stored) and "<p>" not in repr(stored)
-    monkeypatch.setattr(settings, "superadmin_email", "admin@example.com")
-    with pytest.raises(ValueError, match="security_recipient_not_configured"):
-        await mail_dispatcher.prepare_delivery(job, None)
+    for placeholder in ("admin@example.com", "ops@EXAMPLE.org", "admin@bastionary.dev", "  ", "not-an-address"):
+        monkeypatch.setattr(settings, "superadmin_email", placeholder)
+        with pytest.raises(ValueError, match="security_recipient_not_configured"):
+            await mail_dispatcher.prepare_delivery(job, None)
 
 
 @pytest.mark.asyncio

@@ -33,7 +33,7 @@ seed: ## seed roles, permissions, and the first administrator
 	$(PY) scripts/seed.py
 
 db-reset: ## reset the local SQLite database; refuses when BASTION_DATABASE_URL is set
-	@if [ -n "$(BASTION_DATABASE_URL)" ]; then echo "error: db-reset refuses when BASTION_DATABASE_URL is set" >&2; exit 1; fi
+	@if [ -n "$(BASTION_DATABASE_URL)" ] || grep -qs '^BASTION_DATABASE_URL=' .env; then echo "error: db-reset refuses when BASTION_DATABASE_URL is set" >&2; exit 1; fi
 	rm -f app/bastion.db
 	alembic upgrade head
 	$(PY) scripts/seed.py
