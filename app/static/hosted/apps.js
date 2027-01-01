@@ -19,18 +19,18 @@ let currentAppId = null;
 
 async function loadApps() {
   const list = document.getElementById('app-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('APP.LIST');
     const apps = data.apps || data.items || (Array.isArray(data) ? data : []);
-    if (!apps.length) { list.innerHTML = '<div class="text-white/40 text-sm">No apps registered.</div>'; return; }
+    if (!apps.length) { list.innerHTML = '<div class="text-white/60 text-sm">No apps registered.</div>'; return; }
     list.innerHTML = apps.map(a => `
       <div class="glass rounded-xl p-4 flex items-center justify-between gap-4 flex-wrap mb-2">
         <div class="space-y-1">
           <div class="font-semibold text-sm">${escH(a.name || a.slug)}</div>
-          <div class="mono text-white/40">${escH(a.app_id || a.id)} ${a.slug ? '· ' + escH(a.slug) : ''}</div>
+          <div class="mono text-white/60">${escH(a.app_id || a.id)} ${a.slug ? '· ' + escH(a.slug) : ''}</div>
           ${(a.redirect_urls || a.redirect_uris || []).length > 0 ? `
-            <div class="text-xs text-white/30">${escH((a.redirect_urls || a.redirect_uris || []).join(', '))}</div>` : ''}
+            <div class="text-xs text-white/60">${escH((a.redirect_urls || a.redirect_uris || []).join(', '))}</div>` : ''}
         </div>
         <div class="flex gap-2">
           <button class="btn btn-ghost text-xs py-1.5" data-click="viewApp" data-args="${escH(JSON.stringify([a.app_id || a.id, a.name || '']))}">View</button>
@@ -64,7 +64,7 @@ async function rotateKey() {
   if (!currentAppId) return;
   if (!confirm('Rotate the client secret for this app? Existing integrations will need to update their credentials.')) return;
   const msg = document.getElementById('detail-msg');
-  msg.innerHTML = '<span class="text-white/40">Rotating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Rotating…</span>';
   try {
     const data = await cmd('APP.ROTATE_KEY', { app_id: currentAppId });
     const newSecret = data.client_secret || data.secret || data.key;
@@ -104,7 +104,7 @@ async function registerApp() {
   const redirects = document.getElementById('reg-redirects').value.split('\n').map(s => s.trim()).filter(Boolean);
   const msg = document.getElementById('reg-msg');
   if (!name) { msg.innerHTML = '<span class="text-red-300">App name required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Registering…</span>';
+  msg.innerHTML = '<span class="text-white/60">Registering…</span>';
   try {
     const params = { name };
     if (slug) params.slug = slug;
@@ -136,7 +136,7 @@ async function updateApp() {
   const desc = document.getElementById('upd-desc').value.trim();
   const redirects = document.getElementById('upd-redirects').value.split('\n').map(s => s.trim()).filter(Boolean);
   const msg = document.getElementById('upd-msg');
-  msg.innerHTML = '<span class="text-white/40">Saving…</span>';
+  msg.innerHTML = '<span class="text-white/60">Saving…</span>';
   try {
     const params = { app_id: appId };
     if (name) params.name = name;

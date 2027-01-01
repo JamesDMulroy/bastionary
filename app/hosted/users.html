@@ -58,7 +58,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
       <input id="search-input" placeholder="Search by email, name, or username…" />
     </div>
-    <select id="per-page" class="text-sm u-background-70410f">
+    <select id="per-page" aria-label="Users per page" class="text-sm u-background-70410f">
       <option value="25">25 / page</option>
       <option value="50" selected>50 / page</option>
       <option value="100">100 / page</option>
@@ -125,7 +125,7 @@
     <div id="dp-roles" class="flex flex-wrap gap-2 mb-1"></div>
     <div id="dp-roles-empty" class="muted text-xs mb-3">No roles assigned.</div>
     <div class="flex gap-2 mb-1">
-      <select id="dp-role-sel" class="flex-1 text-xs u-background-4a8ddb">
+      <select id="dp-role-sel" aria-label="Role to assign" class="flex-1 text-xs u-background-4a8ddb">
         <option value="">Assign role…</option>
       </select>
       <button class="btn-primary btn-sm" id="dp-assign-btn">Assign</button>

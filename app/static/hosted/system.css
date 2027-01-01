@@ -69,7 +69,7 @@
   .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
 
   .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+    font-size: 11px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
   .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
   .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
   .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
@@ -82,7 +82,7 @@
   .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
     border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
   .inp:focus { border-color: rgba(232,112,42,0.5); }
-  .inp::placeholder { color: rgba(255,255,255,0.3); }
+  .inp::placeholder { color: rgba(255,255,255,0.6); }
   label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
 
   .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; }

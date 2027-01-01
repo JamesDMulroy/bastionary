@@ -20,7 +20,7 @@ async function rotateToken() {
   const msg = document.getElementById('rot-msg');
   const result = document.getElementById('rot-result');
   if (!old) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Rotating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Rotating…</span>';
   result.classList.add('hidden');
   try {
     const data = await cmd('TOKEN.ROTATE', { old_token: old });
@@ -65,7 +65,7 @@ function cancelRevoke() {
 
 async function confirmRevoke() {
   const msg = document.getElementById('fam-msg');
-  msg.innerHTML = '<span class="text-white/40">Revoking family…</span>';
+  msg.innerHTML = '<span class="text-white/60">Revoking family…</span>';
   document.getElementById('fam-confirm').classList.add('hidden');
   document.getElementById('fam-btn-row').classList.remove('hidden');
   try {

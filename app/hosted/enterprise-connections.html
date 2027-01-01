@@ -43,7 +43,7 @@
   <div class="glass card mb-6">
     <div class="flex items-center gap-4 flex-wrap">
       <div class="u-flex-7b1dd1">
-        <label class="fld">Organization ID</label>
+        <label for="org-id" class="fld">Organization ID</label>
         <input id="org-id" class="inp" placeholder="org_xxx or UUID" data-input="debounceLoad" />
       </div>
       <div class="u-padding-top-22px">
@@ -75,18 +75,18 @@
 
     <div class="grid grid-cols-2 gap-4 mb-4">
       <div>
-        <label class="fld">Organization ID *</label>
+        <label for="c-org" class="fld">Organization ID *</label>
         <input id="c-org" class="inp" placeholder="org_xxx" />
       </div>
       <div>
-        <label class="fld">Connection Name *</label>
+        <label for="c-name" class="fld">Connection Name *</label>
         <input id="c-name" class="inp" placeholder="Okta SAML, Azure AD…" />
       </div>
     </div>
 
     <div class="mb-4">
-      <label class="fld">Protocol *</label>
-      <div class="flex gap-3 mt-1">
+      <label class="fld" id="protocol-label">Protocol *</label>
+      <div class="flex gap-3 mt-1" role="group" aria-labelledby="protocol-label">
         <label class="flex-1 flex items-center gap-3 p-3 rounded-xl cursor-pointer u-background-ca284b" data-click="selectType" data-args='["saml"]'>
           <input class="u-accent-color-f4a56a" type="radio" name="ctype" value="saml" checked />
           <span class="provider-icon pi-saml">S</span>
@@ -105,15 +105,15 @@
       <div class="u-font-size-5a5451">SAML Configuration</div>
       <div class="grid gap-3">
         <div>
-          <label class="fld">IdP SSO URL</label>
+          <label for="saml-sso" class="fld">IdP SSO URL</label>
           <input id="saml-sso" class="inp mono" placeholder="https://idp.example.com/sso/saml" />
         </div>
         <div>
-          <label class="fld">IdP Entity ID</label>
+          <label for="saml-entity" class="fld">IdP Entity ID</label>
           <input id="saml-entity" class="inp mono" placeholder="https://idp.example.com/entity" />
         </div>
         <div>
-          <label class="fld">IdP X.509 Certificate (PEM)</label>
+          <label for="saml-cert" class="fld">IdP X.509 Certificate (PEM)</label>
           <textarea id="saml-cert" class="inp mono u-resize-vertical" rows="3" placeholder="-----BEGIN CERTIFICATE-----&#10;…&#10;-----END CERTIFICATE-----"></textarea>
         </div>
       </div>
@@ -124,16 +124,16 @@
       <div class="u-font-size-5a5451">OIDC Configuration</div>
       <div class="grid gap-3">
         <div>
-          <label class="fld">Issuer URL</label>
+          <label for="oidc-issuer" class="fld">Issuer URL</label>
           <input id="oidc-issuer" class="inp mono" placeholder="https://accounts.google.com" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="fld">Client ID</label>
+            <label for="oidc-client-id" class="fld">Client ID</label>
             <input id="oidc-client-id" class="inp mono" placeholder="client_id" />
           </div>
           <div>
-            <label class="fld">Client Secret</label>
+            <label for="oidc-client-secret" class="fld">Client Secret</label>
             <input id="oidc-client-secret" class="inp mono" type="password" placeholder="••••••••" />
           </div>
         </div>
@@ -157,11 +157,11 @@
     </div>
     <input type="hidden" id="edit-id" />
     <div class="mb-4">
-      <label class="fld">Name</label>
+      <label for="edit-name" class="fld">Name</label>
       <input id="edit-name" class="inp" />
     </div>
     <div class="mb-4">
-      <label class="fld">Config JSON</label>
+      <label for="edit-config" class="fld">Config JSON</label>
       <textarea id="edit-config" class="inp mono u-resize-vertical" rows="6"></textarea>
     </div>
     <label class="u-display-9cb6fd">

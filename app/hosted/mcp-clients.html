@@ -74,7 +74,7 @@
     <div class="glass card">
       <div class="h-md mb-4">Verify Token</div>
       <div class="field mb-3">
-        <label>MCP Token</label>
+        <label for="verify-input">MCP Token</label>
         <input type="text" id="verify-input" placeholder="mcp_tok_…" />
       </div>
       <button class="btn-ghost w-full justify-center" id="btn-verify">Verify</button>
@@ -96,7 +96,7 @@
     <div class="glass card">
       <div class="h-md mb-3">Quick Start</div>
       <div class="muted text-xs leading-relaxed mb-3">Use client credentials grant to get a short-lived token:</div>
-      <pre class="secret-reveal text-xs leading-relaxed overflow-x-auto u-border-color-a59ba3">POST /api/v1/execute
+      <pre tabindex="0" class="secret-reveal text-xs leading-relaxed overflow-x-auto u-border-color-a59ba3">POST /api/v1/execute
 {
   "command": "MCP.TOKEN.ISSUE",
   "params": {
@@ -123,7 +123,7 @@
     </div>
     <p class="muted text-sm mb-4">Issue a short-lived MCP access token for <strong id="issue-client-name" class="text-white"></strong>. Tokens expire after 1 hour.</p>
     <div class="field mb-4">
-      <label>Scopes (optional, space-separated)</label>
+      <label for="issue-scopes">Scopes (optional, space-separated)</label>
       <input type="text" id="issue-scopes" placeholder="tool.call tools:read" />
     </div>
     <div id="issue-alert" class="mb-3"></div>
@@ -150,11 +150,11 @@
 
     <div class="grid grid-cols-2 gap-4 mb-4">
       <div class="field col-span-2">
-        <label>Client Name <span class="text-red-400">*</span></label>
+        <label for="reg-name">Client Name <span class="text-red-400">*</span></label>
         <input type="text" id="reg-name" placeholder="My AI Agent" />
       </div>
       <div class="field col-span-2">
-        <label>Description</label>
+        <label for="reg-desc">Description</label>
         <input type="text" id="reg-desc" placeholder="What does this client do?" />
       </div>
     </div>

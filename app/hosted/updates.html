@@ -44,15 +44,15 @@
     <div class="h-md mb-4">Check for Updates (Client Simulation)</div>
     <div class="grid md:grid-cols-3 gap-4">
       <div>
-        <label class="fld">App ID</label>
+        <label for="check-app" class="fld">App ID</label>
         <input id="check-app" class="inp" placeholder="myapp" />
       </div>
       <div>
-        <label class="fld">Current Version</label>
+        <label for="check-ver" class="fld">Current Version</label>
         <input id="check-ver" class="inp" placeholder="1.2.3" />
       </div>
       <div>
-        <label class="fld">Platform</label>
+        <label for="check-plat" class="fld">Platform</label>
         <select id="check-plat" class="inp">
           <option value="win">Windows</option>
           <option value="mac">macOS</option>
@@ -91,15 +91,15 @@
       <p class="muted mb-4 u-font-size-13px">Staged rollouts let you ship to a percentage of users before going 100%. Set to 100 to release to everyone.</p>
       <div class="grid md:grid-cols-3 gap-4">
         <div>
-          <label class="fld">App ID</label>
+          <label for="ro-app" class="fld">App ID</label>
           <input id="ro-app" class="inp" placeholder="myapp" />
         </div>
         <div>
-          <label class="fld">Version</label>
+          <label for="ro-ver" class="fld">Version</label>
           <input id="ro-ver" class="inp" placeholder="1.3.0" />
         </div>
         <div>
-          <label class="fld">Rollout %</label>
+          <label for="ro-pct" class="fld">Rollout %</label>
           <input id="ro-pct" class="inp" type="number" min="0" max="100" placeholder="10" />
         </div>
       </div>
@@ -115,11 +115,11 @@
       <p class="muted mb-4 u-font-size-13px">Delta patches minimize download size by shipping only the diff between versions.</p>
       <div class="grid md:grid-cols-2 gap-4 mb-4">
         <div>
-          <label class="fld">App ID</label>
+          <label for="delta-app" class="fld">App ID</label>
           <input id="delta-app" class="inp" placeholder="myapp" />
         </div>
         <div>
-          <label class="fld">From Version → To Version</label>
+          <label for="delta-from" class="fld">From Version → To Version</label>
           <div class="flex gap-2">
             <input id="delta-from" class="inp" placeholder="1.2.0" />
             <input id="delta-to" class="inp" placeholder="1.3.0" />
@@ -145,21 +145,21 @@
     </div>
     <div class="grid grid-cols-2 gap-4 mb-4">
       <div>
-        <label class="fld">App ID *</label>
+        <label for="pub-app" class="fld">App ID *</label>
         <input id="pub-app" class="inp" placeholder="myapp" />
       </div>
       <div>
-        <label class="fld">Version *</label>
+        <label for="pub-ver" class="fld">Version *</label>
         <input id="pub-ver" class="inp" placeholder="1.3.0" />
       </div>
     </div>
     <div class="mb-4">
-      <label class="fld">Download URL *</label>
+      <label for="pub-url" class="fld">Download URL *</label>
       <input id="pub-url" class="inp mono" placeholder="https://cdn.example.com/releases/myapp-1.3.0.zip" />
     </div>
     <div class="grid grid-cols-2 gap-4 mb-4">
       <div>
-        <label class="fld">Platform</label>
+        <label for="pub-plat" class="fld">Platform</label>
         <select id="pub-plat" class="inp">
           <option value="">All platforms</option>
           <option value="win">Windows</option>
@@ -170,16 +170,16 @@
         </select>
       </div>
       <div>
-        <label class="fld">Rollout % (1–100)</label>
+        <label for="pub-rollout" class="fld">Rollout % (1–100)</label>
         <input id="pub-rollout" class="inp" type="number" min="1" max="100" value="100" />
       </div>
     </div>
     <div class="mb-4">
-      <label class="fld">SHA256 Checksum</label>
+      <label for="pub-sha" class="fld">SHA256 Checksum</label>
       <input id="pub-sha" class="inp mono" placeholder="optional — for integrity verification" />
     </div>
     <div class="mb-4">
-      <label class="fld">Release Notes</label>
+      <label for="pub-notes" class="fld">Release Notes</label>
       <textarea id="pub-notes" class="inp u-resize-vertical" rows="3" placeholder="What's new in this release…"></textarea>
     </div>
     <label class="u-display-9cb6fd">

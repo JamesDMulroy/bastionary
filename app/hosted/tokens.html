@@ -35,7 +35,7 @@
     </p>
     <div class="space-y-4">
       <div>
-        <label class="block text-xs text-white/60 mb-2">Old Refresh Token</label>
+        <label for="rot-token" class="block text-xs text-white/60 mb-2">Old Refresh Token</label>
         <textarea id="rot-token" class="input" rows="3" placeholder="eyJ..."></textarea>
       </div>
       <div class="flex justify-end">
@@ -64,9 +64,9 @@
     </p>
     <div class="space-y-4">
       <div>
-        <label class="block text-xs text-white/60 mb-2">Family ID</label>
+        <label for="fam-id" class="block text-xs text-white/60 mb-2">Family ID</label>
         <input id="fam-id" class="input" placeholder="fam_... or user's family ID" />
-        <div class="text-xs text-white/30 mt-1">Family IDs are embedded in JWT claims (<span class="mono">fid</span> claim) or returned from token issuance.</div>
+        <div class="text-xs text-white/60 mt-1">Family IDs are embedded in JWT claims (<span class="mono">fid</span> claim) or returned from token issuance.</div>
       </div>
       <div id="fam-confirm" class="hidden glass rounded-xl p-4 border border-red-500/30">
         <div class="text-sm text-red-300 mb-3">
@@ -93,7 +93,7 @@
         <div>• Each refresh produces a new token — old one invalidated</div>
         <div>• Stolen token used twice triggers family revocation</div>
         <div>• Detection window: next legitimate use by real user</div>
-        <div>• Configure rotation policy in <a href="/flows" class="text-purple-400 hover:underline">Auth Flows</a></div>
+        <div>• Configure rotation policy in <a href="/flows" class="text-purple-400 underline hover:underline">Auth Flows</a></div>
       </div>
     </div>
     <div class="glass rounded-xl p-5">

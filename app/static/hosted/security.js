@@ -32,11 +32,11 @@ async function loadPasskeys() {
   const uid = document.getElementById('passkey-uid').value.trim();
   const list = document.getElementById('passkey-list');
   if (!uid) { list.innerHTML = '<div class="text-red-300 text-sm">Enter a user ID</div>'; return; }
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('WEBAUTHN.LIST_CREDENTIALS', { user_id: uid });
     const creds = data.credentials || data.items || (Array.isArray(data) ? data : []);
-    if (!creds.length) { list.innerHTML = '<div class="text-white/40 text-sm">No passkeys registered.</div>'; return; }
+    if (!creds.length) { list.innerHTML = '<div class="text-white/60 text-sm">No passkeys registered.</div>'; return; }
     list.innerHTML = creds.map(c => `
       <div class="cred-card flex items-center justify-between">
         <div>
@@ -45,7 +45,7 @@ async function loadPasskeys() {
             <span class="pill pill-passkey">WebAuthn</span>
           </div>
           <div class="text-xs text-white/50 mono">${escH(c.credential_id || c.id || '—')}</div>
-          <div class="text-xs text-white/40 mt-0.5">Created: ${fmtDate(c.created_at)} · Last used: ${fmtDate(c.last_used_at)}</div>
+          <div class="text-xs text-white/60 mt-0.5">Created: ${fmtDate(c.created_at)} · Last used: ${fmtDate(c.last_used_at)}</div>
         </div>
         <button class="btn btn-danger text-xs py-1.5" data-click="revokePasskey" data-args="${escH(JSON.stringify([c.credential_id || c.id, uid]))}">Revoke</button>
       </div>`).join('');
@@ -78,7 +78,7 @@ async function mfaSetup() {
   const msg = document.getElementById('mfa-msg');
   const out = document.getElementById('mfa-setup-out');
   if (!uid) { msg.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Setting up…</span>';
+  msg.innerHTML = '<span class="text-white/60">Setting up…</span>';
   try {
     const data = await cmd('MFA.SETUP', { user_id: uid });
     msg.innerHTML = '<span class="text-green-300">✓ MFA setup initiated. Share the QR / secret with the user.</span>';
@@ -92,7 +92,7 @@ async function mfaDisable() {
   const msg = document.getElementById('mfa-msg');
   if (!uid) { msg.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
   if (!confirm(`Disable MFA for user ${uid}?`)) return;
-  msg.innerHTML = '<span class="text-white/40">Disabling…</span>';
+  msg.innerHTML = '<span class="text-white/60">Disabling…</span>';
   try {
     await cmd('MFA.DISABLE', { user_id: uid });
     msg.innerHTML = '<span class="text-green-300">✓ MFA disabled.</span>';
@@ -104,7 +104,7 @@ async function mfaVerify() {
   const code = document.getElementById('verify-code').value.trim();
   const msg = document.getElementById('verify-msg');
   if (!uid || !code) { msg.innerHTML = '<span class="text-red-300">User ID and code required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   try {
     const data = await cmd('MFA.VERIFY', { user_id: uid, code });
     msg.innerHTML = data.valid === false
@@ -133,7 +133,7 @@ async function secretRotate() {
   const msg = document.getElementById('rotate-msg');
   if (!name) { msg.innerHTML = '<span class="text-red-300">Secret name required</span>'; return; }
   if (!confirm(`Rotate secret "${name}"?`)) return;
-  msg.innerHTML = '<span class="text-white/40">Rotating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Rotating…</span>';
   try {
     const params = { name };
     if (val) params.new_value = val;

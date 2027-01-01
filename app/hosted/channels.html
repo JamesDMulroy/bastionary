@@ -48,7 +48,7 @@
         </div>
         <div id="email-providers"><div class="muted u-font-size-13px">Loading…</div></div>
         <div class="mt-4">
-          <label class="fld">Set Default Provider</label>
+          <label for="email-default-input" class="fld">Set Default Provider</label>
           <div class="flex gap-2">
             <input id="email-default-input" class="inp" placeholder="smtp, sendgrid, ses, mailgun…" />
             <button class="btn-blue btn-sm u-white-space-nowrap" data-click="setEmailDefault">Set Default</button>
@@ -62,28 +62,28 @@
         <div class="h-md mb-2">Send Test Email</div>
         <div class="grid gap-3">
           <div>
-            <label class="fld">To *</label>
+            <label for="em-to" class="fld">To *</label>
             <input id="em-to" class="inp" placeholder="recipient@example.com" />
           </div>
           <div>
-            <label class="fld">Subject *</label>
+            <label for="em-subject" class="fld">Subject *</label>
             <input id="em-subject" class="inp" placeholder="Test message" />
           </div>
           <div>
-            <label class="fld">HTML Body *</label>
+            <label for="em-html" class="fld">HTML Body *</label>
             <textarea id="em-html" class="inp u-resize-vertical" rows="4" placeholder="<p>Hello from Bastionary!</p>"></textarea>
           </div>
           <div>
-            <label class="fld">Plain Text (optional)</label>
+            <label for="em-text" class="fld">Plain Text (optional)</label>
             <input id="em-text" class="inp" placeholder="Hello from Bastionary!" />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="fld">From Address</label>
+              <label for="em-from" class="fld">From Address</label>
               <input id="em-from" class="inp" placeholder="noreply@yourdomain.com" />
             </div>
             <div>
-              <label class="fld">Provider (optional)</label>
+              <label for="em-provider" class="fld">Provider (optional)</label>
               <input id="em-provider" class="inp" placeholder="uses default" />
             </div>
           </div>
@@ -106,7 +106,7 @@
         </div>
         <div id="sms-providers"><div class="muted u-font-size-13px">Loading…</div></div>
         <div class="mt-4">
-          <label class="fld">Set Default Provider</label>
+          <label for="sms-default-input" class="fld">Set Default Provider</label>
           <div class="flex gap-2">
             <input id="sms-default-input" class="inp" placeholder="twilio, vonage, aws_sns…" />
             <button class="btn-blue btn-sm u-white-space-nowrap" data-click="setSmsDefault">Set Default</button>
@@ -120,15 +120,15 @@
         <div class="h-md mb-2">Send Test SMS</div>
         <div class="grid gap-3">
           <div>
-            <label class="fld">To (E.164 format) *</label>
+            <label for="sms-to" class="fld">To (E.164 format) *</label>
             <input id="sms-to" class="inp" placeholder="+14155551234" />
           </div>
           <div>
-            <label class="fld">Message *</label>
+            <label for="sms-msg" class="fld">Message *</label>
             <textarea id="sms-msg" class="inp u-resize-vertical" rows="3" placeholder="Test message from Bastionary"></textarea>
           </div>
           <div>
-            <label class="fld">Provider (optional)</label>
+            <label for="sms-provider" class="fld">Provider (optional)</label>
             <input id="sms-provider" class="inp" placeholder="uses default" />
           </div>
         </div>

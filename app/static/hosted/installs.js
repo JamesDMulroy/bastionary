@@ -28,14 +28,14 @@ let _lastTeam = '';
 async function loadInstalls() {
   const team = document.getElementById('f-team').value.trim();
   const list = document.getElementById('install-list');
-  if (!team) { list.innerHTML = '<div class="text-white/40 text-sm">Enter a Team ID and click List installs.</div>'; return; }
+  if (!team) { list.innerHTML = '<div class="text-white/60 text-sm">Enter a Team ID and click List installs.</div>'; return; }
   _lastTeam = team;
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     // INSTALL.LIST keys on team_id and returns the team's installed apps.
     const data = await cmd('INSTALL.LIST', { team_id: team });
     const items = data.installs || data.items || (Array.isArray(data) ? data : []);
-    if (!items.length) { list.innerHTML = '<div class="text-white/40 text-sm">No apps installed for this team.</div>'; return; }
+    if (!items.length) { list.innerHTML = '<div class="text-white/60 text-sm">No apps installed for this team.</div>'; return; }
     list.innerHTML = items.map(i => `
       <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
@@ -45,7 +45,7 @@ async function loadInstalls() {
             ${i.is_active === false ? '<span class="pill pill-failed">inactive</span>' : '<span class="pill pill-installed">active</span>'}
           </div>
           <div class="text-xs text-white/50">App: ${escH(i.app_id || '—')} · Team: ${escH(i.team_id || team)}</div>
-          <div class="text-xs text-white/40 mt-0.5">Installed: ${fmtDate(i.created_at || i.installed_at)} ${i.installed_by ? '· by ' + escH(i.installed_by) : ''}</div>
+          <div class="text-xs text-white/60 mt-0.5">Installed: ${fmtDate(i.created_at || i.installed_at)} ${i.installed_by ? '· by ' + escH(i.installed_by) : ''}</div>
         </div>
         <div class="flex gap-2 shrink-0">
           <button class="btn btn-ghost text-xs py-1.5" data-click="openCfg" data-args="${escH(JSON.stringify([i.app_id, i.team_id || team, JSON.stringify(i.config || {})]))}">Config</button>
@@ -77,7 +77,7 @@ function openCfg(appId, teamId, cfgStr) {
 
 async function addInstall() {
   const msg = document.getElementById('add-msg');
-  msg.innerHTML = '<span class="text-white/40">Installing…</span>';
+  msg.innerHTML = '<span class="text-white/60">Installing…</span>';
   try {
     const cfgRaw = document.getElementById('add-config').value.trim();
     const params = {
@@ -99,7 +99,7 @@ async function updateConfig() {
   const teamId = document.getElementById('cfg-team-id').value;
   const cfgStr = document.getElementById('cfg-json').value.trim();
   const msg = document.getElementById('cfg-msg');
-  msg.innerHTML = '<span class="text-white/40">Updating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Updating…</span>';
   try {
     const config = JSON.parse(cfgStr);
     await cmd('INSTALL.UPDATE_CONFIG', { app_id: appId, team_id: teamId, config });

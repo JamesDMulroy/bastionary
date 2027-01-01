@@ -62,11 +62,11 @@
 
       <!-- Filters -->
       <div class="filter-grid mb-4">
-        <div class="field"><label>Object Type</label><input type="text" id="f-obj-type" placeholder="document" /></div>
-        <div class="field"><label>Object ID</label><input type="text" id="f-obj-id" placeholder="doc1" /></div>
-        <div class="field"><label>Relation</label><input type="text" id="f-rel" placeholder="owner" /></div>
-        <div class="field"><label>Subject Type</label><input type="text" id="f-sub-type" placeholder="user" /></div>
-        <div class="field"><label>Subject ID</label><input type="text" id="f-sub-id" placeholder="alice" /></div>
+        <div class="field"><label for="f-obj-type">Object Type</label><input type="text" id="f-obj-type" placeholder="document" /></div>
+        <div class="field"><label for="f-obj-id">Object ID</label><input type="text" id="f-obj-id" placeholder="doc1" /></div>
+        <div class="field"><label for="f-rel">Relation</label><input type="text" id="f-rel" placeholder="owner" /></div>
+        <div class="field"><label for="f-sub-type">Subject Type</label><input type="text" id="f-sub-type" placeholder="user" /></div>
+        <div class="field"><label for="f-sub-id">Subject ID</label><input type="text" id="f-sub-id" placeholder="alice" /></div>
         <button class="btn-ghost btn-sm u-white-space-e52be8" id="btn-filter">Filter</button>
       </div>
 
@@ -80,9 +80,9 @@
     <div class="glass card">
       <div class="h-md mb-4">Expand — Who has access?</div>
       <div class="grid grid-cols-3 gap-3 mb-3">
-        <div class="field"><label>Object Type</label><input type="text" id="exp-obj-type" placeholder="document" /></div>
-        <div class="field"><label>Object ID</label><input type="text" id="exp-obj-id" placeholder="doc1" /></div>
-        <div class="field"><label>Relation</label><input type="text" id="exp-rel" placeholder="owner" /></div>
+        <div class="field"><label for="exp-obj-type">Object Type</label><input type="text" id="exp-obj-type" placeholder="document" /></div>
+        <div class="field"><label for="exp-obj-id">Object ID</label><input type="text" id="exp-obj-id" placeholder="doc1" /></div>
+        <div class="field"><label for="exp-rel">Relation</label><input type="text" id="exp-rel" placeholder="owner" /></div>
       </div>
       <div class="flex gap-3 items-start">
         <button class="btn-ghost btn-sm" id="btn-expand">Expand</button>
@@ -100,13 +100,13 @@
       <div class="h-md mb-4">Permission Check</div>
       <div class="flex flex-col gap-3 mb-3">
         <div class="grid grid-cols-2 gap-2">
-          <div class="field"><label>Subject Type</label><input type="text" id="chk-sub-type" placeholder="user" /></div>
-          <div class="field"><label>Subject ID</label><input type="text" id="chk-sub-id" placeholder="alice" /></div>
+          <div class="field"><label for="chk-sub-type">Subject Type</label><input type="text" id="chk-sub-type" placeholder="user" /></div>
+          <div class="field"><label for="chk-sub-id">Subject ID</label><input type="text" id="chk-sub-id" placeholder="alice" /></div>
         </div>
-        <div class="field"><label>Relation</label><input type="text" id="chk-rel" placeholder="owner" /></div>
+        <div class="field"><label for="chk-rel">Relation</label><input type="text" id="chk-rel" placeholder="owner" /></div>
         <div class="grid grid-cols-2 gap-2">
-          <div class="field"><label>Object Type</label><input type="text" id="chk-obj-type" placeholder="document" /></div>
-          <div class="field"><label>Object ID</label><input type="text" id="chk-obj-id" placeholder="doc1" /></div>
+          <div class="field"><label for="chk-obj-type">Object Type</label><input type="text" id="chk-obj-type" placeholder="document" /></div>
+          <div class="field"><label for="chk-obj-id">Object ID</label><input type="text" id="chk-obj-id" placeholder="doc1" /></div>
         </div>
       </div>
       <button class="btn-primary w-full justify-center" id="btn-check">Check Permission</button>
@@ -189,16 +189,16 @@
     <p class="muted text-sm mb-4">Assert that a subject has a relation on an object. This is how you grant permissions in ReBAC.</p>
 
     <div class="grid grid-cols-2 gap-3 mb-2">
-      <div class="field"><label>Subject Type <span class="text-red-400">*</span></label><input type="text" id="w-sub-type" placeholder="user" /></div>
-      <div class="field"><label>Subject ID <span class="text-red-400">*</span></label><input type="text" id="w-sub-id" placeholder="alice" /></div>
+      <div class="field"><label for="w-sub-type">Subject Type <span class="text-red-400">*</span></label><input type="text" id="w-sub-type" placeholder="user" /></div>
+      <div class="field"><label for="w-sub-id">Subject ID <span class="text-red-400">*</span></label><input type="text" id="w-sub-id" placeholder="alice" /></div>
     </div>
-    <div class="field mb-2"><label>Relation <span class="text-red-400">*</span></label><input type="text" id="w-rel" placeholder="owner" /></div>
+    <div class="field mb-2"><label for="w-rel">Relation <span class="text-red-400">*</span></label><input type="text" id="w-rel" placeholder="owner" /></div>
     <div class="grid grid-cols-2 gap-3 mb-2">
-      <div class="field"><label>Object Type <span class="text-red-400">*</span></label><input type="text" id="w-obj-type" placeholder="document" /></div>
-      <div class="field"><label>Object ID <span class="text-red-400">*</span></label><input type="text" id="w-obj-id" placeholder="roadmap" /></div>
+      <div class="field"><label for="w-obj-type">Object Type <span class="text-red-400">*</span></label><input type="text" id="w-obj-type" placeholder="document" /></div>
+      <div class="field"><label for="w-obj-id">Object ID <span class="text-red-400">*</span></label><input type="text" id="w-obj-id" placeholder="roadmap" /></div>
     </div>
     <div class="field mb-4">
-      <label>Namespace (optional)</label>
+      <label for="w-ns">Namespace (optional)</label>
       <input type="text" id="w-ns" placeholder="default" />
     </div>
 

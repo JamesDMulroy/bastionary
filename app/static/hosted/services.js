@@ -35,11 +35,11 @@ function statusPill(status) {
 
 async function loadServices() {
   const list = document.getElementById('svc-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('SERVICE.LIST', {});
     const svcs = data.services || data.items || (Array.isArray(data) ? data : []);
-    if (!svcs.length) { list.innerHTML = '<div class="text-white/40 text-sm">No services registered.</div>'; return; }
+    if (!svcs.length) { list.innerHTML = '<div class="text-white/60 text-sm">No services registered.</div>'; return; }
     list.innerHTML = svcs.map(s => `
       <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3 min-w-0">
@@ -48,7 +48,7 @@ async function loadServices() {
             <div class="flex items-center gap-2">
               <span class="font-semibold">${escH(s.name || s.service_name || s.id)}</span>
               ${statusPill(s.status)}
-              ${s.version ? `<span class="text-xs text-white/40">v${escH(s.version)}</span>` : ''}
+              ${s.version ? `<span class="text-xs text-white/60">v${escH(s.version)}</span>` : ''}
             </div>
             <div class="text-xs text-white/50 mt-0.5">${escH(s.host || '')}${s.port ? ':'+escH(s.port) : ''} · ${escH(s.description || '')}</div>
           </div>
@@ -90,11 +90,11 @@ async function svcStop(name) {
 
 async function loadStacks() {
   const list = document.getElementById('stack-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('SERVICE.STACK_LIST', {});
     const stacks = data.stacks || data.items || (Array.isArray(data) ? data : []);
-    if (!stacks.length) { list.innerHTML = '<div class="text-white/40 text-sm">No stacks defined.</div>'; return; }
+    if (!stacks.length) { list.innerHTML = '<div class="text-white/60 text-sm">No stacks defined.</div>'; return; }
     list.innerHTML = stacks.map(s => `
       <div class="glass rounded-xl p-4 flex items-center justify-between">
         <div>
@@ -125,7 +125,7 @@ async function defineStack() {
   const rawDef = document.getElementById('stack-def').value.trim();
   const msg = document.getElementById('stack-def-msg');
   if (!name) { msg.innerHTML = '<span class="text-red-300">Stack name required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Saving…</span>';
+  msg.innerHTML = '<span class="text-white/60">Saving…</span>';
   try {
     const def = rawDef ? JSON.parse(rawDef) : {};
     def.name = name;
@@ -159,7 +159,7 @@ async function setConfig() {
   const valStr = document.getElementById('cfg-set-val').value.trim();
   const msg = document.getElementById('cfg-set-msg');
   if (!svc || !key) { msg.innerHTML = '<span class="text-red-300">Service and key required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Setting…</span>';
+  msg.innerHTML = '<span class="text-white/60">Setting…</span>';
   try {
     let val;
     try { val = JSON.parse(valStr); } catch { val = valStr; }
@@ -223,7 +223,7 @@ async function backupService() {
   const name = document.getElementById('bk-name-svc').value.trim();
   const msg = document.getElementById('bk-svc-msg');
   if (!svc || !name) { msg.innerHTML = '<span class="text-red-300">Service name and backup name required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Creating backup…</span>';
+  msg.innerHTML = '<span class="text-white/60">Creating backup…</span>';
   try {
     const data = await cmd('BACKUP.SERVICE', { service_name: svc, name });
     const backupId = data.backup_id || data.id || name;
@@ -236,7 +236,7 @@ async function restoreService() {
   const msg = document.getElementById('restore-svc-msg');
   if (!id) { msg.innerHTML = '<span class="text-red-300">Backup ID required</span>'; return; }
   if (!confirm(`Restore from backup ${id}? This will overwrite the current service state.`)) return;
-  msg.innerHTML = '<span class="text-white/40">Restoring…</span>';
+  msg.innerHTML = '<span class="text-white/60">Restoring…</span>';
   try {
     await cmd('RESTORE.SERVICE', { backup_id: id });
     msg.innerHTML = '<span class="text-green-300">✓ Restore initiated.</span>';

@@ -45,7 +45,7 @@
   <div id="tab-registry">
     <div class="glass rounded-2xl p-6">
       <div id="svc-list" class="space-y-3">
-        <div class="text-white/40 text-sm">Loading services…</div>
+        <div class="text-white/60 text-sm">Loading services…</div>
       </div>
     </div>
   </div>
@@ -58,22 +58,22 @@
         <button data-click="loadStacks" class="btn btn-ghost text-sm">Refresh</button>
       </div>
       <div id="stack-list" class="space-y-3">
-        <div class="text-white/40 text-sm">Loading stacks…</div>
+        <div class="text-white/60 text-sm">Loading stacks…</div>
       </div>
     </div>
     <div class="glass rounded-2xl p-6">
       <h2 class="text-lg font-semibold mb-5">Define Stack</h2>
       <div class="grid md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Stack name</label>
+          <label for="stack-name" class="block text-xs text-white/60 mb-2">Stack name</label>
           <input id="stack-name" class="input" placeholder="auth-stack" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Services (comma-separated)</label>
+          <label for="stack-services" class="block text-xs text-white/60 mb-2">Services (comma-separated)</label>
           <input id="stack-services" class="input" placeholder="auth, reports, notifications" />
         </div>
         <div class="md:col-span-2">
-          <label class="block text-xs text-white/60 mb-2">Stack definition (JSON)</label>
+          <label for="stack-def" class="block text-xs text-white/60 mb-2">Stack definition (JSON)</label>
           <textarea id="stack-def" class="input" rows="5" placeholder='{"services": [], "start_order": []}'></textarea>
         </div>
       </div>
@@ -91,11 +91,11 @@
         <h2 class="text-lg font-semibold mb-5">Get Config</h2>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <label for="cfg-get-svc" class="block text-xs text-white/60 mb-2">Service name</label>
             <input id="cfg-get-svc" class="input" placeholder="auth" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Key (leave blank for all)</label>
+            <label for="cfg-get-key" class="block text-xs text-white/60 mb-2">Key (leave blank for all)</label>
             <input id="cfg-get-key" class="input" placeholder="max_sessions" />
           </div>
           <button data-click="getConfig" class="btn btn-ghost text-sm w-full">Get</button>
@@ -106,15 +106,15 @@
         <h2 class="text-lg font-semibold mb-5">Set Config</h2>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <label for="cfg-set-svc" class="block text-xs text-white/60 mb-2">Service name</label>
             <input id="cfg-set-svc" class="input" placeholder="auth" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Key</label>
+            <label for="cfg-set-key" class="block text-xs text-white/60 mb-2">Key</label>
             <input id="cfg-set-key" class="input" placeholder="max_sessions" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Value (JSON)</label>
+            <label for="cfg-set-val" class="block text-xs text-white/60 mb-2">Value (JSON)</label>
             <input id="cfg-set-val" class="input" placeholder="100" />
           </div>
           <button data-click="setConfig" class="btn btn-primary text-sm w-full">Set</button>
@@ -132,7 +132,7 @@
         <p class="text-white/50 text-sm mb-5">Enable or disable service mesh routing for a service. When enabled, all inter-service traffic routes through the mesh.</p>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <label for="mesh-svc" class="block text-xs text-white/60 mb-2">Service name</label>
             <input id="mesh-svc" class="input" placeholder="auth" />
           </div>
           <div class="flex gap-3">
@@ -148,11 +148,11 @@
         <p class="text-white/50 text-sm mb-5">Set the load balancing strategy for a service.</p>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <label for="lb-svc" class="block text-xs text-white/60 mb-2">Service name</label>
             <input id="lb-svc" class="input" placeholder="auth" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Strategy</label>
+            <label for="lb-strategy" class="block text-xs text-white/60 mb-2">Strategy</label>
             <select id="lb-strategy" class="input">
               <option value="round_robin">Round Robin</option>
               <option value="least_connections">Least Connections</option>
@@ -171,15 +171,15 @@
       <h2 class="text-lg font-semibold mb-4">Canary Deployment</h2>
       <div class="grid md:grid-cols-3 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Service name</label>
+          <label for="canary-svc" class="block text-xs text-white/60 mb-2">Service name</label>
           <input id="canary-svc" class="input" placeholder="auth" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Canary version</label>
+          <label for="canary-version" class="block text-xs text-white/60 mb-2">Canary version</label>
           <input id="canary-version" class="input" placeholder="2.0.1" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Traffic % to canary</label>
+          <label for="canary-pct" class="block text-xs text-white/60 mb-2">Traffic % to canary</label>
           <input id="canary-pct" class="input" type="number" min="1" max="100" placeholder="10" />
         </div>
       </div>
@@ -196,11 +196,11 @@
       <h2 class="text-lg font-semibold mb-5">Service Logs</h2>
       <div class="grid md:grid-cols-3 gap-4 mb-5">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Service name</label>
+          <label for="log-svc" class="block text-xs text-white/60 mb-2">Service name</label>
           <input id="log-svc" class="input" placeholder="auth" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Lines</label>
+          <label for="log-lines" class="block text-xs text-white/60 mb-2">Lines</label>
           <input id="log-lines" class="input" type="number" value="100" placeholder="100" />
         </div>
         <div class="flex items-end">
@@ -217,11 +217,11 @@
         <p class="text-white/50 text-sm mb-4">Create a named snapshot of a service's state and configuration.</p>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Service name</label>
+            <label for="bk-svc" class="block text-xs text-white/60 mb-2">Service name</label>
             <input id="bk-svc" class="input" placeholder="auth" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Backup name</label>
+            <label for="bk-name-svc" class="block text-xs text-white/60 mb-2">Backup name</label>
             <input id="bk-name-svc" class="input" placeholder="pre-upgrade-v2" />
           </div>
           <div class="flex justify-end">
@@ -235,7 +235,7 @@
         <p class="text-white/50 text-sm mb-4">Restore a service from a previous backup snapshot.</p>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Backup ID</label>
+            <label for="restore-id" class="block text-xs text-white/60 mb-2">Backup ID</label>
             <input id="restore-id" class="input" placeholder="bkp_..." />
           </div>
           <div class="flex justify-end">

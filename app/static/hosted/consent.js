@@ -62,7 +62,7 @@ function renderTypes() {
     <tr>
       <td>
         <div class="font-semibold text-sm text-white">${escH(t.name)}</div>
-        <div class="mono text-xs text-white/40 mt-0.5">${escH(t.code)}</div>
+        <div class="mono text-xs text-white/60 mt-0.5">${escH(t.code)}</div>
       </td>
       <td class="text-xs muted max-w-[200px]">${escH(t.description || '—')}</td>
       <td><span class="text-xs mono text-white/60">v${escH(t.version || 1)}</span></td>
@@ -98,16 +98,16 @@ async function loadMyConsents() {
       const statusCls = c.granted === true ? 'consent-status-granted' : c.granted === false ? 'consent-status-denied' : 'consent-status-pending';
       const statusIcon = c.granted === true ? '✓' : c.granted === false ? '✗' : '○';
       const statusText = c.granted === true ? 'Granted' : c.granted === false ? 'Withdrawn' : 'Pending';
-      const renewal = c.needs_renewal ? `<span class="pill pill-amber u-font-size-9px">renewal needed</span>` : '';
+      const renewal = c.needs_renewal ? `<span class="pill pill-amber u-font-size-11px">renewal needed</span>` : '';
       return `<div class="consent-card mb-2">
         <div class="flex items-start justify-between gap-2">
           <div>
             <div class="text-sm font-semibold flex items-center gap-2">
               ${escH(c.name)}
-              ${c.required ? '<span class="pill pill-amber u-font-size-9px">required</span>' : ''}
+              ${c.required ? '<span class="pill pill-amber u-font-size-11px">required</span>' : ''}
               ${renewal}
             </div>
-            <div class="mono text-xs text-white/40 mt-0.5">${escH(c.consent_code)}</div>
+            <div class="mono text-xs text-white/60 mt-0.5">${escH(c.consent_code)}</div>
           </div>
           <div class="text-sm font-bold ${statusCls} flex items-center gap-1 shrink-0">
             <span>${statusIcon}</span><span>${statusText}</span>
@@ -144,7 +144,7 @@ document.getElementById('btn-lookup').addEventListener('click', async () => {
       return `<div class="consent-card mb-2">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="text-sm font-semibold">${escH(c.name)} <span class="mono text-xs text-white/40">v${escH(c.current_version||1)}</span></div>
+            <div class="text-sm font-semibold">${escH(c.name)} <span class="mono text-xs text-white/60">v${escH(c.current_version||1)}</span></div>
             <div class="mt-1 flex items-center gap-1">${renewal}${statusPill}</div>
           </div>
           ${c.last_updated ? `<div class="text-xs muted">${relTime(c.last_updated)}</div>` : ''}

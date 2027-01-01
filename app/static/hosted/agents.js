@@ -33,7 +33,7 @@ function agentAvatar(name, id) {
 
 function scopePills(scopes) {
   const colors = ['purple','blue','amber','teal'];
-  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]} u-font-size-9px">${escH(s)}</span>`).join(' ');
+  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]} u-font-size-11px">${escH(s)}</span>`).join(' ');
 }
 
 if (!TOKEN) {

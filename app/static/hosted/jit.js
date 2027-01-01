@@ -21,7 +21,7 @@ async function createMapping() {
   const role = document.getElementById('map-role').value.trim();
   const msg = document.getElementById('map-msg');
   if (!org || !group || !role) { msg.innerHTML = '<span class="text-red-300">All fields required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Creating…</span>';
   try {
     await cmd('JIT.GROUP_ROLE.MAP', { org_id: org, idp_group: group, role });
     msg.innerHTML = '<span class="text-green-300">✓ Mapping created.</span>';
@@ -35,11 +35,11 @@ async function loadMappings() {
   const org = document.getElementById('list-org').value.trim();
   const list = document.getElementById('mapping-list');
   if (!org) { list.innerHTML = '<div class="text-red-300 text-sm">Org ID required</div>'; return; }
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('JIT.GROUP_ROLE.LIST', { org_id: org });
     const mappings = data.mappings || data.items || (Array.isArray(data) ? data : []);
-    if (!mappings.length) { list.innerHTML = '<div class="text-white/40 text-sm">No mappings for this org. Create one above.</div>'; return; }
+    if (!mappings.length) { list.innerHTML = '<div class="text-white/60 text-sm">No mappings for this org. Create one above.</div>'; return; }
     list.innerHTML = mappings.map(m => `
       <div class="glass rounded-xl p-4 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">

@@ -11,6 +11,9 @@
   }
   .nav-link:hover { color: #fafafa; }
   .nav-link-active { color: #fafafa; font-weight: 700; }
+  /* Tap targets: at least 32 px tall without changing the text size. */
+  .nav-link, .nav-dropdown-btn, .nav-logout-btn { min-height: 32px; }
+  .nav-link { display: inline-flex; align-items: center; }
 
   .nav-dropdown { position: relative; display: inline-flex; }
   .nav-dropdown-btn {
@@ -60,11 +63,11 @@
   .nav-section-label {
     display: block;
     padding: 8px 12px 4px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.6);
     pointer-events: none;
   }
   .nav-section-divider {
@@ -73,7 +76,7 @@
     margin: 4px 8px;
   }
   .nav-logout-btn {
-    color: rgba(255,255,255,0.45);
+    color: rgba(255,255,255,0.6);
     font-size: 13px; font-weight: 500;
     background: none; border: none; cursor: pointer;
     padding: 0; transition: color .15s;
@@ -87,4 +90,20 @@
   .skip-link:focus{transform:translateY(0);}
   input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible,.input:focus-visible{outline:2px solid #a855f7 !important;outline-offset:2px !important;border-radius:4px;}
   .empty-state,.tuple-ns,.nav-section-label{color:rgba(255,255,255,0.62) !important;}
+}
+
+/* Phone menu. Outside the page layer so it can show the Tailwind-hidden link row. */
+.nav-menu-toggle { display: none; }
+@media (max-width: 767px) {
+  .nav-menu-toggle {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px;
+    border-radius: 9px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04);
+    color: #fafafa; font-size: 13px; font-weight: 600; cursor: pointer; margin-left: auto;
+  }
+  nav.nav-open .hidden.md\:flex {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    width: 100%; order: 10; padding-top: 8px;
+  }
+  nav.nav-open .nav-dropdown { flex-direction: column; align-items: flex-start; }
+  nav.nav-open .nav-dropdown-menu { position: static; transform: none; box-shadow: none; margin-top: 4px; }
 }

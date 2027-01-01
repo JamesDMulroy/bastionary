@@ -39,7 +39,7 @@
       </div>
     </div>
     <div id="session-list">
-      <div class="text-white/40 text-sm">Click Refresh to load sessions.</div>
+      <div class="text-white/60 text-sm">Click Refresh to load sessions.</div>
     </div>
   </div>
 
@@ -63,7 +63,7 @@
     <p class="text-white/50 text-sm mb-4">Invalidate every active session. Optionally keep one session active (useful to avoid locking yourself out).</p>
     <div class="flex gap-3 items-end">
       <div class="flex-1">
-        <label class="block text-xs text-white/60 mb-2">Except session ID (optional — keep this one alive)</label>
+        <label for="except-id" class="block text-xs text-white/60 mb-2">Except session ID (optional — keep this one alive)</label>
         <input id="except-id" class="input" placeholder="session_... (leave blank to revoke everything)" />
       </div>
       <button data-click="revokeAll" class="btn btn-danger text-sm whitespace-nowrap">Revoke All</button>
@@ -77,7 +77,7 @@
       <h2 class="text-lg font-semibold mb-4">Get Session Limit</h2>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <label for="limit-user" class="block text-xs text-white/60 mb-2">User ID</label>
           <input id="limit-user" class="input" placeholder="usr_..." />
         </div>
         <div class="flex justify-end">
@@ -91,11 +91,11 @@
       <p class="text-white/50 text-xs mb-4">Configure max concurrent sessions per plan tier.</p>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Plan</label>
+          <label for="limit-plan" class="block text-xs text-white/60 mb-2">Plan</label>
           <input id="limit-plan" class="input" placeholder="free, pro, enterprise…" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Max sessions</label>
+          <label for="limit-max" class="block text-xs text-white/60 mb-2">Max sessions</label>
           <input id="limit-max" class="input" type="number" min="1" placeholder="5" />
         </div>
         <div class="flex justify-end">

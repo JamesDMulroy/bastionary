@@ -74,7 +74,7 @@ function renderTeams() {
         <div class="team-avatar">${esc(initials(name))}</div>
         <div class="flex-1 min-w-0">
           <div class="text-sm font-semibold truncate">${esc(name)}</div>
-          <div class="mono text-[11px] text-white/40 truncate">${esc(t.slug || '')}</div>
+          <div class="mono text-[11px] text-white/60 truncate">${esc(t.slug || '')}</div>
         </div>
       </div>
     `;

@@ -44,7 +44,7 @@
         </div>
       </div>
       <div id="passkey-list" class="space-y-3">
-        <div class="text-white/40 text-sm">Enter a user ID and click Load.</div>
+        <div class="text-white/60 text-sm">Enter a user ID and click Load.</div>
       </div>
     </div>
 
@@ -68,7 +68,7 @@
       </div>
       <div class="grid md:grid-cols-3 gap-4 mb-6">
         <div>
-          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <label for="mfa-uid" class="block text-xs text-white/60 mb-2">User ID</label>
           <input id="mfa-uid" class="input" placeholder="usr_..." />
         </div>
         <div class="flex items-end gap-2">
@@ -84,11 +84,11 @@
       <h2 class="text-lg font-semibold mb-4">Verify MFA Code</h2>
       <div class="grid md:grid-cols-3 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">User ID</label>
+          <label for="verify-uid" class="block text-xs text-white/60 mb-2">User ID</label>
           <input id="verify-uid" class="input" placeholder="usr_..." />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">TOTP Code</label>
+          <label for="verify-code" class="block text-xs text-white/60 mb-2">TOTP Code</label>
           <input id="verify-code" class="input mono" placeholder="123456" maxlength="8" />
         </div>
         <div class="flex items-end">
@@ -113,11 +113,11 @@
           <div class="font-semibold text-sm mb-3">Lease Secret</div>
           <div class="space-y-3">
             <div>
-              <label class="block text-xs text-white/60 mb-1.5">Secret name</label>
+              <label for="lease-name" class="block text-xs text-white/60 mb-1.5">Secret name</label>
               <input id="lease-name" class="input text-sm" placeholder="db/prod/password" />
             </div>
             <div>
-              <label class="block text-xs text-white/60 mb-1.5">TTL (seconds)</label>
+              <label for="lease-ttl" class="block text-xs text-white/60 mb-1.5">TTL (seconds)</label>
               <input id="lease-ttl" class="input text-sm" type="number" placeholder="3600" value="3600" />
             </div>
             <button data-click="secretLease" class="btn btn-primary text-sm w-full">Lease</button>
@@ -130,11 +130,11 @@
           <div class="font-semibold text-sm mb-3">Rotate Secret</div>
           <div class="space-y-3">
             <div>
-              <label class="block text-xs text-white/60 mb-1.5">Secret name</label>
+              <label for="rotate-name" class="block text-xs text-white/60 mb-1.5">Secret name</label>
               <input id="rotate-name" class="input text-sm" placeholder="db/prod/password" />
             </div>
             <div>
-              <label class="block text-xs text-white/60 mb-1.5">New value (leave blank to auto-generate)</label>
+              <label for="rotate-val" class="block text-xs text-white/60 mb-1.5">New value (leave blank to auto-generate)</label>
               <input id="rotate-val" class="input text-sm mono" placeholder="auto-generated" />
             </div>
             <button data-click="secretRotate" class="btn btn-warn-alt text-sm w-full u-background-cfbb0b">Rotate</button>
@@ -148,7 +148,7 @@
     <div class="glass rounded-2xl p-6 hidden" id="audit-panel">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-lg font-semibold">Secret Audit Log</h2>
-        <button data-click="closeAudit" class="text-white/40 hover:text-white">&times;</button>
+        <button data-click="closeAudit" class="text-white/60 hover:text-white">&times;</button>
       </div>
       <pre id="audit-out" class="result-box"></pre>
     </div>

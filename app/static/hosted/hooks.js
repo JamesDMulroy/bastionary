@@ -38,7 +38,7 @@ async function loadHooks() {
     const d = await api('HOOK.LIST', trigger ? { trigger } : {});
     const hooks = d.hooks || d || [];
     if (!hooks.length) {
-      container.innerHTML = '<div class="text-white/40 text-sm text-center py-8">No hooks yet. Click "+ New Hook" to create one.</div>';
+      container.innerHTML = '<div class="text-white/60 text-sm text-center py-8">No hooks yet. Click "+ New Hook" to create one.</div>';
       return;
     }
     container.innerHTML = hooks.map(h => `
@@ -49,8 +49,8 @@ async function loadHooks() {
             <span class="pill ${h.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${escH(h.trigger)}</span>
             <span class="pill ${h.enabled ? 'pill-enabled' : 'pill-disabled'}">${h.enabled ? 'enabled' : 'disabled'}</span>
           </div>
-          <div class="mono text-xs text-white/40 truncate">${escH(h.url)}</div>
-          <div class="text-xs text-white/30 mt-1">timeout: ${escH(h.timeout_ms)}ms · order: ${escH(h.order)} · id: ${escH(h.id)}</div>
+          <div class="mono text-xs text-white/60 truncate">${escH(h.url)}</div>
+          <div class="text-xs text-white/60 mt-1">timeout: ${escH(h.timeout_ms)}ms · order: ${escH(h.order)} · id: ${escH(h.id)}</div>
         </div>
         <div class="flex gap-2 shrink-0">
           <button class="btn-ghost text-xs" data-click="openEditModal" data-args="${escH(JSON.stringify([h]))}">Edit</button>
@@ -167,7 +167,7 @@ async function loadTemplates() {
           <span class="pill ${t.trigger.startsWith('pre_') ? 'pill-pre' : 'pill-post'}">${escH(t.trigger)}</span>
         </div>
         <p class="text-xs text-white/50 mb-4">${escH(t.description)}</p>
-        <div class="mono text-xs text-white/30 mb-3">Sample URL: ${escH(t.sample_url)}</div>
+        <div class="mono text-xs text-white/60 mb-3">Sample URL: ${escH(t.sample_url)}</div>
         <button class="btn-ghost text-xs" data-click="instantiateTemplate" data-args="${escH(JSON.stringify([t]))}">Instantiate</button>
       </div>
     `).join('');

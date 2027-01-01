@@ -18,12 +18,12 @@ async function cmd(command, params = {}) {
 async function loadSessions() {
   const list = document.getElementById('session-list');
   const includeRevoked = document.getElementById('include-revoked').checked;
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('SESSION.LIST', { include_revoked: includeRevoked });
     const sessions = data.sessions || data.items || (Array.isArray(data) ? data : []);
     if (!sessions.length) {
-      list.innerHTML = '<div class="text-white/40 text-sm">No sessions found.</div>';
+      list.innerHTML = '<div class="text-white/60 text-sm">No sessions found.</div>';
       return;
     }
     list.innerHTML = sessions.map(s => {
@@ -37,7 +37,7 @@ async function loadSessions() {
               <span class="pill ${revoked ? 'pill-revoked' : 'pill-active'}">${revoked ? 'Revoked' : 'Active'}</span>
               <span class="mono text-white/70">${escH(s.session_id || s.id || '—')}</span>
             </div>
-            <div class="text-xs text-white/40">
+            <div class="text-xs text-white/60">
               ${s.user_id ? 'User: ' + escH(s.user_id) + ' · ' : ''}
               Created: ${created}
               ${s.ip ? ' · IP: ' + escH(s.ip) : ''}
@@ -64,7 +64,7 @@ async function revokeSession() {
   const id = document.getElementById('revoke-id').value.trim();
   const msg = document.getElementById('revoke-msg');
   if (!id) { msg.innerHTML = '<span class="text-red-300">Session ID required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  msg.innerHTML = '<span class="text-white/60">Revoking…</span>';
   try {
     await cmd('SESSION.REVOKE', { session_id: id });
     msg.innerHTML = '<span class="text-green-300">✓ Session revoked.</span>';
@@ -80,7 +80,7 @@ async function revokeAll() {
     ? `Revoke ALL sessions except ${exceptId}?`
     : 'Revoke ALL active sessions? This will log out every user.';
   if (!confirm(confirmMsg)) return;
-  msg.innerHTML = '<span class="text-white/40">Revoking all sessions…</span>';
+  msg.innerHTML = '<span class="text-white/60">Revoking all sessions…</span>';
   try {
     const params = {};
     if (exceptId) params.except_session_id = exceptId;
@@ -94,7 +94,7 @@ async function getLimit() {
   const userId = document.getElementById('limit-user').value.trim();
   const result = document.getElementById('limit-result');
   if (!userId) { result.innerHTML = '<span class="text-red-300">User ID required</span>'; return; }
-  result.innerHTML = '<span class="text-white/40">Loading…</span>';
+  result.innerHTML = '<span class="text-white/60">Loading…</span>';
   try {
     const data = await cmd('SESSION.LIMIT.GET', { user_id: userId });
     const limit = data.max_sessions ?? data.limit ?? data;
@@ -107,7 +107,7 @@ async function setLimit() {
   const max = parseInt(document.getElementById('limit-max').value);
   const msg = document.getElementById('set-limit-msg');
   if (!plan || !max) { msg.innerHTML = '<span class="text-red-300">Plan and max sessions required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Setting…</span>';
+  msg.innerHTML = '<span class="text-white/60">Setting…</span>';
   try {
     await cmd('SESSION.LIMIT.SET', { plan, max_sessions: max });
     msg.innerHTML = `<span class="text-green-300">✓ Session limit for "${escH(plan)}" set to ${escH(max)}.</span>`;

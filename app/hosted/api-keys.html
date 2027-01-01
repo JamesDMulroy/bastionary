@@ -88,7 +88,7 @@
 <div class="glass card mt-6">
   <div class="h-lg mb-3">Using your key</div>
   <div class="muted text-sm mb-3">Send it as a bearer token in the Authorization header (set <code>BASTIONARY_URL</code> to your server address and <code>BASTIONARY_API_KEY</code> to your key):</div>
-  <pre class="mono text-xs p-4 rounded-lg u-background-2a49a5">curl -X POST "$BASTIONARY_URL/api/v1/execute" \
+  <pre tabindex="0" class="mono text-xs p-4 rounded-lg u-background-2a49a5">curl -X POST "$BASTIONARY_URL/api/v1/execute" \
   -H "Authorization: Bearer $BASTIONARY_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"command":"USER.ME","params":{}}'</pre>
@@ -103,18 +103,18 @@
     <div class="muted text-sm mb-5">Give it a descriptive name and pick the scopes it needs.</div>
 
     <div class="field mb-4">
-      <label>Name</label>
+      <label for="f-name">Name</label>
       <input id="f-name" placeholder="e.g. Production backend integration" />
     </div>
 
     <div class="field mb-4">
-      <label>Scopes</label>
-      <div class="flex flex-wrap gap-2" id="scope-chips"></div>
+      <label id="scope-chips-label">Scopes</label>
+      <div class="flex flex-wrap gap-2" id="scope-chips" role="group" aria-labelledby="scope-chips-label"></div>
       <div class="muted text-xs mt-2">Leave every scope off for a key with your full access. Pick one or more to limit the key to authorization checks, tuples, the model or the change log.</div>
     </div>
 
     <div class="field mb-5">
-      <label>Expiration</label>
+      <label for="f-expires">Expiration</label>
       <select id="f-expires">
         <option value="">Never expires</option>
         <option value="30">30 days</option>
@@ -141,8 +141,8 @@
     </div>
 
     <div class="field u-margin-top-18px">
-      <label>API key</label>
-      <div class="key-reveal" id="reveal-key"></div>
+      <label id="reveal-key-label">API key</label>
+      <div class="key-reveal" id="reveal-key" role="group" aria-labelledby="reveal-key-label"></div>
     </div>
 
     <div class="flex gap-3 justify-end mt-5">

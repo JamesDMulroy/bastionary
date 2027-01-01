@@ -78,15 +78,15 @@
     <div class="glass card">
       <div class="h-md mb-4">Test flag evaluation</div>
       <div class="field mb-3">
-        <label>Flag code</label>
+        <label for="test-code">Flag code</label>
         <select id="test-code"><option value="">Select a flag…</option></select>
       </div>
       <div class="field mb-3">
-        <label>User ID (optional)</label>
+        <label for="test-uid">User ID (optional)</label>
         <input id="test-uid" placeholder="user UUID" />
       </div>
       <div class="field mb-4">
-        <label>User tier (optional)</label>
+        <label for="test-tier">User tier (optional)</label>
         <input id="test-tier" placeholder="e.g. pro, enterprise" />
       </div>
       <button class="btn-primary w-full" id="btn-test" data-click="testFlag">Evaluate</button>
@@ -96,15 +96,15 @@
     <div class="glass card">
       <div class="h-md mb-3">Per-user override</div>
       <div class="field mb-3">
-        <label>Flag code</label>
+        <label for="ov-code">Flag code</label>
         <select id="ov-code"><option value="">Select a flag…</option></select>
       </div>
       <div class="field mb-3">
-        <label>User ID</label>
+        <label for="ov-uid">User ID</label>
         <input id="ov-uid" placeholder="user UUID" />
       </div>
       <div class="field mb-4">
-        <label>Force value</label>
+        <label for="ov-val">Force value</label>
         <select id="ov-val">
           <option value="true">Enabled (force on)</option>
           <option value="false">Disabled (force off)</option>
@@ -125,19 +125,19 @@
     <div class="muted text-sm mb-5" id="m-flag-sub">Configure how this flag gates access.</div>
 
     <div class="field mb-4">
-      <label>Code <span class="muted normal-case font-normal">(slug, unchangeable after create)</span></label>
+      <label for="f-code">Code <span class="muted normal-case font-normal">(slug, unchangeable after create)</span></label>
       <input id="f-code" placeholder="e.g. new_signup_flow" class="mono" />
     </div>
     <div class="field mb-4">
-      <label>Name</label>
+      <label for="f-name">Name</label>
       <input id="f-name" placeholder="New Signup Flow" />
     </div>
     <div class="field mb-4">
-      <label>Description</label>
+      <label for="f-desc">Description</label>
       <input id="f-desc" placeholder="Brief description of this flag" />
     </div>
     <div class="field mb-4">
-      <label>Type</label>
+      <label for="f-type">Type</label>
       <select id="f-type" data-change="syncTypeFields">
         <option value="boolean">Boolean — on/off for everyone</option>
         <option value="rollout">Rollout — % of users</option>
@@ -145,12 +145,12 @@
       </select>
     </div>
     <div id="f-rollout-wrap" class="field mb-4 hide">
-      <label>Rollout percentage</label>
+      <label for="f-rollout">Rollout percentage</label>
       <input id="f-rollout" type="number" min="0" max="100" value="10" placeholder="0–100" />
     </div>
     <div id="f-tier-wrap" class="mb-4 hide">
-      <label class="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-2">Allowed tiers</label>
-      <div class="flex flex-wrap gap-2" id="tier-chips"></div>
+      <label class="block text-xs font-semibold uppercase tracking-wider text-white/60 mb-2" id="tier-chips-label">Allowed tiers</label>
+      <div class="flex flex-wrap gap-2" id="tier-chips" role="group" aria-labelledby="tier-chips-label"></div>
     </div>
 
     <div id="flag-err"></div>

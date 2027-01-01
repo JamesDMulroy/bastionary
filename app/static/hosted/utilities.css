@@ -17,7 +17,7 @@
 .u-background-6c20a2{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px;width:130px}
 .u-background-6db61e{background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.5);font-size:12px;margin-left:4px;padding:0}
 .u-background-70410f{background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px 12px;color:#fafafa;outline:none}
-.u-background-76a58a{background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;min-height:36px;color:rgba(255,255,255,0.3)}
+.u-background-76a58a{background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:12px;min-height:36px;color:rgba(255,255,255,0.6)}
 .u-background-88cb8d{background:rgba(20,20,30,0.55);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px;margin-bottom:16px}
 .u-background-8a2305{background:rgba(0,0,0,0.4);border-radius:10px;padding:12px 14px;font-size:11px;font-family:'JetBrains Mono',monospace;line-height:1.7;color:#ddd6fe}
 .u-background-977d14{background:none;border:none;color:rgba(239,68,68,0.7);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
@@ -39,7 +39,7 @@
 .u-border-color-a59ba3{border-color:rgba(232,112,42,0.25);color:#ddd6fe}
 .u-border-color-e8702a{border-color:#e8702a}
 .u-border-color-rgba-239-68-68-0-25{border-color:rgba(239,68,68,0.25)}
-.u-color-6b7280{color:#6b7280}
+.u-color-9ca3af{color:#9ca3af}
 .u-color-7dd3fc{color:#7dd3fc}
 .u-color-854b99{color:#7dd3fc;text-decoration:underline}
 .u-color-86efac{color:#86efac}
@@ -47,10 +47,10 @@
 .u-color-ddd6fe{color:#ddd6fe}
 .u-color-f3dd70{color:#ef4444;font-size:12px}
 .u-color-f4a56a{color:#f4a56a}
-.u-color-f4eac7{color:rgba(255,255,255,0.4);margin-left:8px}
+.u-color-f4eac7{color:rgba(255,255,255,0.6);margin-left:8px}
 .u-color-fca5a5{color:#fca5a5}
-.u-color-rgba-255-255-255-0-3{color:rgba(255,255,255,0.3)}
-.u-color-rgba-255-255-255-0-4{color:rgba(255,255,255,0.4)}
+.u-color-rgba-255-255-255-0-3{color:rgba(255,255,255,0.6)}
+.u-color-rgba-255-255-255-0-4{color:rgba(255,255,255,0.6)}
 .u-color-rgba-255-255-255-0-5{color:rgba(255,255,255,0.5)}
 .u-color-rgba-255-255-255-0-7{color:rgba(255,255,255,0.7)}
 .u-color-rgba-255-255-255-0-75{color:rgba(255,255,255,0.75)}
@@ -88,12 +88,12 @@
 .u-font-size-273766{font-size:15px;font-weight:500;line-height:1.5}
 .u-font-size-311a60{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px}
 .u-font-size-3d260b{font-size:13px;padding:16px 0;text-align:center}
-.u-font-size-44e121{font-size:12px;color:rgba(255,255,255,0.4)}
+.u-font-size-44e121{font-size:12px;color:rgba(255,255,255,0.6)}
 .u-font-size-4e5f91{font-size:11px;background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px}
-.u-font-size-521554{font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px}
+.u-font-size-521554{font-size:11px;color:rgba(255,255,255,0.6);margin-top:4px}
 .u-font-size-52px{font-size:52px}
 .u-font-size-54e333{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:6px}
-.u-font-size-5a5451{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:10px}
+.u-font-size-5a5451{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.6);margin-bottom:10px}
 .u-font-size-62ba2f{font-size:20px;font-weight:700}
 .u-font-size-675bb9{font-size:13px;padding:10px 18px}
 .u-font-size-70179e{font-size:12px;margin-top:4px}
@@ -102,17 +102,16 @@
 .u-font-size-8bf00c{font-size:13px;margin-bottom:12px}
 .u-font-size-91f022{font-size:12px;color:rgba(255,255,255,0.6)}
 .u-font-size-9db179{font-size:12px;min-width:140px;font-weight:600}
-.u-font-size-9px{font-size:9px}
 .u-font-size-a09fa2{font-size:13px;padding:20px 0;text-align:center}
 .u-font-size-a1b26d{font-size:14px;font-weight:700}
 .u-font-size-a520d4{font-size:13px;margin-bottom:16px}
 .u-font-size-a61dfc{font-size:13px;padding:30px 0;text-align:center}
-.u-font-size-a9231e{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:8px}
+.u-font-size-a9231e{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.6);margin-bottom:8px}
 .u-font-size-b19737{font-size:18px;font-weight:800;letter-spacing:-0.02em}
 .u-font-size-c4e0be{font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);padding-bottom:2px}
 .u-font-size-eb5cb5{font-size:12px;font-weight:600}
 .u-font-size-eb673e{font-size:13px;font-weight:600}
-.u-font-size-fcfd14{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);margin-bottom:6px}
+.u-font-size-fcfd14{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.6);margin-bottom:6px}
 .u-font-size-fe496b{font-size:14px;font-weight:600}
 .u-font-weight-160b06{font-weight:600;font-size:13px}
 .u-font-weight-397861{font-weight:700;color:#fcd34d;margin-bottom:4px}
@@ -129,7 +128,7 @@
 .u-margin-top-10px{margin-top:10px}
 .u-margin-top-18px{margin-top:18px}
 .u-margin-top-2c4ed7{margin-top:4px;color:#ef4444;font-weight:700}
-.u-margin-top-d283a5{margin-top:8px;color:rgba(255,255,255,0.3)}
+.u-margin-top-d283a5{margin-top:8px;color:rgba(255,255,255,0.6)}
 .u-max-height-084b94{max-height:400px;overflow:auto}
 .u-max-height-53547c{max-height:90vh;overflow-y:auto}
 .u-max-height-6208d8{max-height:400px;overflow-y:auto}
@@ -207,3 +206,27 @@
 .u-user-avatar-2{background:linear-gradient(135deg,#f4a56a,#22c55e)}
 .u-user-avatar-3{background:linear-gradient(135deg,#f59e0b,#ef4444)}
 .u-user-avatar-4{background:linear-gradient(135deg,#e8702a,#ec4899)}
+
+/* Phones: stack fixed multi-column layouts and let rows wrap instead of
+   pushing the page wider than the screen. */
+@media (max-width: 640px) {
+  .grid > *, .flex > * { min-width: 0; }
+  .grid-cols-12 { grid-template-columns: minmax(0, 1fr); }
+  .grid-cols-12 > * { grid-column: 1 / -1; }
+  .grid-cols-3, .grid-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-grid { grid-template-columns: minmax(0, 1fr); }
+  .section-h, .lookup-row, .flex.w-fit, .flex.items-center.gap-3 { flex-wrap: wrap; gap: 8px; }
+  nav.justify-between { flex-wrap: wrap; row-gap: 8px; padding-left: 16px; padding-right: 16px; }
+  .mono, code { overflow-wrap: anywhere; }
+  .code-tabs, .code-tab-group { flex-wrap: wrap; gap: 8px; }
+  .search-input { width: auto; flex: 1 1 120px; }
+  .flex.justify-between { flex-wrap: wrap; row-gap: 12px; }
+  .flex > .btn { flex-shrink: 0; }
+  .cmd-row { flex-wrap: wrap; }
+}
+
+/* Checkboxes and radios large enough to hit on any screen. */
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; flex-shrink: 0; }
+
+/* Admin phone menu: the sign-out link lines up with the others. */
+@media (max-width: 768px) { nav .u-color-f4eac7 { margin-left: 0; } }

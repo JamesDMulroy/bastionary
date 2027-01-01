@@ -35,11 +35,11 @@ function fmtDate(d) {
 
 async function loadCerts() {
   const list = document.getElementById('cert-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('CERT.LIST', {});
     const certs = data.certificates || data.items || (Array.isArray(data) ? data : []);
-    if (!certs.length) { list.innerHTML = '<div class="text-white/40 text-sm">No certificates found.</div>'; return; }
+    if (!certs.length) { list.innerHTML = '<div class="text-white/60 text-sm">No certificates found.</div>'; return; }
     list.innerHTML = certs.map(c => {
       const s = certStatus(c.expires_at || c.not_after);
       return `
@@ -51,7 +51,7 @@ async function loadCerts() {
                 <span class="pill ${escH(s.cls)}">${escH(s.label)}</span>
                 ${c.type ? `<span class="pill pill-type">${escH(c.type)}</span>` : ''}
               </div>
-              ${(c.sans || []).length ? `<div class="text-xs text-white/40 mt-0.5">SANs: ${escH([].concat(c.sans).join(', '))}</div>` : ''}
+              ${(c.sans || []).length ? `<div class="text-xs text-white/60 mt-0.5">SANs: ${escH([].concat(c.sans).join(', '))}</div>` : ''}
               <div class="text-xs text-white/50 mt-1">Issued: ${fmtDate(c.issued_at || c.not_before)} · Expires: ${fmtDate(c.expires_at || c.not_after)}</div>
             </div>
             <button class="btn btn-ghost text-xs py-1.5" data-click="renewCert" data-args="${escH(JSON.stringify([c.id]))}">Renew</button>
@@ -73,7 +73,7 @@ async function issueCert() {
   const msg = document.getElementById('issue-msg');
   const out = document.getElementById('issue-out');
   if (!domain) { msg.innerHTML = '<span class="text-red-300">Domain required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Issuing certificate (this may take up to 60s for ACME challenges)…</span>';
+  msg.innerHTML = '<span class="text-white/60">Issuing certificate (this may take up to 60s for ACME challenges)…</span>';
   out.classList.add('hidden');
   try {
     const domains = domain.split(',').map(s => s.trim()).filter(Boolean);

@@ -40,7 +40,7 @@
     <div class="text-sm muted mb-1">wants to access your account</div>
     <div class="text-xs muted mb-5" id="oidc-requesting-as"></div>
 
-    <div class="text-xs font-semibold uppercase tracking-widest text-white/40 mb-3">This app will be able to:</div>
+    <div class="text-xs font-semibold uppercase tracking-widest text-white/60 mb-3">This app will be able to:</div>
     <div id="oidc-scopes" class="flex flex-col gap-2 mb-6"></div>
 
     <div id="oidc-alert" class="mb-4"></div>
@@ -160,16 +160,16 @@
     </div>
     <div class="grid gap-4 mb-4">
       <div class="field">
-        <label>Code (slug) <span class="text-red-400">*</span></label>
+        <label for="type-code">Code (slug) <span class="text-red-400">*</span></label>
         <input type="text" id="type-code" placeholder="terms_of_service" />
         <div class="text-xs muted mt-1">Lowercase, underscores only. Cannot be changed once set.</div>
       </div>
       <div class="field">
-        <label>Name <span class="text-red-400">*</span></label>
+        <label for="type-name">Name <span class="text-red-400">*</span></label>
         <input type="text" id="type-name" placeholder="Terms of Service" />
       </div>
       <div class="field">
-        <label>Description</label>
+        <label for="type-desc">Description</label>
         <textarea id="type-desc" placeholder="Describe what the user is consenting to…"></textarea>
       </div>
       <div class="flex items-center gap-3">

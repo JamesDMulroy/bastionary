@@ -46,7 +46,7 @@
 
   <!-- Steps list -->
   <div id="steps-container">
-    <div class="text-white/40 text-sm glass rounded-2xl p-6">Loading steps…</div>
+    <div class="text-white/60 text-sm glass rounded-2xl p-6">Loading steps…</div>
   </div>
 
   <!-- Complete step panel (shown when a step is selected) -->
@@ -55,11 +55,11 @@
     <div id="complete-step-info" class="text-sm text-white/60 mb-4"></div>
     <div class="space-y-4">
       <div>
-        <label class="block text-xs text-white/60 mb-2">Step ID</label>
+        <label for="complete-id" class="block text-xs text-white/60 mb-2">Step ID</label>
         <input id="complete-id" class="input" readonly />
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Value / Response</label>
+        <label for="complete-value" class="block text-xs text-white/60 mb-2">Value / Response</label>
         <input id="complete-value" class="input" placeholder="Enter required value for this step…" />
       </div>
       <div class="flex gap-3 justify-end">
@@ -73,8 +73,8 @@
   <!-- Raw API response -->
   <div class="mt-6">
     <div class="flex items-center justify-between mb-2">
-      <span class="text-xs text-white/40">API Response</span>
-      <button data-click="toggleRawOutput" class="text-xs text-white/30 hover:text-white/60">Toggle</button>
+      <span class="text-xs text-white/60">API Response</span>
+      <button data-click="toggleRawOutput" class="text-xs text-white/60 hover:text-white/60">Toggle</button>
     </div>
     <pre id="raw-out" class="result-box hidden"></pre>
   </div>

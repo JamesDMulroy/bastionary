@@ -59,7 +59,7 @@
     overflow-x: auto; }
   .code-block .k { color: #f4a56a; }
   .code-block .s { color: #86efac; }
-  .code-block .c { color: #64748b; font-style: italic; }
+  .code-block .c { color: #94a3b8; font-style: italic; }
   .vs-table th, .vs-table td { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; }
   .vs-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.5); }
   .check { color: #4ade80; }

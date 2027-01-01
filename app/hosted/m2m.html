@@ -40,25 +40,25 @@
       <p class="text-white/50 text-sm mb-5">Issue a client credentials token for service-to-service communication. Scoped to specific audiences and permissions.</p>
       <div class="grid md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Client ID / Service name</label>
+          <label for="iss-client" class="block text-xs text-white/60 mb-2">Client ID / Service name</label>
           <input id="iss-client" class="input" placeholder="svc-reports or client_..." />
-          <label class="block text-xs text-white/60 mb-2 mt-3">Client secret</label>
+          <label for="iss-secret" class="block text-xs text-white/60 mb-2 mt-3">Client secret</label>
           <input id="iss-secret" type="password" class="input" placeholder="the client's secret" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">TTL (seconds)</label>
+          <label for="iss-ttl" class="block text-xs text-white/60 mb-2">TTL (seconds)</label>
           <input id="iss-ttl" class="input" type="number" value="3600" placeholder="3600" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Scopes (space-separated)</label>
+          <label for="iss-scopes" class="block text-xs text-white/60 mb-2">Scopes (space-separated)</label>
           <input id="iss-scopes" class="input" placeholder="read:users write:reports" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Audience</label>
+          <label for="iss-aud" class="block text-xs text-white/60 mb-2">Audience</label>
           <input id="iss-aud" class="input" placeholder="https://api.yourapp.com" />
         </div>
         <div class="md:col-span-2">
-          <label class="block text-xs text-white/60 mb-2">Extra claims (JSON, optional)</label>
+          <label for="iss-claims" class="block text-xs text-white/60 mb-2">Extra claims (JSON, optional)</label>
           <textarea id="iss-claims" class="input" rows="3" placeholder='{"env": "prod", "region": "us-east-1"}'></textarea>
         </div>
         <div class="md:col-span-2 flex justify-end">
@@ -81,7 +81,7 @@
       <p class="text-white/50 text-sm mb-5">Validate and decode any M2M token. Returns claims, scopes, and expiry.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Token to introspect</label>
+          <label for="insp-token" class="block text-xs text-white/60 mb-2">Token to introspect</label>
           <textarea id="insp-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
         </div>
         <div class="flex justify-end">
@@ -99,7 +99,7 @@
       <p class="text-white/50 text-sm mb-5">Immediately invalidate a token. All subsequent requests using this token will receive a 401.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Token to revoke</label>
+          <label for="rev-token" class="block text-xs text-white/60 mb-2">Token to revoke</label>
           <textarea id="rev-token" class="input" rows="4" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
         </div>
         <div class="flex justify-end">

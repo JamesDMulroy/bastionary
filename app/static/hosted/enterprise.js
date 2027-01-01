@@ -19,12 +19,12 @@ async function loadConnections() {
   const orgId = document.getElementById('c-org').value || prompt('Organization ID to list connections for:');
   if (!orgId) return;
   const list = document.getElementById('conn-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await execute('ENTERPRISE.CONNECTION.LIST', { org_id: orgId });
     const conns = data.connections || data.items || data || [];
     if (!conns.length) {
-      list.innerHTML = '<div class="text-white/40 text-sm">No connections yet. Create one above.</div>';
+      list.innerHTML = '<div class="text-white/60 text-sm">No connections yet. Create one above.</div>';
       return;
     }
     list.innerHTML = conns.map(c => `
@@ -48,7 +48,7 @@ async function loadConnections() {
 async function createConnection(e) {
   e.preventDefault();
   const msg = document.getElementById('create-msg');
-  msg.innerHTML = '<div class="text-white/40 text-sm">Creating…</div>';
+  msg.innerHTML = '<div class="text-white/60 text-sm">Creating…</div>';
   try {
     const params = {
       org_id: document.getElementById('c-org').value,

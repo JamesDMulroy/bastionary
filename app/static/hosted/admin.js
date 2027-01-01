@@ -256,7 +256,9 @@ async function revokeAllSessions() {
 
 // ────────────────────────────────────────────────────────────────────────
 function toggleAdminNav() {
-  document.querySelector('nav').classList.toggle('open');
+  const open = document.querySelector('nav').classList.toggle('open');
+  const btn = document.querySelector('.hamburger');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 function openFlows() {

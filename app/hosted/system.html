@@ -150,7 +150,7 @@
         <p class="muted mb-4 u-font-size-13px">Generates a new RSA keypair. All existing tokens are immediately invalidated. Users must re-authenticate.</p>
         <div class="notice notice-red mb-4">⚠ This action cannot be undone. All active sessions will be terminated.</div>
         <div class="mb-4">
-          <label class="fld">Audit Reason (optional)</label>
+          <label for="rotate-reason" class="fld">Audit Reason (optional)</label>
           <input id="rotate-reason" class="inp" placeholder="Security incident, scheduled rotation…" />
         </div>
         <label class="u-display-9ee18e">
@@ -165,15 +165,15 @@
         <div class="h-md mb-1">Test Email</div>
         <p class="muted mb-4 u-font-size-13px">Send a test message to verify SMTP relay configuration.</p>
         <div class="mb-3">
-          <label class="fld">Recipient</label>
+          <label for="email-to" class="fld">Recipient</label>
           <input id="email-to" class="inp" placeholder="you@example.com" />
         </div>
         <div class="mb-3">
-          <label class="fld">Subject</label>
+          <label for="email-subject" class="fld">Subject</label>
           <input id="email-subject" class="inp" value="Bastionary SMTP test" />
         </div>
         <div class="mb-4">
-          <label class="fld">Body</label>
+          <label for="email-body" class="fld">Body</label>
           <textarea id="email-body" class="inp u-resize-vertical" rows="3">This is a test email from Bastionary. SMTP is working correctly.</textarea>
         </div>
         <button class="btn-primary" data-click="sendTestEmail">Send Test Email</button>
@@ -202,11 +202,11 @@
         <div class="h-md mb-1">Log Aggregator</div>
         <p class="muted mb-4 u-font-size-13px">Aggregate and tail logs from one or more named services.</p>
         <div class="mb-3">
-          <label class="fld">Service names (comma-separated)</label>
+          <label for="log-names" class="fld">Service names (comma-separated)</label>
           <input id="log-names" class="inp" placeholder="api, worker, gateway" />
         </div>
         <div class="mb-3">
-          <label class="fld">Lines</label>
+          <label for="log-lines" class="fld">Lines</label>
           <input id="log-lines" class="inp" type="number" min="10" max="1000" value="100" placeholder="100" />
         </div>
         <button class="btn-primary" data-click="aggregateLogs">Fetch Logs</button>
@@ -219,11 +219,11 @@
         <div class="h-md mb-1">Config Template</div>
         <p class="muted mb-4 u-font-size-13px">Apply a configuration template to a service. Templates support <code class="u-font-size-4e5f91">{{var}}</code> substitution.</p>
         <div class="mb-3">
-          <label class="fld">Service Name</label>
+          <label for="tpl-service" class="fld">Service Name</label>
           <input id="tpl-service" class="inp" placeholder="api, worker, gateway…" />
         </div>
         <div class="mb-3">
-          <label class="fld">Template (YAML / TOML / JSON)</label>
+          <label for="tpl-body" class="fld">Template (YAML / TOML / JSON)</label>
           <textarea id="tpl-body" class="inp u-font-family-7e49b0" rows="5" placeholder="[server]&#10;port = {{PORT}}&#10;debug = false"></textarea>
         </div>
         <button class="btn-primary" data-click="applyTemplate">Apply Template</button>
@@ -251,11 +251,11 @@
       <button class="btn-ghost btn-sm" data-click="closeModal" data-args="[&quot;backup-modal&quot;]">✕</button>
     </div>
     <div class="mb-4">
-      <label class="fld">Backup Name (optional)</label>
+      <label for="bk-name" class="fld">Backup Name (optional)</label>
       <input id="bk-name" class="inp" placeholder="Auto-generated if blank" />
     </div>
     <div class="mb-6">
-      <label class="fld">Notes (optional)</label>
+      <label for="bk-notes" class="fld">Notes (optional)</label>
       <input id="bk-notes" class="inp" placeholder="Pre-deploy snapshot, scheduled, …" />
     </div>
     <div class="flex justify-end gap-3">
@@ -274,7 +274,7 @@
       <button class="btn-ghost btn-sm" data-click="closeModal" data-args="[&quot;migrate-modal&quot;]">✕</button>
     </div>
     <div class="mb-4">
-      <label class="fld">Target Revision</label>
+      <label for="mig-target" class="fld">Target Revision</label>
       <input id="mig-target" class="inp" value="head" placeholder="head or revision hash" />
     </div>
     <label class="u-display-9cb6fd">

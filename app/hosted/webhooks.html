@@ -78,9 +78,9 @@
       <div class="h-lg">Verify a signature</div>
       <p class="muted text-sm mt-1">Paste a payload + signature + secret to confirm an incoming webhook really came from Bastionary.</p>
       <div class="space-y-3 mt-4">
-        <div class="field"><label>Payload (raw body)</label><textarea id="sv-payload" rows="3" class="mono" placeholder='{"event":"user.created", ...}'></textarea></div>
-        <div class="field"><label>Signature header</label><input id="sv-signature" class="mono" placeholder="t=…,v1=…"/></div>
-        <div class="field"><label>Secret</label><input id="sv-secret" type="password" class="mono" placeholder="whsec_…"/></div>
+        <div class="field"><label for="sv-payload">Payload (raw body)</label><textarea id="sv-payload" rows="3" class="mono" placeholder='{"event":"user.created", ...}'></textarea></div>
+        <div class="field"><label for="sv-signature">Signature header</label><input id="sv-signature" class="mono" placeholder="t=…,v1=…"/></div>
+        <div class="field"><label for="sv-secret">Secret</label><input id="sv-secret" type="password" class="mono" placeholder="whsec_…"/></div>
       </div>
       <div class="mt-4 flex items-center gap-3">
         <button id="btn-verify" class="btn-primary">Verify</button>
@@ -104,15 +104,15 @@
 
     <div class="divider"></div>
 
-    <div class="field"><label>Endpoint URL</label><input id="f-url" placeholder="https://yourdomain.com/bastionary/hook"/></div>
+    <div class="field"><label for="f-url">Endpoint URL</label><input id="f-url" placeholder="https://yourdomain.com/bastionary/hook"/></div>
 
     <div class="mt-5">
-      <label class="text-[11px] font-semibold text-white/60 uppercase tracking-wider">Events</label>
-      <div id="evt-chips" class="flex flex-wrap gap-2 mt-2"></div>
+      <label class="text-[11px] font-semibold text-white/60 uppercase tracking-wider" id="evt-chips-label">Events</label>
+      <div id="evt-chips" role="group" aria-labelledby="evt-chips-label" class="flex flex-wrap gap-2 mt-2"></div>
     </div>
 
     <div class="field mt-5">
-      <label>Signing secret</label>
+      <label for="f-secret">Signing secret</label>
       <div class="flex items-center gap-2">
         <input id="f-secret" class="mono" readonly />
         <button id="btn-rotate-secret" class="btn-ghost btn-sm" title="Generate new secret">↻</button>

@@ -26,7 +26,7 @@ function pill(text, cls) {
 
 function scopePills(scopes) {
   const colors = ['purple','blue','teal','amber'];
-  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]} u-font-size-9px">${escH(s)}</span>`).join(' ');
+  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]} u-font-size-11px">${escH(s)}</span>`).join(' ');
 }
 
 // ── Auth guard ──────────────────────────────────────────────────────────────

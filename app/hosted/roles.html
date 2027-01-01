@@ -93,11 +93,11 @@
       <div class="h-md mb-3">Assign role to user</div>
       <div class="grid grid-cols-1 gap-3">
         <div class="field">
-          <label>User ID</label>
+          <label for="a-uid">User ID</label>
           <input id="a-uid" placeholder="user UUID" class="mono" />
         </div>
         <div class="field">
-          <label>Role</label>
+          <label for="a-role">Role</label>
           <select id="a-role"><option value="">Select role…</option></select>
         </div>
       </div>
@@ -112,7 +112,7 @@
     <div class="glass card">
       <div class="h-md mb-3">Look up user permissions</div>
       <div class="field mb-3">
-        <label>User ID</label>
+        <label for="lu-uid">User ID</label>
         <input id="lu-uid" placeholder="user UUID" class="mono" />
       </div>
       <button class="btn-ghost w-full" id="btn-lookup" data-click="lookupUser">Look up</button>
@@ -129,11 +129,11 @@
     <div class="h-lg mb-1" id="m-title">New role</div>
     <div class="muted text-sm mb-4">Roles group permissions and can be assigned to users.</div>
     <div class="field mb-3">
-      <label>Name</label>
+      <label for="f-rname">Name</label>
       <input id="f-rname" placeholder="e.g. editor, reports-viewer" />
     </div>
     <div class="field mb-4">
-      <label>Description</label>
+      <label for="f-rdesc">Description</label>
       <input id="f-rdesc" placeholder="What this role allows" />
     </div>
     <div class="mb-4">

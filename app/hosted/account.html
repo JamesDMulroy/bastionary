@@ -71,9 +71,9 @@
 
       <div class="h-md mb-3">Edit profile</div>
       <div class="grid grid-cols-2 gap-4">
-        <div class="field"><label>Display name</label><input id="f-display" placeholder="Ada Lovelace"/></div>
-        <div class="field"><label>Username</label><input id="f-username" placeholder="ada" /></div>
-        <div class="field col-span-2"><label>Avatar URL</label><input id="f-avatar" placeholder="https://…/me.png"/></div>
+        <div class="field"><label for="f-display">Display name</label><input id="f-display" placeholder="Ada Lovelace"/></div>
+        <div class="field"><label for="f-username">Username</label><input id="f-username" placeholder="ada" /></div>
+        <div class="field col-span-2"><label for="f-avatar">Avatar URL</label><input id="f-avatar" placeholder="https://…/me.png"/></div>
       </div>
       <div class="mt-5 flex items-center gap-3">
         <button id="btn-save-profile" class="btn-primary">Save changes</button>
@@ -87,9 +87,9 @@
       <div class="h-lg">Password</div>
       <p class="muted text-sm mt-1">Pick something long. Bastionary checks against the HIBP breach list automatically.</p>
       <div class="grid grid-cols-2 gap-4 mt-5">
-        <div class="field col-span-2"><label>Current password</label><input id="f-current" type="password" autocomplete="current-password"/></div>
-        <div class="field"><label>New password</label><input id="f-new" type="password" autocomplete="new-password"/></div>
-        <div class="field"><label>Confirm new password</label><input id="f-new2" type="password" autocomplete="new-password"/></div>
+        <div class="field col-span-2"><label for="f-current">Current password</label><input id="f-current" type="password" autocomplete="current-password"/></div>
+        <div class="field"><label for="f-new">New password</label><input id="f-new" type="password" autocomplete="new-password"/></div>
+        <div class="field"><label for="f-new2">Confirm new password</label><input id="f-new2" type="password" autocomplete="new-password"/></div>
       </div>
       <div class="mt-5 flex items-center gap-3">
         <button id="btn-change-password" class="btn-primary">Change password</button>
@@ -149,7 +149,7 @@
               <div class="mono text-xs mt-1 text-white/80 break-all" id="mfa-secret">…</div>
             </div>
           </div>
-          <div class="field mt-4"><label>6-digit code</label><input id="f-mfa-code" maxlength="6" placeholder="123456" class="mono" /></div>
+          <div class="field mt-4"><label for="f-mfa-code">6-digit code</label><input id="f-mfa-code" maxlength="6" placeholder="123456" class="mono" /></div>
           <div class="mt-4 flex items-center gap-3">
             <button id="btn-mfa-verify" class="btn-primary">Verify &amp; enable</button>
             <button id="btn-mfa-cancel" class="btn-ghost">Cancel</button>
@@ -160,7 +160,7 @@
       <!-- Enabled view -->
       <div id="mfa-enabled-view" class="hide">
         <p class="muted text-sm">MFA is active. Enter a current 6-digit code to disable it.</p>
-        <div class="field mt-4"><label>6-digit code</label><input id="f-mfa-disable-code" maxlength="6" placeholder="123456" class="mono" /></div>
+        <div class="field mt-4"><label for="f-mfa-disable-code">6-digit code</label><input id="f-mfa-disable-code" maxlength="6" placeholder="123456" class="mono" /></div>
         <div class="mt-4">
           <button id="btn-mfa-disable" class="btn-danger">Disable MFA</button>
         </div>

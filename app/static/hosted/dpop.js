@@ -26,12 +26,12 @@ function switchTab(name) {
 
 async function loadBindings() {
   const list = document.getElementById('bindings-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('DPOP.LIST');
     const items = data.bindings || data.items || (Array.isArray(data) ? data : []);
     if (!items.length) {
-      list.innerHTML = '<div class="text-white/40 text-sm">No DPoP bindings registered.</div>';
+      list.innerHTML = '<div class="text-white/60 text-sm">No DPoP bindings registered.</div>';
       return;
     }
     list.innerHTML = items.map(b => {
@@ -46,7 +46,7 @@ async function loadBindings() {
               <span class="pill ${status}">${statusLabel}</span>
               <span class="mono text-white/70">${escH(b.binding_id || b.id || '—')}</span>
             </div>
-            <div class="text-xs text-white/40">
+            <div class="text-xs text-white/60">
               JKT: <span class="mono text-sky-400">${escH(b.jkt || b.thumbprint || '—')}</span>
               ${b.agent_id ? ' · Agent: ' + escH(b.agent_id) : ''}
               ${exp ? ' · Expires: ' + exp.toLocaleString() : ''}
@@ -88,7 +88,7 @@ async function registerBinding() {
   if (!jwkStr) { msg.innerHTML = '<span class="text-red-300">Public JWK required</span>'; return; }
   let jwk;
   try { jwk = JSON.parse(jwkStr); } catch { msg.innerHTML = '<span class="text-red-300">Invalid JSON</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Registering…</span>';
+  msg.innerHTML = '<span class="text-white/60">Registering…</span>';
   out.classList.add('hidden');
   try {
     const params = { public_jwk: jwk, ttl_hours: ttl };
@@ -107,7 +107,7 @@ async function computeThumbprint() {
   if (!jwkStr) { msg.innerHTML = '<span class="text-red-300">Public JWK required</span>'; return; }
   let jwk;
   try { jwk = JSON.parse(jwkStr); } catch { msg.innerHTML = '<span class="text-red-300">Invalid JSON</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Computing…</span>';
+  msg.innerHTML = '<span class="text-white/60">Computing…</span>';
   result.classList.add('hidden');
   try {
     const data = await cmd('DPOP.THUMBPRINT', { public_jwk: jwk });
@@ -127,7 +127,7 @@ async function verifyProof() {
   const msg = document.getElementById('ver-msg');
   const out = document.getElementById('ver-out');
   if (!proof || !htu || !accessToken) { msg.innerHTML = '<span class="text-red-300">Proof, URI, and access token required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   out.classList.add('hidden');
   try {
     const params = { dpop_proof: proof, htm, htu, access_token: accessToken };
@@ -147,7 +147,7 @@ async function revokeBinding() {
   const msg = document.getElementById('rev-msg');
   if (!id) { msg.innerHTML = '<span class="text-red-300">Binding ID required</span>'; return; }
   if (!confirm(`Revoke DPoP binding ${id}? Tokens bound to this key will fail.`)) return;
-  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  msg.innerHTML = '<span class="text-white/60">Revoking…</span>';
   try {
     await cmd('DPOP.REVOKE', { binding_id: id });
     msg.innerHTML = '<span class="text-green-300">✓ Binding revoked.</span>';

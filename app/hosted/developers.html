@@ -118,7 +118,7 @@
           </div>
           <button class="copy-btn" data-copy-group="qs">Copy</button>
         </div>
-        <pre class="code-body mono" data-group="qs" data-lang="curl">
+        <pre tabindex="0" class="code-body mono" data-group="qs" data-lang="curl">
 <span class="c"># 1. Create a user on your server (skip if you already have one)</span>
 curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
@@ -149,7 +149,7 @@ curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
   -H <span class="s">"Authorization: Bearer $ACCESS_TOKEN"</span> \
   -d <span class="s">'{"command":"USER.ME","params":{}}'</span></pre>
 
-        <pre class="code-body mono hide" data-group="qs" data-lang="js">
+        <pre tabindex="0" class="code-body mono hide" data-group="qs" data-lang="js">
 <span class="k">const</span> BASE = <span class="s">"https://auth.example.com/api/v1/execute"</span>;
 
 <span class="k">async function</span> <span class="p">exec</span>(command, params = {}, token = <span class="k">null</span>) {
@@ -172,7 +172,7 @@ curl <span class="s">"https://auth.example.com/api/v1/execute"</span> \
 <span class="k">const</span> me = <span class="k">await</span> <span class="p">exec</span>(<span class="s">"USER.ME"</span>, {}, access_token);
 <span class="p">console</span>.<span class="p">log</span>(me);</pre>
 
-        <pre class="code-body mono hide" data-group="qs" data-lang="py">
+        <pre tabindex="0" class="code-body mono hide" data-group="qs" data-lang="py">
 <span class="k">import</span> httpx
 
 BASE = <span class="s">"https://auth.example.com/api/v1/execute"</span>
@@ -195,7 +195,7 @@ tokens = <span class="p">exec_cmd</span>(<span class="s">"AUTH.LOGIN"</span>, {
 me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tokens[<span class="s">"access_token"</span>])
 <span class="p">print</span>(me)</pre>
 
-        <pre class="code-body mono hide" data-group="qs" data-lang="rs">
+        <pre tabindex="0" class="code-body mono hide" data-group="qs" data-lang="rs">
 <span class="k">use</span> serde_json::json;
 
 <span class="k">async fn</span> <span class="p">exec_cmd</span>(
@@ -229,7 +229,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
       <div class="grid md:grid-cols-2 gap-4 mt-5">
         <div class="code-card">
           <div class="code-tabs"><div class="code-tab active">Success</div></div>
-          <pre class="code-body mono">{
+          <pre tabindex="0" class="code-body mono">{
   <span class="k">"ok"</span>: <span class="n">true</span>,
   <span class="k">"command"</span>: <span class="s">"USER.ME"</span>,
   <span class="k">"data"</span>: {
@@ -242,7 +242,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
         </div>
         <div class="code-card">
           <div class="code-tabs"><div class="code-tab active">Failure</div></div>
-          <pre class="code-body mono">{
+          <pre tabindex="0" class="code-body mono">{
   <span class="k">"ok"</span>: <span class="n">false</span>,
   <span class="k">"command"</span>: <span class="s">"AUTH.LOGIN"</span>,
   <span class="k">"data"</span>: <span class="n">null</span>,
@@ -464,7 +464,7 @@ me = <span class="p">exec_cmd</span>(<span class="s">"USER.ME"</span>, token=tok
         <div class="cmd-row"><span class="cmd-name">WEBAUTHN.LIST_CREDENTIALS</span><span class="cmd-desc">List registered passkeys for account settings UI</span></div>
         <div class="cmd-row"><span class="cmd-name">WEBAUTHN.REVOKE</span><span class="cmd-desc">Revoke a lost or replaced credential</span></div>
       </div>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a">// 1. Begin registration</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a">// 1. Begin registration</span>
 const begin = await fetch('/api/v1/execute', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -515,7 +515,7 @@ await fetch('/api/v1/execute', {
         <li>Set the callback URL to the Bastionary social callback for that provider.</li>
         <li>Use <span class="mono text-white">SOCIAL.AUTH_URL</span> to start the login and <span class="mono text-white">SOCIAL.CALLBACK</span> to complete it inside the unified auth flow.</li>
       </ol>
-      <div class="mt-4 overflow-x-auto">
+      <div class="mt-4 overflow-x-auto" tabindex="0" role="region" aria-label="Social login providers">
         <table class="w-full text-sm u-border-collapse-collapse">
           <thead>
             <tr class="u-color-ace5c2">
@@ -553,7 +553,7 @@ await fetch('/api/v1/execute', {
           </tbody>
         </table>
       </div>
-      <pre class="code-body mono mt-3 u-background-64f3bf">POST /api/v1/execute
+      <pre tabindex="0" class="code-body mono mt-3 u-background-64f3bf">POST /api/v1/execute
 {
   "command": "SOCIAL.AUTH_URL",
   "params": {
@@ -561,7 +561,7 @@ await fetch('/api/v1/execute', {
     "redirect_uri": "https://auth.example.com/api/auth/social/google/callback"
   }
 }</pre>
-      <pre class="code-body mono mt-3 u-background-64f3bf">GET /api/auth/social/google
+      <pre tabindex="0" class="code-body mono mt-3 u-background-64f3bf">GET /api/auth/social/google
 GET /api/auth/social/google/callback?code=...&amp;state=...
 
 POST /api/v1/execute
@@ -585,7 +585,7 @@ POST /api/v1/execute
       <p class="muted mt-2 text-sm">Bastionary treats app registrations as OAuth clients. Create the app once, store the generated API key as the client secret, exchange it for an M2M token through <span class="mono text-white">M2M.TOKEN</span>, and optionally bind that token to a DPoP key for sender-constrained access.</p>
 
       <div class="h-md mt-6 mb-2">Step 1 — Create a service account</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Creates a client_id + client_secret pair</span>
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Creates a client_id + client_secret pair</span>
 POST /api/v1/execute
 {
   "command": "APP.REGISTER",
@@ -600,7 +600,7 @@ POST /api/v1/execute
 { "app": { "id": "uuid", "slug": "demo-worker" }, "api_key": "sk_live_..." }</pre>
 
       <div class="h-md mt-6 mb-2">Step 2 — Exchange credentials for a token</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># curl</span>
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># curl</span>
 curl -X POST https://auth.example.com/api/m2m/token \
   -H "Content-Type: application/json" \
   -d '{
@@ -621,13 +621,13 @@ resp = requests.post("https://auth.example.com/api/m2m/token", json={
 token = resp.json()["data"]["access_token"]</pre>
 
       <div class="h-md mt-6 mb-2">Step 3 — Call the API</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf">curl -X POST https://auth.example.com/api/v1/execute \
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf">curl -X POST https://auth.example.com/api/v1/execute \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"command":"USER.LIST","limit":50}'</pre>
 
       <div class="h-md mt-6 mb-2">DPoP hardening (recommended for agents and internal services)</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf">POST /api/v1/execute
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf">POST /api/v1/execute
 {
   "command": "DPOP.REGISTER",
   "params": {
@@ -645,7 +645,7 @@ POST /api/v1/execute
 }</pre>
 
       <div class="h-md mt-6 mb-2">Rotate the client secret</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf">POST /api/v1/execute
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf">POST /api/v1/execute
 {
   "command": "APP.ROTATE_KEY",
   "params": {
@@ -655,7 +655,7 @@ POST /api/v1/execute
 
       <p class="muted mt-6 text-sm">Introspection validates an M2M token's signature, revocation state, and <span class="mono text-white">m2m</span> token type. It requires no auth, so resource servers can call it freely to verify a presented token before honoring a request. An expired, revoked, or non-M2M token returns <span class="mono text-white">{"active": false, "error": "..."}</span>.</p>
       <div class="h-md mt-6 mb-2">Step 4 — Introspect a token</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Introspect — no auth required</span>
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Introspect — no auth required</span>
 curl -X POST https://auth.example.com/api/m2m/introspect \
   -H "Content-Type: application/json" \
   -d '{"token": "&lt;access_token&gt;"}'
@@ -674,7 +674,7 @@ curl -X POST https://auth.example.com/api/m2m/introspect \
 
       <p class="muted mt-6 text-sm">Revocation requires a superadmin Bearer token. It takes the token's <span class="mono text-white">jti</span> — returned by <span class="mono text-white">M2M.TOKEN</span> at issuance or surfaced by introspection — and takes effect immediately, so every later introspection of that <span class="mono text-white">jti</span> returns <span class="mono text-white">active: false</span>.</p>
       <div class="h-md mt-6 mb-2">Step 5 — Revoke a token</div>
-      <pre class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Revoke — superadmin token required</span>
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># Revoke — superadmin token required</span>
 curl -X POST https://auth.example.com/api/m2m/revoke \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
@@ -725,7 +725,7 @@ curl -X POST https://auth.example.com/api/m2m/revoke \
       </div>
       <h2 class="h-lg">Self-Hosting &amp; Deployment</h2>
       <p class="muted mt-2 text-sm">One command gets you running. PostgreSQL 14+ required. Works on any Linux host, Docker, or Kubernetes.</p>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Docker one-liner</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Docker one-liner</span>
 docker run -d -p 8400:8400 \
   -e DATABASE_URL="postgresql+asyncpg://user:pass@host/bastionary" \
   -e JWT_SECRET="$(openssl rand -hex 32)" \
@@ -747,7 +747,7 @@ docker run -d -p 8400:8400 \
 
       <div class="h-md mt-6 mb-2">Kubernetes deployment</div>
       <p class="muted text-sm mb-3">The service is stateless — scale replicas freely. Use a managed PostgreSQL (RDS, Cloud SQL, Supabase, Neon). Store secrets in a Kubernetes Secret or external secrets operator.</p>
-      <pre class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># secret.yaml — never commit this, use sealed-secrets or external-secrets</span>
+      <pre tabindex="0" class="code-body mono mt-2 u-background-64f3bf"><span class="u-color-f4a56a"># secret.yaml — never commit this, use sealed-secrets or external-secrets</span>
 apiVersion: v1
 kind: Secret
 metadata:
@@ -815,7 +815,7 @@ spec:
 
       <div class="mt-4">
         <div class="h-md mb-2">Backup &amp; restore</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-f4a56a"># Backup (run from host or cron)</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-f4a56a"># Backup (run from host or cron)</span>
 pg_dump -Fc $DATABASE_URL > bastionary-$(date +%Y%m%d).dump
 
 <span class="u-color-f4a56a"># Restore</span>
@@ -833,7 +833,7 @@ curl -X POST $BASTION_HOST/api/v1/execute \
       <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">NEXT.JS</span></div>
       <h2 class="h-lg">Next.js Quickstart</h2>
       <p class="muted mt-2 text-sm">Add Bastionary auth to a Next.js 14+ app using the App Router. Works with Server Components and middleware.</p>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
 npm install bastionary-js
 
 <span class="u-color-f4a56a"># .env.local</span>
@@ -841,7 +841,7 @@ NEXT_PUBLIC_BASTIONARY_URL=https://auth.example.com
 BASTIONARY_APP_ID=your_app_id</pre>
       <div class="mt-4">
         <div class="h-md mb-2">middleware.ts</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { bastionaryMiddleware } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next'</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { bastionaryMiddleware } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next'</span>
 <span class="u-color-7dd3fc">export default</span> bastionaryMiddleware({
   publicRoutes: [<span class="u-color-86efac">'/'</span>, <span class="u-color-86efac">'/about'</span>],
   loginUrl: <span class="u-color-86efac">'/login'</span>,
@@ -850,14 +850,14 @@ BASTIONARY_APP_ID=your_app_id</pre>
       </div>
       <div class="mt-4">
         <div class="h-md mb-2">app/api/auth/[...bastionary]/route.ts</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { handleAuth } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next'</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { handleAuth } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next'</span>
 <span class="u-color-7dd3fc">export const</span> { GET, POST } = handleAuth()</pre>
       </div>
       <div class="mt-4">
         <div class="h-md mb-2">app/dashboard/page.tsx — read the session</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { getSession } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next/server'</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { getSession } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/next/server'</span>
 <span class="u-color-7dd3fc">export default async function</span> <span class="u-color-f4a56a">Dashboard</span>() {
-  <span class="u-color-7dd3fc">const</span> session = <span class="u-color-7dd3fc">await</span> getSession()  <span class="u-color-6b7280">// { user, access_token }</span>
+  <span class="u-color-7dd3fc">const</span> session = <span class="u-color-7dd3fc">await</span> getSession()  <span class="u-color-9ca3af">// { user, access_token }</span>
   <span class="u-color-7dd3fc">return</span> &lt;div&gt;Hello {session.user.email}&lt;/div&gt;
 }</pre>
       </div>
@@ -867,11 +867,11 @@ BASTIONARY_APP_ID=your_app_id</pre>
       <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">REACT SPA</span></div>
       <h2 class="h-lg">React SPA Quickstart</h2>
       <p class="muted mt-2 text-sm">Client-side React with Vite or CRA. Token stored in memory (not localStorage) for XSS protection.</p>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
 npm install bastionary-js</pre>
       <div class="mt-4">
         <div class="h-md mb-2">main.tsx — wrap your app</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { BastionaryProvider } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/react'</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { BastionaryProvider } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/react'</span>
 <span class="u-color-7dd3fc">import</span> App <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'./App'</span>
 
 createRoot(document.getElementById(<span class="u-color-86efac">'root'</span>)!).render(
@@ -882,7 +882,7 @@ createRoot(document.getElementById(<span class="u-color-86efac">'root'</span>)!)
       </div>
       <div class="mt-4">
         <div class="h-md mb-2">Anywhere in your app</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { useAuth } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/react'</span>
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> { useAuth } <span class="u-color-7dd3fc">from</span> <span class="u-color-86efac">'bastionary-js/react'</span>
 
 <span class="u-color-7dd3fc">function</span> <span class="u-color-f4a56a">Nav</span>() {
   <span class="u-color-7dd3fc">const</span> { user, signIn, signOut, isLoading } = useAuth()
@@ -898,11 +898,11 @@ createRoot(document.getElementById(<span class="u-color-86efac">'root'</span>)!)
       <div class="flex items-center gap-3 mb-2"><span class="pill pill-green">PYTHON</span></div>
       <h2 class="h-lg">Python / FastAPI Quickstart</h2>
       <p class="muted mt-2 text-sm">Protect FastAPI routes with Bastionary JWT verification. Zero session storage — stateless verification using the JWKS endpoint.</p>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
 pip install bastionary python-jose[cryptography] httpx</pre>
       <div class="mt-4">
         <div class="h-md mb-2">auth.py — JWT verification middleware</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> httpx
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">import</span> httpx
 <span class="u-color-7dd3fc">from</span> jose <span class="u-color-7dd3fc">import</span> jwt, JWTError
 <span class="u-color-7dd3fc">from</span> fastapi <span class="u-color-7dd3fc">import</span> Depends, HTTPException, status
 <span class="u-color-7dd3fc">from</span> fastapi.security <span class="u-color-7dd3fc">import</span> OAuth2PasswordBearer
@@ -928,7 +928,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span class="u-color-86efac">"/tok
     <span class="u-color-7dd3fc">except</span> JWTError:
         <span class="u-color-7dd3fc">raise</span> HTTPException(status.HTTP_401_UNAUTHORIZED)
 
-<span class="u-color-6b7280"># Usage:</span>
+<span class="u-color-9ca3af"># Usage:</span>
 <span class="u-color-f4a56a">@app.get</span>(<span class="u-color-86efac">"/me"</span>)
 <span class="u-color-7dd3fc">async def</span> <span class="u-color-f4a56a">me</span>(user = Depends(require_user)):
     <span class="u-color-7dd3fc">return</span> {<span class="u-color-86efac">"sub"</span>: user[<span class="u-color-86efac">"sub"</span>], <span class="u-color-86efac">"email"</span>: user.get(<span class="u-color-86efac">"email"</span>)}</pre>
@@ -939,12 +939,12 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span class="u-color-86efac">"/tok
       <div class="flex items-center gap-3 mb-2"><span class="pill pill-blue">GO</span></div>
       <h2 class="h-lg">Go Quickstart</h2>
       <p class="muted mt-2 text-sm">Verify Bastionary JWTs in any Go HTTP server. Uses standard library + <code class="u-font-family-528c48">golang-jwt/jwt</code>.</p>
-      <pre class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
+      <pre tabindex="0" class="code-body mono mt-4 u-background-64f3bf"><span class="u-color-f4a56a"># Install</span>
 go get github.com/golang-jwt/jwt/v5
 go get github.com/MicahParks/keyfunc/v3</pre>
       <div class="mt-4">
         <div class="h-md mb-2">auth/middleware.go</div>
-        <pre class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">package</span> auth
+        <pre tabindex="0" class="code-body mono u-background-64f3bf"><span class="u-color-7dd3fc">package</span> auth
 
 <span class="u-color-7dd3fc">import</span> (
     <span class="u-color-86efac">"net/http"</span>

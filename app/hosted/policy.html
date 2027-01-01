@@ -46,7 +46,7 @@
         <button data-click="loadPolicies" class="btn btn-ghost text-sm">Refresh</button>
       </div>
       <div id="policy-list" class="space-y-3">
-        <div class="text-white/40 text-sm">Loading policies…</div>
+        <div class="text-white/60 text-sm">Loading policies…</div>
       </div>
     </div>
   </div>
@@ -57,15 +57,15 @@
       <h2 class="text-lg font-semibold mb-5">Evaluate Policies</h2>
       <div class="grid md:grid-cols-2 gap-5">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Namespace</label>
+          <label for="eval-ns" class="block text-xs text-white/60 mb-2">Namespace</label>
           <input id="eval-ns" class="input" value="default" placeholder="default" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Policy names (comma-separated, empty = all)</label>
+          <label for="eval-names" class="block text-xs text-white/60 mb-2">Policy names (comma-separated, empty = all)</label>
           <input id="eval-names" class="input" placeholder="policy-a, policy-b" />
         </div>
         <div class="md:col-span-2">
-          <label class="block text-xs text-white/60 mb-2">Context (JSON)</label>
+          <label for="eval-ctx" class="block text-xs text-white/60 mb-2">Context (JSON)</label>
           <textarea id="eval-ctx" class="input" rows="8" placeholder='{"user": {"id": "usr_123", "roles": ["admin"]}, "resource": "reports", "action": "read"}'>{
   "user": {
     "id": "usr_example",
@@ -96,7 +96,7 @@
       <h2 class="text-lg font-semibold mb-5">Policy Namespaces</h2>
       <p class="text-white/50 text-sm mb-5">Namespaces isolate policy sets. Use different namespaces for different apps, tenants, or enforcement layers.</p>
       <div id="ns-list" class="space-y-2">
-        <div class="text-white/40 text-sm">Loading…</div>
+        <div class="text-white/60 text-sm">Loading…</div>
       </div>
       <button data-click="loadNamespaces" class="btn btn-ghost text-sm mt-4">Refresh</button>
     </div>
@@ -125,31 +125,31 @@
   <div class="glass rounded-2xl p-8 w-full max-w-2xl mx-4 u-max-height-53547c">
     <div class="flex items-center justify-between mb-6">
       <h2 id="modal-title" class="text-xl font-bold">New Policy</h2>
-      <button data-click="closeModal" data-args='["modal-create"]' class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+      <button data-click="closeModal" data-args='["modal-create"]' class="text-white/60 hover:text-white text-2xl leading-none">&times;</button>
     </div>
     <div class="space-y-4">
       <input type="hidden" id="edit-id" />
       <div class="grid md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Policy name</label>
+          <label for="p-name" class="block text-xs text-white/60 mb-2">Policy name</label>
           <input id="p-name" class="input" placeholder="allow-admin-read" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Namespace</label>
+          <label for="p-ns" class="block text-xs text-white/60 mb-2">Namespace</label>
           <input id="p-ns" class="input" placeholder="default" value="default" />
         </div>
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Description</label>
+        <label for="p-desc" class="block text-xs text-white/60 mb-2">Description</label>
         <input id="p-desc" class="input" placeholder="Allow admins to read any resource" />
       </div>
       <div class="grid md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Priority <span class="text-white/30">(higher = evaluated first)</span></label>
+          <label for="p-priority" class="block text-xs text-white/60 mb-2">Priority <span class="text-white/60">(higher = evaluated first)</span></label>
           <input id="p-priority" class="input" type="number" value="0" min="0" max="999" />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Default effect</label>
+          <label for="p-effect" class="block text-xs text-white/60 mb-2">Default effect</label>
           <select id="p-effect" class="input">
             <option value="allow">allow</option>
             <option value="deny">deny</option>
@@ -158,13 +158,13 @@
       </div>
       <div>
         <div class="flex items-center justify-between mb-2">
-          <label class="block text-xs text-white/60">Rules</label>
+          <label class="block text-xs text-white/60" id="rules-label">Rules</label>
           <button data-click="addRule" class="text-xs text-purple-400 hover:text-purple-300 font-medium">+ Add rule</button>
         </div>
-        <div id="rules-container" class="space-y-2"></div>
+        <div id="rules-container" class="space-y-2" role="group" aria-labelledby="rules-label"></div>
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Raw rules JSON <span class="text-white/30">(overrides builder above)</span></label>
+        <label for="p-rules-raw" class="block text-xs text-white/60 mb-2">Raw rules JSON <span class="text-white/60">(overrides builder above)</span></label>
         <textarea id="p-rules-raw" class="input" rows="6" placeholder='[{"effect": "allow", "conditions": {"user.roles": {"$contains": "admin"}}}]'></textarea>
       </div>
     </div>
@@ -181,7 +181,7 @@
   <div class="glass rounded-2xl p-8 w-full max-w-2xl mx-4 u-max-height-53547c">
     <div class="flex items-center justify-between mb-4">
       <h2 id="detail-title" class="text-xl font-bold"></h2>
-      <button data-click="closeModal" data-args='["modal-detail"]' class="text-white/40 hover:text-white text-2xl leading-none">&times;</button>
+      <button data-click="closeModal" data-args='["modal-detail"]' class="text-white/60 hover:text-white text-2xl leading-none">&times;</button>
     </div>
     <pre id="detail-json" class="result-box"></pre>
     <div class="flex justify-end gap-3 mt-6">

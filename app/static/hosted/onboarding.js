@@ -19,7 +19,7 @@ let allSteps = [];
 
 async function loadSteps() {
   const container = document.getElementById('steps-container');
-  container.innerHTML = '<div class="glass rounded-2xl p-6 text-white/40 text-sm">Loading…</div>';
+  container.innerHTML = '<div class="glass rounded-2xl p-6 text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('PROFILE.GET_STEPS');
     document.getElementById('raw-out').textContent = JSON.stringify(data, null, 2);
@@ -33,7 +33,7 @@ async function loadSteps() {
 function renderSteps(steps) {
   const container = document.getElementById('steps-container');
   if (!steps.length) {
-    container.innerHTML = '<div class="glass rounded-2xl p-6 text-white/40 text-sm">No onboarding steps found.</div>';
+    container.innerHTML = '<div class="glass rounded-2xl p-6 text-white/60 text-sm">No onboarding steps found.</div>';
     updateProgress(0, 0);
     return;
   }
@@ -54,7 +54,7 @@ function renderSteps(steps) {
             <div class="flex items-center justify-between gap-3">
               <div>
                 <div class="font-semibold text-sm ${isCompleted ? 'text-white/50 line-through' : ''}">${escH(s.title || s.name || s.step_id || 'Step ' + (i+1))}</div>
-                ${s.description ? `<div class="text-xs text-white/40 mt-0.5">${escH(s.description)}</div>` : ''}
+                ${s.description ? `<div class="text-xs text-white/60 mt-0.5">${escH(s.description)}</div>` : ''}
               </div>
               ${!isCompleted ? `
                 <button data-click="openCompletePanel" data-args="${escH(JSON.stringify([s.step_id || s.id, s.title || s.name || '']))}"
@@ -115,7 +115,7 @@ async function completeStep() {
   const value = document.getElementById('complete-value').value.trim();
   const msg = document.getElementById('complete-msg');
   if (!stepId) { msg.innerHTML = '<span class="text-red-300">Step ID required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Completing step…</span>';
+  msg.innerHTML = '<span class="text-white/60">Completing step…</span>';
   try {
     const params = { step_id: stepId };
     if (value) params.value = value;

@@ -28,7 +28,7 @@ async function issueToken() {
   const msg = document.getElementById('iss-msg');
   const result = document.getElementById('iss-result');
   const out = document.getElementById('iss-out');
-  msg.innerHTML = '<span class="text-white/40">Issuing…</span>';
+  msg.innerHTML = '<span class="text-white/60">Issuing…</span>';
   result.classList.add('hidden');
   try {
     const claimsRaw = document.getElementById('iss-claims').value.trim();
@@ -73,7 +73,7 @@ async function revokeToken() {
   const msg = document.getElementById('rev-msg');
   if (!tok) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
   if (!confirm('Revoke this token?')) return;
-  msg.innerHTML = '<span class="text-white/40">Revoking…</span>';
+  msg.innerHTML = '<span class="text-white/60">Revoking…</span>';
   try {
     await cmd('M2M.REVOKE', { token: tok });
     msg.innerHTML = '<span class="text-green-300">✓ Token revoked.</span>';

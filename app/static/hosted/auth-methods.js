@@ -27,7 +27,7 @@ async function sendEmailOTP() {
   const email = document.getElementById('eotp-email').value.trim();
   const msg = document.getElementById('eotp-msg');
   if (!email) { msg.innerHTML = '<span class="text-red-300">Email required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  msg.innerHTML = '<span class="text-white/60">Sending…</span>';
   try {
     await cmd('EMAIL_OTP.SEND', { email });
     msg.innerHTML = '<span class="text-green-300">✓ OTP sent. Check email.</span>';
@@ -41,7 +41,7 @@ async function loginEmailOTP() {
   const msg = document.getElementById('eotp-login-msg');
   const out = document.getElementById('eotp-out');
   if (!email || !code) { msg.innerHTML = '<span class="text-red-300">Email and code required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   out.classList.add('hidden');
   try {
     const data = await cmd('EMAIL_OTP.LOGIN', { email, code });
@@ -56,7 +56,7 @@ async function sendMagicLink() {
   const email = document.getElementById('ml-email').value.trim();
   const msg = document.getElementById('ml-msg');
   if (!email) { msg.innerHTML = '<span class="text-red-300">Email required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  msg.innerHTML = '<span class="text-white/60">Sending…</span>';
   try {
     await cmd('MAGIC_LINK.SEND', { email });
     msg.innerHTML = '<span class="text-green-300">✓ Magic link sent.</span>';
@@ -68,7 +68,7 @@ async function verifyMagicLink() {
   const msg = document.getElementById('ml-verify-msg');
   const out = document.getElementById('ml-out');
   if (!token) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   out.classList.add('hidden');
   try {
     const data = await cmd('MAGIC_LINK.VERIFY', { token });
@@ -86,7 +86,7 @@ async function smsAuthSend() {
   const phone = getPhone();
   const msg = document.getElementById('sms-send-msg');
   if (!phone) { msg.innerHTML = '<span class="text-red-300">Phone required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  msg.innerHTML = '<span class="text-white/60">Sending…</span>';
   try {
     await cmd('SMS.AUTH.SEND_CODE', { phone });
     msg.innerHTML = '<span class="text-green-300">✓ Code sent (AUTH).</span>';
@@ -97,7 +97,7 @@ async function smsSendCode() {
   const phone = getPhone();
   const msg = document.getElementById('sms-send-msg');
   if (!phone) { msg.innerHTML = '<span class="text-red-300">Phone required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Sending…</span>';
+  msg.innerHTML = '<span class="text-white/60">Sending…</span>';
   try {
     await cmd('SMS.SEND_CODE', { phone_number: phone });
     msg.innerHTML = '<span class="text-green-300">✓ Code sent (general).</span>';
@@ -110,7 +110,7 @@ async function smsAuthVerify() {
   const msg = document.getElementById('sms-verify-msg');
   const out = document.getElementById('sms-out');
   if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   try {
     const data = await cmd('SMS.AUTH.VERIFY_CODE', { phone, code });
     msg.innerHTML = '<span class="text-green-300">✓ Verified (AUTH).</span>';
@@ -125,7 +125,7 @@ async function smsVerifyCode() {
   const msg = document.getElementById('sms-verify-msg');
   const out = document.getElementById('sms-out');
   if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Verifying…</span>';
+  msg.innerHTML = '<span class="text-white/60">Verifying…</span>';
   try {
     const data = await cmd('SMS.VERIFY_CODE', { phone_number: phone, code });
     msg.innerHTML = '<span class="text-green-300">✓ Verified (general).</span>';
@@ -140,7 +140,7 @@ async function smsAuthLogin() {
   const msg = document.getElementById('sms-login-msg');
   const out = document.getElementById('sms-out');
   if (!phone || !code) { msg.innerHTML = '<span class="text-red-300">Phone and code required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Logging in…</span>';
+  msg.innerHTML = '<span class="text-white/60">Logging in…</span>';
   try {
     const data = await cmd('SMS.AUTH.LOGIN', { phone, code });
     msg.innerHTML = '<span class="text-green-300">✓ Logged in.</span>';
@@ -155,7 +155,7 @@ async function getSocialAuthURL() {
   const redirect = document.getElementById('social-redirect').value.trim();
   const msg = document.getElementById('social-msg');
   if (!redirect) { msg.innerHTML = '<span class="text-red-300">Redirect URI required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Getting URL…</span>';
+  msg.innerHTML = '<span class="text-white/60">Getting URL…</span>';
   try {
     const data = await cmd('SOCIAL.AUTH_URL', { provider, redirect_uri: redirect });
     const url = data.url || data.auth_url || data.authorization_url || data;
@@ -181,7 +181,7 @@ async function handleCallback() {
   const msg = document.getElementById('cb-msg');
   const out = document.getElementById('cb-out');
   if (!code || !redirect) { msg.innerHTML = '<span class="text-red-300">Code and redirect URI required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Exchanging…</span>';
+  msg.innerHTML = '<span class="text-white/60">Exchanging…</span>';
   out.classList.add('hidden');
   try {
     const data = await cmd('SOCIAL.CALLBACK', { provider, code, redirect_uri: redirect });
@@ -195,7 +195,7 @@ async function handleCallback() {
 async function createGuest() {
   const msg = document.getElementById('guest-msg');
   const out = document.getElementById('guest-out');
-  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Creating…</span>';
   out.classList.add('hidden');
   try {
     const data = await cmd('GUEST.CREATE');
@@ -218,7 +218,7 @@ async function convertGuest() {
   if (!guestToken || !email || !username || !password) {
     msg.innerHTML = '<span class="text-red-300">Guest token, email, username, and password required</span>'; return;
   }
-  msg.innerHTML = '<span class="text-white/40">Converting…</span>';
+  msg.innerHTML = '<span class="text-white/60">Converting…</span>';
   out.classList.add('hidden');
   try {
     const params = { guest_token: guestToken, email, username, password };
@@ -250,7 +250,7 @@ async function createPAR() {
   const msg = document.getElementById('par-msg');
   const result = document.getElementById('par-result');
   if (!clientId) { msg.innerHTML = '<span class="text-red-300">Client ID required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Creating PAR request…</span>';
+  msg.innerHTML = '<span class="text-white/60">Creating PAR request…</span>';
   result.classList.add('hidden');
   try {
     const params = { client_id: clientId, response_type: responseType };

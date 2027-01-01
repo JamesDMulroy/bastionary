@@ -44,12 +44,12 @@
           <div class="method-icon bg-purple-500/20">✉️</div>
           <div>
             <h2 class="font-semibold">Send Email OTP</h2>
-            <div class="text-xs text-white/40">EMAIL_OTP.SEND</div>
+            <div class="text-xs text-white/60">EMAIL_OTP.SEND</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <label for="eotp-email" class="block text-xs text-white/60 mb-2">Email address</label>
             <input id="eotp-email" class="input" type="email" placeholder="user@example.com" />
           </div>
           <div class="flex justify-end">
@@ -63,16 +63,16 @@
           <div class="method-icon bg-purple-500/20">🔢</div>
           <div>
             <h2 class="font-semibold">Verify OTP & Login</h2>
-            <div class="text-xs text-white/40">EMAIL_OTP.LOGIN</div>
+            <div class="text-xs text-white/60">EMAIL_OTP.LOGIN</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <label for="eotp-verify-email" class="block text-xs text-white/60 mb-2">Email address</label>
             <input id="eotp-verify-email" class="input" type="email" placeholder="user@example.com" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">OTP Code</label>
+            <label for="eotp-code" class="block text-xs text-white/60 mb-2">OTP Code</label>
             <input id="eotp-code" class="input" placeholder="123456" maxlength="8" />
           </div>
           <div class="flex justify-end">
@@ -93,12 +93,12 @@
           <div class="method-icon bg-sky-500/20">🔗</div>
           <div>
             <h2 class="font-semibold">Send Magic Link</h2>
-            <div class="text-xs text-white/40">MAGIC_LINK.SEND</div>
+            <div class="text-xs text-white/60">MAGIC_LINK.SEND</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Email address</label>
+            <label for="ml-email" class="block text-xs text-white/60 mb-2">Email address</label>
             <input id="ml-email" class="input" type="email" placeholder="user@example.com" />
           </div>
           <div class="flex justify-end">
@@ -112,12 +112,12 @@
           <div class="method-icon bg-sky-500/20">✅</div>
           <div>
             <h2 class="font-semibold">Verify Magic Link Token</h2>
-            <div class="text-xs text-white/40">MAGIC_LINK.VERIFY</div>
+            <div class="text-xs text-white/60">MAGIC_LINK.VERIFY</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Token (from link URL)</label>
+            <label for="ml-token" class="block text-xs text-white/60 mb-2">Token (from link URL)</label>
             <input id="ml-token" class="input" placeholder="mlnk_..." />
           </div>
           <div class="flex justify-end">
@@ -174,12 +174,12 @@
           <div class="method-icon bg-green-500/20">🔑</div>
           <div>
             <h2 class="font-semibold">Get Auth URL</h2>
-            <div class="text-xs text-white/40">SOCIAL.AUTH_URL</div>
+            <div class="text-xs text-white/60">SOCIAL.AUTH_URL</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Provider</label>
+            <label for="social-provider" class="block text-xs text-white/60 mb-2">Provider</label>
             <select id="social-provider" class="input">
               <option value="google">Google</option>
               <option value="github">GitHub</option>
@@ -190,7 +190,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <label for="social-redirect" class="block text-xs text-white/60 mb-2">Redirect URI</label>
             <input id="social-redirect" class="input" placeholder="https://myapp.com/auth/callback" />
           </div>
           <div class="flex justify-end">
@@ -211,12 +211,12 @@
           <div class="method-icon bg-green-500/20">↩️</div>
           <div>
             <h2 class="font-semibold">Handle Callback</h2>
-            <div class="text-xs text-white/40">SOCIAL.CALLBACK</div>
+            <div class="text-xs text-white/60">SOCIAL.CALLBACK</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Provider</label>
+            <label for="cb-provider" class="block text-xs text-white/60 mb-2">Provider</label>
             <select id="cb-provider" class="input">
               <option value="google">Google</option>
               <option value="github">GitHub</option>
@@ -227,11 +227,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Code (from callback URL)</label>
+            <label for="cb-code" class="block text-xs text-white/60 mb-2">Code (from callback URL)</label>
             <input id="cb-code" class="input" placeholder="auth code from provider" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <label for="cb-redirect" class="block text-xs text-white/60 mb-2">Redirect URI</label>
             <input id="cb-redirect" class="input" placeholder="https://myapp.com/auth/callback" />
           </div>
           <div class="flex justify-end">
@@ -252,7 +252,7 @@
           <div class="method-icon bg-yellow-500/20">👤</div>
           <div>
             <h2 class="font-semibold">Create Guest Session</h2>
-            <div class="text-xs text-white/40">GUEST.CREATE</div>
+            <div class="text-xs text-white/60">GUEST.CREATE</div>
           </div>
         </div>
         <p class="text-sm text-white/50 mb-4">Create an anonymous session. Guest tokens can be used for limited access and later converted to full accounts.</p>
@@ -267,31 +267,31 @@
           <div class="method-icon bg-yellow-500/20">⬆️</div>
           <div>
             <h2 class="font-semibold">Convert Guest to User</h2>
-            <div class="text-xs text-white/40">GUEST.CONVERT</div>
+            <div class="text-xs text-white/60">GUEST.CONVERT</div>
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Guest Token</label>
+            <label for="guest-token" class="block text-xs text-white/60 mb-2">Guest Token</label>
             <input id="guest-token" class="input" placeholder="gst_..." />
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-white/60 mb-2">Email *</label>
+              <label for="guest-email" class="block text-xs text-white/60 mb-2">Email *</label>
               <input id="guest-email" class="input" type="email" placeholder="user@example.com" />
             </div>
             <div>
-              <label class="block text-xs text-white/60 mb-2">Username *</label>
+              <label for="guest-username" class="block text-xs text-white/60 mb-2">Username *</label>
               <input id="guest-username" class="input" placeholder="jsmith" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-white/60 mb-2">Password *</label>
+              <label for="guest-password" class="block text-xs text-white/60 mb-2">Password *</label>
               <input id="guest-password" class="input" type="password" placeholder="••••••••" />
             </div>
             <div>
-              <label class="block text-xs text-white/60 mb-2">Display Name</label>
+              <label for="guest-display" class="block text-xs text-white/60 mb-2">Display Name</label>
               <input id="guest-display" class="input" placeholder="John Smith" />
             </div>
           </div>
@@ -312,7 +312,7 @@
         <div class="method-icon bg-purple-500/20">📨</div>
         <div>
           <h2 class="font-semibold">Pushed Authorization Request</h2>
-          <div class="text-xs text-white/40">PAR.CREATE — RFC 9126</div>
+          <div class="text-xs text-white/60">PAR.CREATE — RFC 9126</div>
         </div>
       </div>
       <p class="text-sm text-white/50 mb-5">
@@ -323,11 +323,11 @@
       <div class="grid md:grid-cols-2 gap-4">
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">Client ID *</label>
+            <label for="par-client" class="block text-xs text-white/60 mb-2">Client ID *</label>
             <input id="par-client" class="input" placeholder="client_..." />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Response Type</label>
+            <label for="par-response-type" class="block text-xs text-white/60 mb-2">Response Type</label>
             <select id="par-response-type" class="input">
               <option value="code">code</option>
               <option value="token">token</option>
@@ -335,29 +335,29 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Redirect URI</label>
+            <label for="par-redirect" class="block text-xs text-white/60 mb-2">Redirect URI</label>
             <input id="par-redirect" class="input" placeholder="https://myapp.com/callback" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Scope</label>
+            <label for="par-scope" class="block text-xs text-white/60 mb-2">Scope</label>
             <input id="par-scope" class="input" placeholder="openid email profile" value="openid email profile" />
           </div>
         </div>
         <div class="space-y-3">
           <div>
-            <label class="block text-xs text-white/60 mb-2">State (CSRF)</label>
+            <label for="par-state" class="block text-xs text-white/60 mb-2">State (CSRF)</label>
             <input id="par-state" class="input" placeholder="random state value" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Nonce</label>
+            <label for="par-nonce" class="block text-xs text-white/60 mb-2">Nonce</label>
             <input id="par-nonce" class="input" placeholder="random nonce" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Code Challenge (PKCE)</label>
+            <label for="par-challenge" class="block text-xs text-white/60 mb-2">Code Challenge (PKCE)</label>
             <input id="par-challenge" class="input" placeholder="S256 code challenge" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Audience</label>
+            <label for="par-audience" class="block text-xs text-white/60 mb-2">Audience</label>
             <input id="par-audience" class="input" placeholder="https://api.myapp.com" />
           </div>
         </div>

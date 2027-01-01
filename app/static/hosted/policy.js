@@ -38,12 +38,12 @@ function effectBadge(effect) {
 async function loadPolicies() {
   const ns = document.getElementById('ns-filter').value.trim() || undefined;
   const list = document.getElementById('policy-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('POLICY.LIST', ns ? { namespace: ns } : {});
     const items = data.policies || data.items || (Array.isArray(data) ? data : []);
     if (!items.length) {
-      list.innerHTML = '<div class="text-white/40 text-sm">No policies found. Create one to get started.</div>';
+      list.innerHTML = '<div class="text-white/60 text-sm">No policies found. Create one to get started.</div>';
       return;
     }
     list.innerHTML = items.map(p => `
@@ -58,7 +58,7 @@ async function loadPolicies() {
         <div class="flex items-center gap-2 shrink-0">
           <span class="pill pill-ns">${escH(p.namespace || 'default')}</span>
           ${effectBadge(p.effect || p.default_effect)}
-          <span class="text-xs text-white/40">${(p.rules || []).length} rule${(p.rules || []).length === 1 ? '' : 's'}</span>
+          <span class="text-xs text-white/60">${(p.rules || []).length} rule${(p.rules || []).length === 1 ? '' : 's'}</span>
           <button class="btn btn-ghost text-xs py-1.5" data-click="viewPolicy" data-args="${escH(JSON.stringify([p]))}">View</button>
           <button class="btn btn-ghost text-xs py-1.5" data-click="editPolicy" data-args="${escH(JSON.stringify([p]))}">Edit</button>
         </div>
@@ -70,7 +70,7 @@ async function loadPolicies() {
 
 async function loadNamespaces() {
   const el = document.getElementById('ns-list');
-  el.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  el.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('POLICY.LIST', {});
     const items = data.policies || data.items || (Array.isArray(data) ? data : []);
@@ -81,7 +81,7 @@ async function loadNamespaces() {
     });
     const namespaces = Object.entries(nsMap);
     if (!namespaces.length) {
-      el.innerHTML = '<div class="text-white/40 text-sm">No namespaces found.</div>';
+      el.innerHTML = '<div class="text-white/60 text-sm">No namespaces found.</div>';
       return;
     }
     el.innerHTML = namespaces.map(([ns, count]) => `
@@ -120,7 +120,7 @@ function addRule(rule = null) {
       <option value="allow" ${effect === 'allow' ? 'selected' : ''}>allow</option>
       <option value="deny" ${effect === 'deny' ? 'selected' : ''}>deny</option>
     </select>
-    <span class="text-white/40 text-xs">if</span>
+    <span class="text-white/60 text-xs">if</span>
     <input class="u-background-6c20a2" placeholder="user.roles" value="${escH(field)}" />
     <select class="u-background-1df3fb">
       <option value="$eq" ${op === '$eq' ? 'selected' : ''}>=</option>
@@ -202,7 +202,7 @@ function deleteDetailPolicy(el) {
 
 async function savePolicy() {
   const msg = document.getElementById('modal-msg');
-  msg.innerHTML = '<span class="text-white/40">Saving…</span>';
+  msg.innerHTML = '<span class="text-white/60">Saving…</span>';
   try {
     const rules = collectRules();
     const params = {

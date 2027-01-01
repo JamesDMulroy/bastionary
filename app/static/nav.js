@@ -142,8 +142,8 @@
       // Logged-in: inject full app nav
       linksDiv.innerHTML =
         PRIMARY.map(linkHtml).join('') +
-        makeDropdown('Develop ▾', DEVELOP) +
-        makeDropdown('Enterprise ▾', ENTERPRISE) +
+        makeDropdown('Develop', DEVELOP) +
+        makeDropdown('Enterprise', ENTERPRISE) +
         `<button type="button" class="nav-logout-btn">Sign out</button>`;
       linksDiv.querySelector('.nav-logout-btn').addEventListener('click', () => {
         const t = sessionStorage.getItem('bastionary_token') || '';
@@ -165,6 +165,23 @@
       linksDiv.innerHTML =
         `<a href="/developers" class="nav-link${PATH === '/developers' ? ' nav-link-active' : ''}">Developers</a>` +
         `<a href="/status" class="nav-link${PATH === '/status' ? ' nav-link-active' : ''}">Status</a>`;
+    }
+
+    // Phones: the link row is hidden below 768 px, so add a Menu button that shows it.
+    if (!linksDiv.id) linksDiv.id = 'nav-links';
+    if (!navEl.querySelector('.nav-menu-toggle')) {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'nav-menu-toggle';
+      toggle.textContent = 'Menu';
+      toggle.setAttribute('aria-controls', linksDiv.id);
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = navEl.classList.toggle('nav-open');
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      linksDiv.parentNode.insertBefore(toggle, linksDiv);
     }
 
     navEl.querySelectorAll('[data-menu]').forEach(btn => {

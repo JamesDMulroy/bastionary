@@ -32,11 +32,11 @@ function typePill(t) {
 
 async function loadNetworks() {
   const list = document.getElementById('net-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     const data = await cmd('NETWORK.LIST', {});
     const nets = data.networks || data.items || (Array.isArray(data) ? data : []);
-    if (!nets.length) { list.innerHTML = '<div class="text-white/40 text-sm">No networks. Create one to get started.</div>'; return; }
+    if (!nets.length) { list.innerHTML = '<div class="text-white/60 text-sm">No networks. Create one to get started.</div>'; return; }
     list.innerHTML = nets.map(n => `
       <div class="glass rounded-xl p-5 flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
@@ -45,7 +45,7 @@ async function loadNetworks() {
             ${typePill(n.type)}
           </div>
           <div class="text-xs text-white/50">CIDR: ${escH(n.cidr || '—')} · Region: ${escH(n.region || '—')}</div>
-          ${n.org_id ? `<div class="text-xs text-white/40 mt-0.5">Org: ${escH(n.org_id)}</div>` : ''}
+          ${n.org_id ? `<div class="text-xs text-white/60 mt-0.5">Org: ${escH(n.org_id)}</div>` : ''}
         </div>
         <button class="btn btn-danger text-xs py-1.5" data-click="deleteNetwork" data-args="${escH(JSON.stringify([n.name]))}">Delete</button>
       </div>`).join('');
@@ -54,7 +54,7 @@ async function loadNetworks() {
 
 async function createNetwork() {
   const msg = document.getElementById('create-msg');
-  msg.innerHTML = '<span class="text-white/40">Creating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Creating…</span>';
   try {
     const params = {
       name: document.getElementById('net-name').value.trim(),

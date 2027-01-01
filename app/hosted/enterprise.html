@@ -31,26 +31,26 @@
     <h2 class="text-xl font-semibold mb-6">Add a new connection</h2>
     <form id="create-form" data-submit="createConnection" data-with="event" class="grid md:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs text-white/60 mb-2">Organization ID</label>
+        <label for="c-org" class="block text-xs text-white/60 mb-2">Organization ID</label>
         <input id="c-org" class="input" placeholder="org_..." required />
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Display name</label>
+        <label for="c-name" class="block text-xs text-white/60 mb-2">Display name</label>
         <input id="c-name" class="input" placeholder="Acme Corp Okta" required />
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Protocol</label>
+        <label for="c-type" class="block text-xs text-white/60 mb-2">Protocol</label>
         <select id="c-type" class="input">
           <option value="saml">SAML 2.0</option>
           <option value="oidc">OIDC</option>
         </select>
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Domain (for IdP-initiated routing)</label>
+        <label for="c-domain" class="block text-xs text-white/60 mb-2">Domain (for IdP-initiated routing)</label>
         <input id="c-domain" class="input" placeholder="acme.com" />
       </div>
       <div class="md:col-span-2">
-        <label class="block text-xs text-white/60 mb-2">Metadata URL or Discovery URL</label>
+        <label for="c-meta" class="block text-xs text-white/60 mb-2">Metadata URL or Discovery URL</label>
         <input id="c-meta" class="input" placeholder="https://idp.acme.com/metadata.xml" />
       </div>
       <div class="md:col-span-2 flex justify-end gap-3 pt-2">
@@ -68,7 +68,7 @@
       <button data-click="loadConnections" class="btn btn-ghost text-sm">Refresh</button>
     </div>
     <div id="conn-list" class="space-y-3">
-      <div class="text-white/40 text-sm">Sign in and load your connections to see them here.</div>
+      <div class="text-white/60 text-sm">Sign in and load your connections to see them here.</div>
     </div>
   </section>
 

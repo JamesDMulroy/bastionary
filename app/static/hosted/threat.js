@@ -143,7 +143,7 @@ async function checkPerm() {
   const team = document.getElementById('pc-team').value.trim();
   const result = document.getElementById('pc-result');
   if (!uid || !perm) { result.innerHTML = '<span class="text-red-300">User ID and permission code required</span>'; return; }
-  result.innerHTML = '<span class="text-white/40">Checking…</span>';
+  result.innerHTML = '<span class="text-white/60">Checking…</span>';
   try {
     const params = { user_id: uid, permission_code: perm };
     if (team) params.team_id = team;
@@ -175,7 +175,7 @@ async function assignRole() {
   const team = document.getElementById('ar-team').value.trim();
   const msg = document.getElementById('ar-msg');
   if (!uid || !role) { msg.innerHTML = '<span class="text-red-300">User ID and Role ID required</span>'; return; }
-  msg.innerHTML = '<span class="text-white/40">Assigning…</span>';
+  msg.innerHTML = '<span class="text-white/60">Assigning…</span>';
   try {
     const params = { user_id: uid, role_id: role };
     if (team) params.team_id = team;
@@ -191,7 +191,7 @@ async function removeRole() {
   const msg = document.getElementById('ar-msg');
   if (!uid || !role) { msg.innerHTML = '<span class="text-red-300">User ID and Role ID required</span>'; return; }
   if (!confirm(`Remove role ${role} from user ${uid}?`)) return;
-  msg.innerHTML = '<span class="text-white/40">Removing…</span>';
+  msg.innerHTML = '<span class="text-white/60">Removing…</span>';
   try {
     const params = { user_id: uid, role_id: role };
     if (team) params.team_id = team;

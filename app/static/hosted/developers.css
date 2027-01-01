@@ -54,7 +54,7 @@
   .side-link { display: block; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,0.65); transition: all .15s; }
   .side-link:hover { background: rgba(255,255,255,0.04); color: #fff; }
   .side-link.active { background: rgba(232,112,42,0.10); color: #e9d5ff; border-left: 2px solid #e8702a; padding-left: 10px; }
-  .side-h { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 18px 12px 6px; font-weight: 700; }
+  .side-h { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.6); padding: 18px 12px 6px; font-weight: 700; }
 
   /* Code blocks */
   .code-card { background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.08);
@@ -68,7 +68,7 @@
   .code-body .k { color: #f4a56a; }
   .code-body .s { color: #86efac; }
   .code-body .n { color: #fbbf24; }
-  .code-body .c { color: #64748b; font-style: italic; }
+  .code-body .c { color: #94a3b8; font-style: italic; }
   .code-body .p { color: #f472b6; }
   .copy-btn { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.55); background: transparent; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 10px; cursor: pointer; transition: all .15s; }
   .copy-btn:hover { color: #fff; border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.04); }

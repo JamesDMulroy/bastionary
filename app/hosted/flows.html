@@ -59,11 +59,11 @@
       <button class="btn-ghost btn-sm" data-click="closeModal" data-args='["create-modal"]'>✕</button>
     </div>
     <div class="mb-4">
-      <label class="fld">Flow Name *</label>
+      <label for="c-name" class="fld">Flow Name *</label>
       <input id="c-name" class="inp" placeholder="2FA Required, Magic Link Only…" />
     </div>
     <div class="mb-4">
-      <label class="fld">Trigger</label>
+      <label for="c-trigger" class="fld">Trigger</label>
       <select id="c-trigger" class="inp">
         <option value="login">Login</option>
         <option value="registration">Registration</option>
@@ -74,8 +74,8 @@
       </select>
     </div>
     <div class="mb-4">
-      <label class="fld">Gates — click to add (evaluated top→bottom; the flow allows when all gates pass)</label>
-      <div id="steps-list" class="mb-2 flex flex-wrap"></div>
+      <label class="fld" id="steps-list-label">Gates — click to add (evaluated top→bottom; the flow allows when all gates pass)</label>
+      <div id="steps-list" class="mb-2 flex flex-wrap" role="group" aria-labelledby="steps-list-label"></div>
       <div class="flex gap-2 flex-wrap mt-2">
         <button class="step-chip u-cursor-a592ec" data-click="addStep" data-args='["require_email_verified"]'>+ email verified</button>
         <button class="step-chip u-cursor-a592ec" data-click="addStep" data-args='["require_mfa"]'>+ require MFA</button>
@@ -103,11 +103,11 @@
     </div>
     <input type="hidden" id="edit-id" />
     <div class="mb-4">
-      <label class="fld">Name</label>
+      <label for="edit-name" class="fld">Name</label>
       <input id="edit-name" class="inp" />
     </div>
     <div class="mb-4">
-      <label class="fld">Config JSON</label>
+      <label for="edit-config" class="fld">Config JSON</label>
       <textarea id="edit-config" class="inp mono u-resize-vertical" rows="10"></textarea>
     </div>
     <div class="flex justify-end gap-3">
@@ -127,7 +127,7 @@
     </div>
     <input type="hidden" id="test-id" />
     <div class="mb-4">
-      <label class="fld">Test Context (JSON)</label>
+      <label for="test-ctx" class="fld">Test Context (JSON)</label>
       <textarea id="test-ctx" class="inp mono u-resize-vertical" rows="6" placeholder='{"user_id": "user_xxx", "ip": "1.2.3.4"}'></textarea>
     </div>
     <div class="flex justify-end gap-3">

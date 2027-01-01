@@ -43,7 +43,7 @@
         <button data-click="loadBindings" class="btn btn-ghost text-sm">Refresh</button>
       </div>
       <div id="bindings-list">
-        <div class="text-white/40 text-sm">Click Refresh to load bindings.</div>
+        <div class="text-white/60 text-sm">Click Refresh to load bindings.</div>
       </div>
     </div>
 
@@ -71,16 +71,16 @@
       <p class="text-sm text-white/50 mb-5">Provide the public JWK from your key pair to register a new DPoP binding.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
+          <label for="reg-jwk" class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
           <textarea id="reg-jwk" class="input" rows="6" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'></textarea>
         </div>
         <div class="grid md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs text-white/60 mb-2">TTL (hours)</label>
+            <label for="reg-ttl" class="block text-xs text-white/60 mb-2">TTL (hours)</label>
             <input id="reg-ttl" class="input" type="number" min="1" placeholder="24" value="24" />
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Agent ID (optional)</label>
+            <label for="reg-agent" class="block text-xs text-white/60 mb-2">Agent ID (optional)</label>
             <input id="reg-agent" class="input" placeholder="agent_..." />
           </div>
         </div>
@@ -101,7 +101,7 @@
       <p class="text-sm text-white/50 mb-5">Compute the RFC 7638 thumbprint of a public JWK. Used as the <code class="mono bg-white/5 px-1 rounded">jkt</code> claim in bound access tokens.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
+          <label for="tp-jwk" class="block text-xs text-white/60 mb-2">Public JWK (JSON)</label>
           <textarea id="tp-jwk" class="input" rows="6" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'></textarea>
         </div>
         <div class="flex justify-end">
@@ -123,27 +123,27 @@
       <p class="text-sm text-white/50 mb-5">Validate a DPoP proof JWT against the expected HTTP method, URI, and access token.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">DPoP Proof JWT</label>
+          <label for="ver-proof" class="block text-xs text-white/60 mb-2">DPoP Proof JWT</label>
           <textarea id="ver-proof" class="input" rows="3" placeholder="eyJ..."></textarea>
         </div>
         <div class="grid md:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs text-white/60 mb-2">HTTP Method (htm)</label>
+            <label for="ver-htm" class="block text-xs text-white/60 mb-2">HTTP Method (htm)</label>
             <select id="ver-htm" class="input">
               <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs text-white/60 mb-2">Request URI (htu)</label>
+            <label for="ver-htu" class="block text-xs text-white/60 mb-2">Request URI (htu)</label>
             <input id="ver-htu" class="input" placeholder="https://api.example.com/..." />
           </div>
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Access Token</label>
+          <label for="ver-token" class="block text-xs text-white/60 mb-2">Access Token</label>
           <input id="ver-token" class="input" placeholder="eyJ..." />
         </div>
         <div>
-          <label class="block text-xs text-white/60 mb-2">Expected JKT (thumbprint, optional)</label>
+          <label for="ver-jkt" class="block text-xs text-white/60 mb-2">Expected JKT (thumbprint, optional)</label>
           <input id="ver-jkt" class="input" placeholder="leave blank to skip jkt check" />
         </div>
         <div class="flex justify-end">
@@ -162,7 +162,7 @@
       <p class="text-sm text-white/50 mb-5">Revoke a DPoP binding by its ID. All tokens bound to this key will immediately fail proof validation.</p>
       <div class="space-y-4">
         <div>
-          <label class="block text-xs text-white/60 mb-2">Binding ID</label>
+          <label for="rev-id" class="block text-xs text-white/60 mb-2">Binding ID</label>
           <input id="rev-id" class="input" placeholder="dpop_..." />
         </div>
         <div class="flex justify-end">

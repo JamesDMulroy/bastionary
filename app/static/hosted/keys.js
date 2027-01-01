@@ -22,13 +22,13 @@ function fmtDate(d) {
 
 async function loadKeys() {
   const list = document.getElementById('key-list');
-  list.innerHTML = '<div class="text-white/40 text-sm">Loading…</div>';
+  list.innerHTML = '<div class="text-white/60 text-sm">Loading…</div>';
   try {
     // Signing keys are the public keys published in the JWKS (KEY.JWKS) — NOT API keys
     // (KEY.LIST is the API-key list; this is the Signing Keys page). NXT-43(b).
     const data = await cmd('KEY.JWKS', {});
     const keys = data.keys || data.items || (Array.isArray(data) ? data : []);
-    if (!keys.length) { list.innerHTML = '<div class="text-white/40 text-sm">No signing keys yet. Use “Ensure All Keys” below to generate them.</div>'; return; }
+    if (!keys.length) { list.innerHTML = '<div class="text-white/60 text-sm">No signing keys yet. Use “Ensure All Keys” below to generate them.</div>'; return; }
     list.innerHTML = keys.map(k => `
       <div class="key-card flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
@@ -50,7 +50,7 @@ async function rotateKey() {
   const reason = document.getElementById('rotate-reason').value.trim();
   const msg = document.getElementById('rotate-msg');
   if (!confirm('Rotate the active signing key? The old key stays in the JWKS for verification during transition.')) return;
-  msg.innerHTML = '<span class="text-white/40">Rotating…</span>';
+  msg.innerHTML = '<span class="text-white/60">Rotating…</span>';
   try {
     await cmd('KEY.ROTATE', reason ? { reason } : {});
     msg.innerHTML = '<span class="text-green-300">✓ Rotated.</span>';
@@ -60,7 +60,7 @@ async function rotateKey() {
 
 async function ensureAll() {
   const msg = document.getElementById('ensure-msg');
-  msg.innerHTML = '<span class="text-white/40">Running…</span>';
+  msg.innerHTML = '<span class="text-white/60">Running…</span>';
   try {
     const data = await cmd('KEY.ENSURE_ALL', {});
     msg.innerHTML = `<span class="text-green-300">✓ Done. ${escH(JSON.stringify(data))}</span>`;

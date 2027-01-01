@@ -34,11 +34,11 @@
     <h2 class="text-lg font-semibold mb-5">Issue Certificate</h2>
     <div class="grid md:grid-cols-3 gap-4">
       <div class="md:col-span-2">
-        <label class="block text-xs text-white/60 mb-2">Domain (or comma-separated SANs)</label>
+        <label for="issue-domain" class="block text-xs text-white/60 mb-2">Domain (or comma-separated SANs)</label>
         <input id="issue-domain" class="input" placeholder="example.com, www.example.com" />
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Type</label>
+        <label for="issue-type" class="block text-xs text-white/60 mb-2">Type</label>
         <select id="issue-type" class="input">
           <option value="lets_encrypt">Let's Encrypt</option>
           <option value="self_signed">Self-signed</option>
@@ -46,7 +46,7 @@
         </select>
       </div>
       <div>
-        <label class="block text-xs text-white/60 mb-2">Key algorithm</label>
+        <label for="issue-algo" class="block text-xs text-white/60 mb-2">Key algorithm</label>
         <select id="issue-algo" class="input">
           <option value="RSA2048">RSA 2048</option>
           <option value="RSA4096">RSA 4096</option>
@@ -66,7 +66,7 @@
   <div class="glass rounded-2xl p-6">
     <h2 class="text-lg font-semibold mb-5">Certificates</h2>
     <div id="cert-list" class="space-y-4">
-      <div class="text-white/40 text-sm">Loading…</div>
+      <div class="text-white/60 text-sm">Loading…</div>
     </div>
   </div>
 

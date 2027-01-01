@@ -84,7 +84,7 @@
     color: transparent;
   }
   .stat .stat-sub {
-    font-size: 11px; color: rgba(255,255,255,0.4);
+    font-size: 11px; color: rgba(255,255,255,0.6);
     font-family: 'JetBrains Mono', monospace;
     margin-top: 4px;
   }
@@ -115,7 +115,7 @@
     font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
     text-transform: uppercase; color: rgba(255,255,255,0.55);
   }
-  .panel-sub { font-size: 11px; color: rgba(255,255,255,0.4); font-family: 'JetBrains Mono', monospace; }
+  .panel-sub { font-size: 11px; color: rgba(255,255,255,0.6); font-family: 'JetBrains Mono', monospace; }
 
   .search-input {
     padding: 7px 12px; font-size: 12px;
@@ -130,7 +130,7 @@
     border-color: rgba(232,112,42,0.5);
     background: rgba(255,255,255,0.06);
   }
-  .search-input::placeholder { color: rgba(255,255,255,0.35); }
+  .search-input::placeholder { color: rgba(255,255,255,0.6); }
 
   /* ── Table ─────────────────────────────────────────────────────── */
   table.tbl {
@@ -140,11 +140,11 @@
   }
   table.tbl th {
     text-align: left;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.4);
+    color: rgba(255,255,255,0.6);
     padding: 10px 8px 10px 0;
     border-bottom: 1px solid rgba(255,255,255,0.08);
   }
@@ -171,13 +171,13 @@
   .user-cell { display: flex; align-items: center; }
   .user-meta { display: flex; flex-direction: column; min-width: 0; }
   .user-name { font-weight: 600; color: #fafafa; line-height: 1.3; }
-  .user-email { font-size: 11px; color: rgba(255,255,255,0.45); font-family: 'JetBrains Mono', monospace; line-height: 1.3; }
+  .user-email { font-size: 11px; color: rgba(255,255,255,0.6); font-family: 'JetBrains Mono', monospace; line-height: 1.3; }
 
   .pill {
     display: inline-block;
     padding: 3px 10px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -188,7 +188,7 @@
   .pill-mfa    { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
   .pill-nomfa  { background: rgba(239,68,68,0.10);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
 
-  .muted { color: rgba(255,255,255,0.4); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+  .muted { color: rgba(255,255,255,0.6); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
 
   /* ── Audit stream ──────────────────────────────────────────────── */
   .audit-item {
@@ -209,7 +209,7 @@
   .audit-dot.err { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.6); }
   .audit-body { flex: 1; min-width: 0; }
   .audit-cmd  { color: #f4a56a; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
-  .audit-meta { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
+  .audit-meta { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 2px; font-family: 'JetBrains Mono', monospace; }
 
   /* ── Flows card ────────────────────────────────────────────────── */
   .flow-card {
@@ -228,7 +228,7 @@
   .flow-name { font-weight: 600; font-size: 13px; }
   .trigger-pill {
     display: inline-block; padding: 2px 8px; border-radius: 999px;
-    font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
     background: rgba(56,189,248,0.15); color: #7dd3fc;
     border: 1px solid rgba(244,165,106,0.15);
   }
@@ -269,7 +269,7 @@
 
   .empty {
     text-align: center; padding: 30px 20px;
-    color: rgba(255,255,255,0.4); font-size: 13px;
+    color: rgba(255,255,255,0.6); font-size: 13px;
   }
 
   .skeleton {
@@ -282,6 +282,7 @@
   }
   @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 
+  .hamburger { display: none; }
   @media (max-width: 1100px) {
     .stats { grid-template-columns: repeat(2, 1fr); }
     .grid { grid-template-columns: 1fr; }
@@ -303,5 +304,4 @@
     .stats { grid-template-columns: 1fr; }
     .hamburger { display: flex; }
   }
-  .hamburger { display: none; }
 }

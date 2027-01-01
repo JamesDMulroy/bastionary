@@ -44,7 +44,7 @@
     <div id="tab-hooks">
       <div class="flex items-center justify-between mb-4">
         <div class="flex gap-2 items-center">
-          <select class="u-width-200px" id="filter-trigger" data-change="loadHooks">
+          <select class="u-width-200px" id="filter-trigger" aria-label="Filter by trigger" data-change="loadHooks">
             <option value="">All triggers</option>
             <optgroup label="Auth Lifecycle">
               <option value="pre_login">pre_login</option>
@@ -90,15 +90,15 @@
         <p class="text-sm text-white/50 mb-5">Secrets are Fernet-encrypted at rest and injected as <code class="mono text-purple-300">event.secrets</code> in the webhook payload. Never stored in plaintext.</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
           <div>
-            <label>Hook ID</label>
+            <label for="secret-hook-id">Hook ID</label>
             <input type="text" id="secret-hook-id" placeholder="hook_id from hooks list" />
           </div>
           <div>
-            <label>Secret Key</label>
+            <label for="secret-key">Secret Key</label>
             <input type="text" id="secret-key" placeholder="SLACK_WEBHOOK_URL" />
           </div>
           <div>
-            <label>Secret Value</label>
+            <label for="secret-value">Secret Value</label>
             <input type="password" id="secret-value" placeholder="https://hooks.slack.com/..." />
           </div>
         </div>
@@ -124,11 +124,11 @@
         <p class="text-sm text-white/50 mb-5">Send a mock payload to a hook URL to verify your endpoint responds correctly.</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <div>
-            <label>Hook ID</label>
+            <label for="test-hook-id">Hook ID</label>
             <input type="text" id="test-hook-id" placeholder="hook_id" />
           </div>
           <div>
-            <label>Trigger Override (optional)</label>
+            <label for="test-trigger">Trigger Override (optional)</label>
             <select id="test-trigger">
               <option value="">Use hook's own trigger</option>
               <option value="pre_login">pre_login</option>
@@ -139,7 +139,7 @@
           </div>
         </div>
         <div class="mb-4">
-          <label>Mock Payload (JSON)</label>
+          <label for="test-payload">Mock Payload (JSON)</label>
           <textarea id="test-payload" rows="8">{
   "event": {
     "user_id": "u_test123",
@@ -161,16 +161,16 @@
   <div class="modal">
     <div class="flex items-center justify-between mb-5">
       <h3 class="font-semibold" id="modal-title">New Hook</h3>
-      <button data-click="closeModal" class="text-white/40 hover:text-white/80 text-xl">&times;</button>
+      <button data-click="closeModal" class="text-white/60 hover:text-white/80 text-xl">&times;</button>
     </div>
     <input type="hidden" id="modal-hook-id" />
     <div class="space-y-4">
       <div>
-        <label>Name</label>
+        <label for="modal-name">Name</label>
         <input type="text" id="modal-name" placeholder="Slack admin alert" />
       </div>
       <div>
-        <label>Trigger</label>
+        <label for="modal-trigger">Trigger</label>
         <select id="modal-trigger">
           <optgroup label="Auth Lifecycle">
             <option value="pre_login">pre_login</option>
@@ -205,26 +205,26 @@
         </select>
       </div>
       <div>
-        <label>Webhook URL</label>
+        <label for="modal-url">Webhook URL</label>
         <input type="url" id="modal-url" placeholder="https://your-server.com/hooks/bastionary" />
       </div>
       <div>
-        <label>HMAC Signing Secret (optional)</label>
+        <label for="modal-secret">HMAC Signing Secret (optional)</label>
         <input type="text" id="modal-secret" placeholder="Leave blank to auto-generate" />
       </div>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label>Timeout (ms)</label>
+          <label for="modal-timeout">Timeout (ms)</label>
           <input type="number" id="modal-timeout" value="5000" min="500" max="30000" />
         </div>
         <div>
-          <label>Order</label>
+          <label for="modal-order">Order</label>
           <input type="number" id="modal-order" value="0" min="0" />
         </div>
       </div>
       <div class="flex items-center gap-2">
         <input class="u-width-auto" type="checkbox" id="modal-enabled" checked />
-        <label class="u-margin-0">Enabled</label>
+        <label class="u-margin-0" for="modal-enabled">Enabled</label>
       </div>
     </div>
     <div class="flex gap-2 mt-6">

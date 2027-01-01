@@ -51,7 +51,7 @@
   <div class="flex items-center gap-4">
     <div class="h-md">Configure for app:</div>
     <div class="flex-1 max-w-xs field u-margin-0">
-      <select class="u-margin-0" id="app-select">
+      <select class="u-margin-0" id="app-select" aria-label="App to configure">
         <option value="">Loading apps…</option>
       </select>
     </div>
@@ -74,15 +74,15 @@
     <div class="space-y-4">
       <div>
         <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">SP Entity ID / Audience URI</div>
-        <div class="copy-field"><input id="sp-entity-id" readonly /><button data-click="copyField" data-args="[&quot;sp-entity-id&quot;]">Copy</button></div>
+        <div class="copy-field"><input id="sp-entity-id" readonly aria-label="SP Entity ID / Audience URI" /><button data-click="copyField" data-args="[&quot;sp-entity-id&quot;]">Copy</button></div>
       </div>
       <div>
         <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">ACS URL (Single Sign-On URL)</div>
-        <div class="copy-field"><input id="sp-acs-url" readonly /><button data-click="copyField" data-args="[&quot;sp-acs-url&quot;]">Copy</button></div>
+        <div class="copy-field"><input id="sp-acs-url" readonly aria-label="ACS URL (Single Sign-On URL)" /><button data-click="copyField" data-args="[&quot;sp-acs-url&quot;]">Copy</button></div>
       </div>
       <div>
         <div class="text-xs font-semibold uppercase tracking-wider text-white/60 mb-1">Name ID Format</div>
-        <div class="copy-field"><input value="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" readonly /><button data-click="copyFieldElement" data-with="el">Copy</button></div>
+        <div class="copy-field"><input value="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress" readonly aria-label="NameID format" /><button data-click="copyFieldElement" data-with="el">Copy</button></div>
       </div>
     </div>
 
@@ -102,15 +102,15 @@
 
     <div class="space-y-4">
       <div class="field">
-        <label>IdP Entity ID / Issuer</label>
+        <label for="f-idp-entity">IdP Entity ID / Issuer</label>
         <input id="f-idp-entity" placeholder="https://accounts.google.com/o/saml2/idp?idpid=…" />
       </div>
       <div class="field">
-        <label>IdP SSO URL</label>
+        <label for="f-idp-sso">IdP SSO URL</label>
         <input id="f-idp-sso" placeholder="https://accounts.google.com/o/saml2/idp/sso?idpid=…" />
       </div>
       <div class="field">
-        <label>IdP SLO URL <span class="normal-case font-normal text-white/40">(optional)</span></label>
+        <label for="f-idp-slo">IdP SLO URL <span class="normal-case font-normal text-white/60">(optional)</span></label>
         <input id="f-idp-slo" placeholder="https://…/saml/logout" />
       </div>
     </div>
@@ -160,7 +160,7 @@
       <div class="text-2xl mb-1">🟧</div>JumpCloud
     </div>
   </div>
-  <p class="muted text-xs mt-4">Full documentation at <a href="/developers" class="text-purple-300 hover:text-white">the developer guide</a></p>
+  <p class="muted text-xs mt-4">Full documentation at <a href="/developers" class="text-purple-300 underline hover:text-white">the developer guide</a></p>
 </div>
 
 </div>
