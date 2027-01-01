@@ -38,7 +38,7 @@ async function loadMeta() {
     const entityMatch = d.metadata_xml.match(/entityID="([^"]+)"/);
     const acsMatch = d.metadata_xml.match(/Location="([^"]+)"/);
     $('sp-entity-id').value = entityMatch ? entityMatch[1] : 'Bastionary-sp';
-    $('sp-acs-url').value = acsMatch ? acsMatch[1] : location.origin + '/api/v1/saml/acs';
+    $('sp-acs-url').value = acsMatch ? acsMatch[1] : location.origin + '/api/auth/saml/acs';
   } catch (e) {
     $('sp-entity-id').value = 'Error loading metadata';
     $('sp-acs-url').value = '';
