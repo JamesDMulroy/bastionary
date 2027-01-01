@@ -24,7 +24,8 @@ async def get_login_page(
 ):
     try:
         page, app = await managed_login_svc.get_or_create_page_by_slug(db, slug)
-        return HTMLResponse(managed_login_svc.render_login_html(app, page, redirect_uri=redirect_uri, state=state))
+        html = managed_login_svc.render_login_html(app, page, redirect_uri=redirect_uri, state=state)
+        return HTMLResponse(html, headers={"Content-Security-Policy": managed_login_svc.login_csp(html)})
     except BastionError as e:
         return HTMLResponse(status_code=404, content=f"<h1>{_html.escape(str(e.message))}</h1>")
 
@@ -59,6 +60,8 @@ async def post_login_page(
         try:
             page, app = await managed_login_svc.get_or_create_page_by_slug(db, slug)
             html = managed_login_svc.render_login_html(app, page, redirect_uri=redirect_uri, state=state, error=e.message)
-            return HTMLResponse(html, status_code=400)
+            return HTMLResponse(
+                html, status_code=400, headers={"Content-Security-Policy": managed_login_svc.login_csp(html)}
+            )
         except BastionError:
             return HTMLResponse(status_code=404, content=f"<h1>{_html.escape(str(e.message))}</h1>")

@@ -1,0 +1,90 @@
+/* Navigation and keyboard-focus styles for the hosted pages, linked by nav.js.
+   In layer "page", like the page styles they used to follow. */
+@layer page {
+  .nav-link {
+    color: rgba(255,255,255,0.65);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color .15s;
+    white-space: nowrap;
+  }
+  .nav-link:hover { color: #fafafa; }
+  .nav-link-active { color: #fafafa; font-weight: 700; }
+
+  .nav-dropdown { position: relative; display: inline-flex; }
+  .nav-dropdown-btn {
+    color: rgba(255,255,255,0.65);
+    font-size: 13px; font-weight: 500;
+    background: none; border: none; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+    padding: 0; transition: color .15s;
+  }
+  .nav-dropdown-btn:hover, .nav-dropdown-btn.active-group { color: #fafafa; }
+  .nav-dropdown-btn svg { transition: transform .15s; }
+  .nav-dropdown-btn.open svg { transform: rotate(180deg); }
+
+  .nav-dropdown-menu {
+    position: absolute; top: calc(100% + 10px); left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,15,25,0.97);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 6px;
+    min-width: 180px;
+    max-height: 480px;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px -10px rgba(0,0,0,0.8);
+    display: none;
+    z-index: 100;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(168,85,247,0.3) transparent;
+  }
+  .nav-dropdown-menu::-webkit-scrollbar { width: 4px; }
+  .nav-dropdown-menu::-webkit-scrollbar-thumb { background: rgba(168,85,247,0.3); border-radius: 2px; }
+  .nav-dropdown-menu.open { display: block; }
+  .nav-dropdown-menu a {
+    display: block;
+    padding: 7px 12px;
+    border-radius: 7px;
+    color: rgba(255,255,255,0.75);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all .12s;
+    white-space: nowrap;
+  }
+  .nav-dropdown-menu a:hover { background: rgba(255,255,255,0.07); color: #fafafa; }
+  .nav-dropdown-menu a.nav-link-active { color: #ddd6fe; font-weight: 700; }
+  .nav-section-label {
+    display: block;
+    padding: 8px 12px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.25);
+    pointer-events: none;
+  }
+  .nav-section-divider {
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 4px 8px;
+  }
+  .nav-logout-btn {
+    color: rgba(255,255,255,0.45);
+    font-size: 13px; font-weight: 500;
+    background: none; border: none; cursor: pointer;
+    padding: 0; transition: color .15s;
+    white-space: nowrap;
+  }
+  .nav-logout-btn:hover { color: #fca5a5; }
+
+}
+@layer page {
+  .skip-link{position:absolute;left:8px;top:8px;z-index:10000;padding:8px 12px;background:#111827;color:#fff;border-radius:4px;transform:translateY(-150%);transition:transform .15s ease;}
+  .skip-link:focus{transform:translateY(0);}
+  input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible,.input:focus-visible{outline:2px solid #a855f7 !important;outline-offset:2px !important;border-radius:4px;}
+  .empty-state,.tuple-ns,.nav-section-label{color:rgba(255,255,255,0.62) !important;}
+}

@@ -23,7 +23,7 @@ function renderSteps() {
   document.getElementById('steps-list').innerHTML = flowSteps.map((s, i) => `
     <span class="step-chip">
       <span class="step-number">${i+1}</span>${escH(s)}
-      <button data-click="removeStep" data-args="${escH(JSON.stringify([i]))}" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.5);font-size:12px;margin-left:4px;padding:0">✕</button>
+      <button class="u-background-6db61e" data-click="removeStep" data-args="${escH(JSON.stringify([i]))}">✕</button>
     </span>`).join('');
 }
 
@@ -34,9 +34,9 @@ async function loadFlows() {
   items.forEach(f => { flowsById[f.flow_id || f.id] = f; });
   if (!items.length) {
     document.getElementById('flows-list').innerHTML = `
-      <div style="padding:40px 0;text-align:center">
-        <div class="muted" style="font-size:14px;margin-bottom:12px">No auth flows configured</div>
-        <p class="muted" style="font-size:13px;max-width:400px;margin:0 auto 16px">Auth flows let you define custom authentication pipelines — combine password, MFA, risk checks, and more.</p>
+      <div class="u-padding-c08317">
+        <div class="muted u-font-size-05b83e">No auth flows configured</div>
+        <p class="muted u-font-size-0d1947">Auth flows let you define custom authentication pipelines — combine password, MFA, risk checks, and more.</p>
         <button class="btn-primary" data-click="openModal" data-args='["create-modal"]'>Create Your First Flow</button>
       </div>`;
     return;
@@ -50,12 +50,12 @@ async function loadFlows() {
       <div class="flow-card">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-3">
-            <div style="width:36px;height:36px;border-radius:10px;background:rgba(232,112,42,0.10);display:flex;align-items:center;justify-content:center">
+            <div class="u-width-d7731c">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4a56a" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </div>
             <div>
-              <div style="font-size:14px;font-weight:700">${escH(f.name)}</div>
-              <div class="muted mono" style="font-size:11px">${escH(id)}</div>
+              <div class="u-font-size-a1b26d">${escH(f.name)}</div>
+              <div class="muted mono u-font-size-11px">${escH(id)}</div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -65,7 +65,7 @@ async function loadFlows() {
             <button class="btn-danger btn-sm" data-click="deleteFlow" data-args="${escH(JSON.stringify([id, f.name]))}">Delete</button>
           </div>
         </div>
-        ${steps.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px">${steps.map((s,i)=>`<span class="step-chip"><span class="step-number">${i+1}</span>${escH(s)}</span>`).join('')}</div>` : ''}
+        ${steps.length ? `<div class="u-display-b2971b">${steps.map((s,i)=>`<span class="step-chip"><span class="step-number">${i+1}</span>${escH(s)}</span>`).join('')}</div>` : ''}
       </div>`;
   }).join('');
 }

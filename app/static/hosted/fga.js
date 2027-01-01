@@ -53,9 +53,9 @@ function renderTuples(tuples) {
   const wrap = document.getElementById('tuples-wrap');
   if (!tuples.length) {
     wrap.innerHTML = `<div class="empty-state">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      <svg class="u-margin-0-auto-12px" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
       <div>No tuples found</div>
-      <div style="font-size:12px;margin-top:4px">Write your first tuple to get started</div>
+      <div class="u-font-size-70179e">Write your first tuple to get started</div>
     </div>`;
     return;
   }
@@ -71,9 +71,9 @@ function renderTuples(tuples) {
       <td><button class="btn-danger" data-click="deleteTuple" data-args="${escH(JSON.stringify([t.id]))}">Delete</button></td>
     </tr>`;
   }).join('');
-  wrap.innerHTML = `<div style="overflow-x:auto;max-height:400px;overflow-y:auto">
+  wrap.innerHTML = `<div class="u-overflow-x-d7111f">
     <table class="tbl">
-      <thead style="position:sticky;top:0;background:rgba(10,10,20,0.9);backdrop-filter:blur(8px)"><tr>
+      <thead class="u-position-18f25f"><tr>
         <th>Subject</th><th>Relation</th><th>Object</th><th>Namespace</th><th>Created</th><th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -175,8 +175,9 @@ document.getElementById("btn-explain").addEventListener("click", async () => {
   try {
     const d = await exec("FGA.EXPLAIN", { subject_type, subject_id, relation, object_type, object_id });
     const head = `<div class="alert ${d.allowed ? "alert-ok" : "alert-deny"}">${escFga(d.reason)}</div>`;
-    const rows = (d.trace || []).map(r => `<div style="margin-left:${r.depth * 16}px" class="text-xs mono">${r.matched ? "OK " : "- "}${escFga(r.step)} [${escFga(r.kind)}]</div>`).join("");
+    const rows = (d.trace || []).map(r => `<div data-depth="${Number(r.depth) || 0}" class="text-xs mono">${r.matched ? "OK " : "- "}${escFga(r.step)} [${escFga(r.kind)}]</div>`).join("");
     out.innerHTML = head + rows;
+    out.querySelectorAll('[data-depth]').forEach(el => { el.style.marginLeft = (Number(el.dataset.depth) * 16) + 'px'; });
   } catch (e) {
     out.innerHTML = `<div class="alert alert-err">${escFga(e.message)}</div>`;
   } finally {
@@ -208,7 +209,7 @@ document.getElementById('btn-expand').addEventListener('click', async () => {
     document.getElementById('expand-result').innerHTML = `
       <div class="text-xs muted mb-2">${subjects.length} subject(s) with <span class="mono text-amber-300">${escH(params.relation)}</span> on <span class="mono text-blue-300">${escH(params.object_type)}:${escH(params.object_id)}</span></div>
       <div class="flex flex-wrap gap-2">
-        ${subjects.map(s => `<span class="pill pill-purple" style="font-family:'JetBrains Mono',monospace">${escH(typeof s === 'string' ? s : JSON.stringify(s))}</span>`).join('')}
+        ${subjects.map(s => `<span class="pill pill-purple u-font-family-jetbrains-mono-monospace">${escH(typeof s === 'string' ? s : JSON.stringify(s))}</span>`).join('')}
       </div>`;
   } catch(e) {
     document.getElementById('expand-result').innerHTML = `<div class="alert alert-err">${escH(e.message)}</div>`;

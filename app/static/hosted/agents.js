@@ -27,14 +27,13 @@ const AVATAR_COLORS = [
 
 function agentAvatar(name, id) {
   const idx = id ? id.charCodeAt(0) % AVATAR_COLORS.length : 0;
-  const [c1,c2] = AVATAR_COLORS[idx];
-  const initials = (name||'?').slice(0,2).toUpperCase();
-  return `<div class="agent-avatar" style="background:linear-gradient(135deg,${c1},${c2})">${escH(initials)}</div>`;
+    const initials = (name||'?').slice(0,2).toUpperCase();
+  return `<div class="agent-avatar u-agent-avatar-${idx}">${escH(initials)}</div>`;
 }
 
 function scopePills(scopes) {
   const colors = ['purple','blue','amber','teal'];
-  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]}" style="font-size:9px">${escH(s)}</span>`).join(' ');
+  return (scopes||[]).map((s,i)=>`<span class="pill pill-${colors[i%4]} u-font-size-9px">${escH(s)}</span>`).join(' ');
 }
 
 if (!TOKEN) {
@@ -68,9 +67,9 @@ function renderAgents() {
   const wrap = document.getElementById('agents-wrap');
   if (!agents.length) {
     wrap.innerHTML = `<div class="empty-state">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin:0 auto 12px"><circle cx="12" cy="8" r="4"/><path d="M12 14c-5 0-8 2.5-8 4v1h16v-1c0-1.5-3-4-8-4z"/><path d="M18 3l2 2-2 2M22 5h-4"/></svg>
+      <svg class="u-margin-0-auto-12px" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M12 14c-5 0-8 2.5-8 4v1h16v-1c0-1.5-3-4-8-4z"/><path d="M18 3l2 2-2 2M22 5h-4"/></svg>
       <div>No agents registered</div>
-      <div style="font-size:12px;margin-top:4px">Register your first non-human identity</div>
+      <div class="u-font-size-70179e">Register your first non-human identity</div>
     </div>`;
     return;
   }
@@ -98,7 +97,7 @@ function renderAgents() {
       </td>
     </tr>
   `).join('');
-  wrap.innerHTML = `<div style="overflow-x:auto">
+  wrap.innerHTML = `<div class="u-overflow-x-auto">
     <table class="tbl">
       <thead><tr>
         <th>Agent</th><th>Key Prefix</th><th>Scopes</th><th>Status</th><th>Last Used</th><th></th>

@@ -37,7 +37,7 @@ async function exec(command, params = {}) {
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 function authWarn(msg) {
-  document.getElementById('auth-warn').innerHTML = `<div class="alert alert-error">${esc(msg)} — <a href="/login" style="color:#f4a56a">sign in</a></div>`;
+  document.getElementById('auth-warn').innerHTML = `<div class="alert alert-error">${esc(msg)} — <a class="u-color-f4a56a" href="/login">sign in</a></div>`;
 }
 
 function avatarClass(id) {
@@ -82,15 +82,15 @@ function renderHealthDashboard(d) {
   const allOk = services.every(s => (s.status || s.health) === 'ok' || (s.status || s.health) === 'healthy');
   el.style.display = 'block';
   el.innerHTML = `
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-      <span style="width:10px;height:10px;border-radius:50%;background:${allOk ? '#22c55e' : '#ef4444'};display:inline-block"></span>
-      <span style="font-weight:600;font-size:13px">Health: ${allOk ? 'All Systems Go' : 'Issues Detected'}</span>
+    <div class="u-display-a522af">
+      <span class="u-dot ${allOk ? 'u-dot-ok' : 'u-dot-bad'}"></span>
+      <span class="u-font-weight-160b06">Health: ${allOk ? 'All Systems Go' : 'Issues Detected'}</span>
     </div>
     ${services.length ? services.map(s => `
-      <div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.05)">
-        <span style="color:rgba(255,255,255,0.7)">${esc(s.name || s.service || '—')}</span>
-        <span style="color:${(s.status||s.health) === 'ok'||(s.status||s.health) === 'healthy' ? '#86efac' : '#fca5a5'}">${esc(s.status || s.health || '—')}</span>
-      </div>`).join('') : '<div style="font-size:12px;color:rgba(255,255,255,0.4)">' + esc(JSON.stringify(d).substring(0,200)) + '</div>'}
+      <div class="u-display-486d88">
+        <span class="u-color-rgba-255-255-255-0-7">${esc(s.name || s.service || '—')}</span>
+        <span class="${(s.status||s.health) === 'ok'||(s.status||s.health) === 'healthy' ? 'u-color-86efac' : 'u-color-fca5a5'}">${esc(s.status || s.health || '—')}</span>
+      </div>`).join('') : '<div class="u-font-size-44e121">' + esc(JSON.stringify(d).substring(0,200)) + '</div>'}
   `;
 }
 
@@ -157,7 +157,7 @@ function renderSessions() {
             <td><span class="muted">${esc(s.ip_address || '—')}</span></td>
             <td>${esc(relTime(s.created_at))}</td>
             <td><span class="muted">${esc(relTime(s.expires_at))}</span></td>
-            <td style="text-align:right"><button class="btn-danger" data-click="revokeSession" data-args="${escH(JSON.stringify([s.id]))}">Revoke</button></td>
+            <td class="u-text-align-right"><button class="btn-danger" data-click="revokeSession" data-args="${escH(JSON.stringify([s.id]))}">Revoke</button></td>
           </tr>
         `).join('')}
       </tbody>
@@ -171,7 +171,7 @@ function renderFlows() {
   const list = state.flows || [];
   sub.textContent = `${list.length} defined`;
   if (!list.length) {
-    body.innerHTML = '<div class="empty">No flows defined — <a href="/flows" style="color:#f4a56a">create one</a></div>';
+    body.innerHTML = '<div class="empty">No flows defined — <a class="u-color-f4a56a" href="/flows">create one</a></div>';
     return;
   }
   body.innerHTML = list.map(f => `

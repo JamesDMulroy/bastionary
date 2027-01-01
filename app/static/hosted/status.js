@@ -18,6 +18,7 @@
   function degradeRestricted() {
     document.getElementById('metrics-grid').style.display = 'none';
     document.getElementById('providers-card').style.display = 'none';
+    document.getElementById('metrics-restricted').classList.remove('u-display-none');
     document.getElementById('metrics-restricted').style.display = '';
     const pill = document.getElementById('status-pill');
     pill.textContent = 'Healthy — metrics restricted';

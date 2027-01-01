@@ -20,6 +20,7 @@ function show(id, content, isErr = false) {
 
 function switchTab(name) {
   ['hooks','secrets','templates','test'].forEach(t => {
+    document.getElementById('tab-' + t).classList.remove('u-display-none');
     document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
     document.querySelectorAll('.tab').forEach((el, i) => {
       el.classList.toggle('active', el.textContent.toLowerCase() === name);

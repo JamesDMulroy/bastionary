@@ -45,11 +45,11 @@ function renderFlags() {
   $('empty').classList.add('hide');
 
   $('flags-list').innerHTML = flags.map(f => {
-    const tierList = (f.tiers || []).map(t => `<span class="tier-chip on" style="cursor:default">${esc(t)}</span>`).join('');
+    const tierList = (f.tiers || []).map(t => `<span class="tier-chip on u-cursor-default">${esc(t)}</span>`).join('');
     const rolloutBar = f.flag_type === 'rollout' ? `
       <div class="mt-2">
         <div class="flex justify-between text-xs muted mb-1"><span>Rollout</span><span>${esc(f.rollout_percentage ?? 0)}%</span></div>
-        <div class="rollout-bar"><div class="rollout-fill" style="width:${Number(f.rollout_percentage) || 0}%"></div></div>
+        <div class="rollout-bar"><div class="rollout-fill" data-pct="${Number(f.rollout_percentage) || 0}"></div></div>
       </div>` : '';
     return `
       <div class="flag-row">
@@ -78,7 +78,8 @@ function renderFlags() {
       </div>
     `;
   }).join('');
-
+  // Widths are set through the CSSOM: style-src has no 'unsafe-inline'.
+  $('flags-list').querySelectorAll('[data-pct]').forEach(el => { el.style.width = el.dataset.pct + '%'; });
 }
 
 async function toggleFlag(el) {

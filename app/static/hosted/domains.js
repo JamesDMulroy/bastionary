@@ -67,7 +67,7 @@ document.getElementById('btn-verify-domain').addEventListener('click', async () 
           <div class="font-semibold">✓ Domain verified!</div>
           <div class="text-xs mt-1">${escH(currentDomain)} is now linked to your organization.</div>
         </div>`
-      : `<div class="alert" style="background:rgba(251,191,36,0.10);color:#fde68a;border:1px solid rgba(251,191,36,0.25)">
+      : `<div class="alert u-background-3e6e6b">
           <div class="font-semibold">⏳ Not yet verified</div>
           <div class="text-xs mt-1">DNS record not found. Check the TXT record is correct and wait for propagation, then try again.</div>
           ${d.message ? `<div class="text-xs mt-1 opacity-70">${escH(d.message)}</div>` : ''}

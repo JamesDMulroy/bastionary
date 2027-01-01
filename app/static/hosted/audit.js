@@ -65,9 +65,9 @@ function renderRows() {
       : '<span class="muted text-xs">anon</span>';
     return `
       <tr>
-        <td class="mono text-xs" style="white-space:nowrap">${fmtTime(i.created_at)}</td>
+        <td class="mono text-xs u-white-space-nowrap">${fmtTime(i.created_at)}</td>
         <td>${actor}</td>
-        <td class="mono" style="color:#ddd6fe">${esc(i.command || '—')}</td>
+        <td class="mono u-color-ddd6fe">${esc(i.command || '—')}</td>
         <td>${resultPill}</td>
         <td class="mono text-xs muted">${esc(i.ip_address || '—')}</td>
         <td class="err-cell" title="${esc(i.error_message || '')}">${esc(i.error_message || '')}</td>

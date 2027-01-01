@@ -4,142 +4,40 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>System Admin — Bastionary</title>
-<link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 
-<style>
-  * { font-family: 'Inter', system-ui, sans-serif; }
-  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
-  body { background: #0f0c0a; color: #fafafa; }
-  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
-      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(251,191,36,0.15), transparent 60%);
-    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
-  @keyframes drift {
-    0% { transform: translate(0,0) scale(1); }
-    50% { transform: translate(-2%, 1%) scale(1.04); }
-    100% { transform: translate(2%, -1%) scale(0.98); }
-  }
-  .grid-bg { position: fixed; inset: 0; z-index: 0;
-    background-image:
-      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
-  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
-  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-
-  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
-    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
-    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
-    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
-  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
-  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
-    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
-    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
-  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
-    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
-    cursor: pointer; transition: all .2s; }
-  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
-  .btn-amber { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
-    background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3);
-    cursor: pointer; transition: all .2s; }
-  .btn-amber:hover { background: rgba(251,191,36,0.2); }
-  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
-  .btn-blue { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
-    background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15);
-    cursor: pointer; transition: all .2s; }
-  .btn-blue:hover { background: rgba(56,189,248,0.2); }
-
-  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
-    background: linear-gradient(135deg,#e8702a,#f4a56a);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; font-weight: 800; color: white;
-    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
-  .card { padding: 22px; border-radius: 16px; }
-  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-  .h-md { font-size: 14px; font-weight: 600; }
-  .muted { color: rgba(255,255,255,0.55); }
-  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-
-  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
-  .stat .v { font-size: 28px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
-
-  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
-  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
-  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
-  .pill-blue   { background: rgba(56,189,248,0.10); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.12); }
-  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
-
-  .row { display: flex; padding: 12px 14px; border-radius: 10px; align-items: center; gap: 12px; transition: background .15s; }
-  .row:hover { background: rgba(255,255,255,0.03); }
-
-  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
-  .inp:focus { border-color: rgba(232,112,42,0.5); }
-  .inp::placeholder { color: rgba(255,255,255,0.3); }
-  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
-
-  .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .modal { max-width: 520px; width: 100%; border-radius: 20px; padding: 28px; }
-
-  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,0.6); animation: pulse-anim 2s infinite; }
-  .pulse-dot.red { background: #ef4444; box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
-  @keyframes pulse-anim { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
-
-  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 280px; color: #f4a56a; }
-
-  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
-  .notice { padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 500; }
-  .notice-amber { background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.2); color: #fcd34d; }
-  .notice-red { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.2); color: #fca5a5; }
-  .notice-green { background: rgba(34,197,94,0.06); border: 1px solid rgba(34,197,94,0.2); color: #86efac; }
-
-  .tab { padding: 7px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; color: rgba(255,255,255,0.55); border: 1px solid transparent; }
-  .tab:hover { color: #fafafa; background: rgba(255,255,255,0.04); }
-  .tab.active { color: #fafafa; background: rgba(232,112,42,0.08); border-color: rgba(232,112,42,0.25); }
-</style>
+<link rel="stylesheet" href="/static/hosted/system.css">
+<link rel="stylesheet" href="/static/hosted/utilities.css">
 </head>
 <body class="min-h-screen">
 <div class="aurora"></div>
 <div class="grid-bg"></div>
 
 <!-- NAV -->
-<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+<nav class="relative z-50 px-6 py-4 u-border-bottom-1px-solid-rgba-255-255-2">
   <div class="max-w-7xl mx-auto flex items-center justify-between">
     <div class="flex items-center gap-3">
       <div class="logo-mark">B</div>
-      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+      <span class="u-font-size-b19737">Bastionary</span>
     </div>
     <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
     <div class="flex items-center gap-3">
-      <div id="status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+      <div id="status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full u-background-dcc36a">
         <div class="pulse-dot" id="health-dot"></div>
-        <span id="health-label" style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.7)">Checking…</span>
+        <span class="u-font-size-133aea" id="health-label">Checking…</span>
       </div>
     </div>
   </div>
 </nav>
 
-<main class="relative z-10 max-w-7xl mx-auto px-6 py-10" style="padding-bottom:80px">
+<main class="relative z-10 max-w-7xl mx-auto px-6 py-10 u-padding-bottom-80px">
 
   <!-- HEADER -->
   <div class="mb-10">
     <div class="flex items-start justify-between flex-wrap gap-4">
       <div>
         <h1 class="h-xl gradient-text mb-2">System Admin</h1>
-        <p class="muted" style="font-size:15px">Infrastructure, database, backups, and security operations</p>
+        <p class="muted u-font-size-15px">Infrastructure, database, backups, and security operations</p>
       </div>
       <div class="flex gap-3">
         <button class="btn-ghost btn-sm" data-click="refreshAll">
@@ -181,7 +79,7 @@
           <button class="btn-ghost btn-sm" data-click="loadInfo">Refresh</button>
         </div>
         <div id="info-body">
-          <div class="muted" style="font-size:13px">Loading…</div>
+          <div class="muted u-font-size-13px">Loading…</div>
         </div>
       </div>
 
@@ -192,7 +90,7 @@
           <button class="btn-ghost btn-sm" data-click="loadHealth">Refresh</button>
         </div>
         <div id="health-body">
-          <div class="muted" style="font-size:13px">Loading…</div>
+          <div class="muted u-font-size-13px">Loading…</div>
         </div>
       </div>
     </div>
@@ -208,7 +106,7 @@
   </div>
 
   <!-- ===== DATABASE TAB ===== -->
-  <div id="tab-database" style="display:none">
+  <div class="u-display-none" id="tab-database">
     <div class="glass card">
       <div class="section-h">
         <span class="h-md">Database Status</span>
@@ -217,7 +115,7 @@
           <button class="btn-amber" data-click="openModal" data-args="[&quot;migrate-modal&quot;]">Run Migration</button>
         </div>
       </div>
-      <div id="db-status-body"><div class="muted" style="font-size:13px">Loading…</div></div>
+      <div id="db-status-body"><div class="muted u-font-size-13px">Loading…</div></div>
     </div>
 
     <div class="glass card mt-6">
@@ -229,7 +127,7 @@
   </div>
 
   <!-- ===== BACKUPS TAB ===== -->
-  <div id="tab-backups" style="display:none">
+  <div class="u-display-none" id="tab-backups">
     <div class="glass card">
       <div class="section-h">
         <span class="h-md">Backups</span>
@@ -239,33 +137,33 @@
         </button>
       </div>
       <div id="backups-list">
-        <div class="muted" style="font-size:13px">Loading…</div>
+        <div class="muted u-font-size-13px">Loading…</div>
       </div>
     </div>
   </div>
 
   <!-- ===== SECURITY TAB ===== -->
-  <div id="tab-security" style="display:none">
+  <div class="u-display-none" id="tab-security">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="glass card">
         <div class="h-md mb-1">Rotate JWT Signing Key</div>
-        <p class="muted mb-4" style="font-size:13px">Generates a new RSA keypair. All existing tokens are immediately invalidated. Users must re-authenticate.</p>
+        <p class="muted mb-4 u-font-size-13px">Generates a new RSA keypair. All existing tokens are immediately invalidated. Users must re-authenticate.</p>
         <div class="notice notice-red mb-4">⚠ This action cannot be undone. All active sessions will be terminated.</div>
         <div class="mb-4">
           <label class="fld">Audit Reason (optional)</label>
           <input id="rotate-reason" class="inp" placeholder="Security incident, scheduled rotation…" />
         </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:16px">
-          <input type="checkbox" id="rotate-confirm" style="accent-color:#e8702a" />
+        <label class="u-display-9ee18e">
+          <input class="u-accent-color-e8702a" type="checkbox" id="rotate-confirm" />
           I confirm I want to rotate the signing key
         </label>
-        <button class="btn-danger" style="font-size:13px;padding:10px 18px" data-click="rotateKey">Rotate Signing Key</button>
+        <button class="btn-danger u-font-size-675bb9" data-click="rotateKey">Rotate Signing Key</button>
         <div id="rotate-result" class="mt-3"></div>
       </div>
 
       <div class="glass card">
         <div class="h-md mb-1">Test Email</div>
-        <p class="muted mb-4" style="font-size:13px">Send a test message to verify SMTP relay configuration.</p>
+        <p class="muted mb-4 u-font-size-13px">Send a test message to verify SMTP relay configuration.</p>
         <div class="mb-3">
           <label class="fld">Recipient</label>
           <input id="email-to" class="inp" placeholder="you@example.com" />
@@ -276,7 +174,7 @@
         </div>
         <div class="mb-4">
           <label class="fld">Body</label>
-          <textarea id="email-body" class="inp" rows="3" style="resize:vertical">This is a test email from Bastionary. SMTP is working correctly.</textarea>
+          <textarea id="email-body" class="inp u-resize-vertical" rows="3">This is a test email from Bastionary. SMTP is working correctly.</textarea>
         </div>
         <button class="btn-primary" data-click="sendTestEmail">Send Test Email</button>
         <div id="email-result" class="mt-3"></div>
@@ -285,24 +183,24 @@
   </div>
 
   <!-- ===== TOOLS TAB ===== -->
-  <div id="tab-tools" style="display:none">
+  <div class="u-display-none" id="tab-tools">
     <div class="grid md:grid-cols-2 gap-6">
       <div class="glass card">
         <div class="h-md mb-1">Export Config</div>
-        <p class="muted mb-4" style="font-size:13px">Download all platform configuration as a JSON blob. Use for backups or migration between environments.</p>
+        <p class="muted mb-4 u-font-size-13px">Download all platform configuration as a JSON blob. Use for backups or migration between environments.</p>
         <button class="btn-primary" data-click="exportConfig">Export Config JSON</button>
         <div id="export-result" class="mt-4"></div>
       </div>
       <div class="glass card">
         <div class="h-md mb-1">Seed Defaults</div>
-        <p class="muted mb-4" style="font-size:13px">Re-seed default permissions, roles, and the superadmin account. Safe to run on an already-seeded database.</p>
+        <p class="muted mb-4 u-font-size-13px">Re-seed default permissions, roles, and the superadmin account. Safe to run on an already-seeded database.</p>
         <button class="btn-amber" data-click="seedDefaults">Run Seed</button>
         <div id="seed-result" class="mt-4"></div>
       </div>
       <!-- LOG.AGGREGATE -->
       <div class="glass card">
         <div class="h-md mb-1">Log Aggregator</div>
-        <p class="muted mb-4" style="font-size:13px">Aggregate and tail logs from one or more named services.</p>
+        <p class="muted mb-4 u-font-size-13px">Aggregate and tail logs from one or more named services.</p>
         <div class="mb-3">
           <label class="fld">Service names (comma-separated)</label>
           <input id="log-names" class="inp" placeholder="api, worker, gateway" />
@@ -313,20 +211,20 @@
         </div>
         <button class="btn-primary" data-click="aggregateLogs">Fetch Logs</button>
         <div id="log-result" class="mt-3"></div>
-        <pre id="log-out" class="result-box mt-3" style="display:none;max-height:400px;overflow:auto"></pre>
+        <pre id="log-out" class="result-box mt-3 u-display-none u-max-height-084b94"></pre>
       </div>
 
       <!-- CONFIG.TEMPLATE -->
       <div class="glass card">
         <div class="h-md mb-1">Config Template</div>
-        <p class="muted mb-4" style="font-size:13px">Apply a configuration template to a service. Templates support <code style="font-size:11px;background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:4px">{{var}}</code> substitution.</p>
+        <p class="muted mb-4 u-font-size-13px">Apply a configuration template to a service. Templates support <code class="u-font-size-4e5f91">{{var}}</code> substitution.</p>
         <div class="mb-3">
           <label class="fld">Service Name</label>
           <input id="tpl-service" class="inp" placeholder="api, worker, gateway…" />
         </div>
         <div class="mb-3">
           <label class="fld">Template (YAML / TOML / JSON)</label>
-          <textarea id="tpl-body" class="inp" rows="5" style="font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical" placeholder="[server]&#10;port = {{PORT}}&#10;debug = false"></textarea>
+          <textarea id="tpl-body" class="inp u-font-family-7e49b0" rows="5" placeholder="[server]&#10;port = {{PORT}}&#10;debug = false"></textarea>
         </div>
         <button class="btn-primary" data-click="applyTemplate">Apply Template</button>
         <div id="tpl-result" class="mt-3"></div>
@@ -338,7 +236,7 @@
           <span id="cmd-count" class="pill pill-purple">— commands</span>
         </div>
         <input id="cmd-search" class="inp mb-4" placeholder="Search commands…" data-input="filterCommands" />
-        <div id="cmd-list" style="max-height:400px;overflow:auto"></div>
+        <div class="u-max-height-084b94" id="cmd-list"></div>
       </div>
     </div>
   </div>
@@ -346,7 +244,7 @@
 </main>
 
 <!-- BACKUP MODAL -->
-<div id="backup-modal" class="modal-bg" style="display:none">
+<div id="backup-modal" class="modal-bg u-display-none">
   <div class="glass modal">
     <div class="flex items-center justify-between mb-6">
       <span class="h-lg">Create Backup</span>
@@ -369,7 +267,7 @@
 </div>
 
 <!-- MIGRATE MODAL -->
-<div id="migrate-modal" class="modal-bg" style="display:none">
+<div id="migrate-modal" class="modal-bg u-display-none">
   <div class="glass modal">
     <div class="flex items-center justify-between mb-6">
       <span class="h-lg">Run Migration</span>
@@ -379,15 +277,15 @@
       <label class="fld">Target Revision</label>
       <input id="mig-target" class="inp" value="head" placeholder="head or revision hash" />
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:20px">
-      <input type="checkbox" id="mig-dry" checked style="accent-color:#e8702a" />
+    <label class="u-display-9cb6fd">
+      <input class="u-accent-color-e8702a" type="checkbox" id="mig-dry" checked />
       Dry run (plan only, no changes)
     </label>
     <div class="flex justify-end gap-3">
       <button class="btn-ghost" data-click="closeModal" data-args="[&quot;migrate-modal&quot;]">Cancel</button>
       <button class="btn-primary" data-click="runMigration">Run</button>
     </div>
-    <pre id="migrate-result" class="json-view mt-4" style="display:none"></pre>
+    <pre id="migrate-result" class="json-view mt-4 u-display-none"></pre>
   </div>
 </div>
 

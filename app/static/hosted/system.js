@@ -16,6 +16,7 @@ function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
 function switchTab(name) {
   ['overview','database','backups','security','tools'].forEach(t => {
+    document.getElementById('tab-' + t).classList.remove('u-display-none');
     document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
   });
   document.querySelectorAll('.tab').forEach((b, i) => {
@@ -28,9 +29,9 @@ function switchTab(name) {
 }
 
 function kv(label, value, pill) {
-  return `<div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
-    <span class="muted" style="font-size:12px;min-width:140px;font-weight:600">${escH(label)}</span>
-    ${pill ? `<span class="pill pill-${pill}">${escH(value)}</span>` : `<span style="font-size:13px">${escH(value)}</span>`}
+  return `<div class="row u-border-bottom-1px-solid-rgba-255-255-2-b6a6e7">
+    <span class="muted u-font-size-9db179">${escH(label)}</span>
+    ${pill ? `<span class="pill pill-${pill}">${escH(value)}</span>` : `<span class="u-font-size-13px">${escH(value)}</span>`}
   </div>`;
 }
 
@@ -87,22 +88,22 @@ async function loadDbStatus() {
 
   const tc = document.getElementById('table-counts');
   tc.innerHTML = Object.entries(tables).sort((a,b) => b[1]-a[1]).map(([name, count]) =>
-    `<div class="stat"><div class="v" style="font-size:22px">${escH(Number(count).toLocaleString())}</div><div class="l">${escH(name)}</div></div>`
-  ).join('') || '<div class="muted" style="font-size:13px">No table data</div>';
+    `<div class="stat"><div class="v u-font-size-22px">${escH(Number(count).toLocaleString())}</div><div class="l">${escH(name)}</div></div>`
+  ).join('') || '<div class="muted u-font-size-13px">No table data</div>';
 }
 
 async function loadBackups() {
   const r = await cmd('SYS.LIST_BACKUPS');
   const items = (r.data?.backups || r.data || []);
   if (!items.length) {
-    document.getElementById('backups-list').innerHTML = '<div class="muted" style="font-size:13px;padding:20px 0;text-align:center">No backups yet</div>';
+    document.getElementById('backups-list').innerHTML = '<div class="muted u-font-size-a09fa2">No backups yet</div>';
     return;
   }
   document.getElementById('backups-list').innerHTML = items.map(b => `
-    <div class="row" style="border-bottom:1px solid rgba(255,255,255,0.04)">
-      <div style="flex:1">
-        <div style="font-size:13px;font-weight:600" class="mono">${escH(b.name)}</div>
-        <div class="muted" style="font-size:11px">${b.created_at ? new Date(b.created_at).toLocaleString() : ''} ${b.notes ? '· ' + escH(b.notes) : ''}</div>
+    <div class="row u-border-bottom-1px-solid-rgba-255-255-2-b6a6e7">
+      <div class="u-flex-1">
+        <div class="mono u-font-size-eb673e">${escH(b.name)}</div>
+        <div class="muted u-font-size-11px">${b.created_at ? new Date(b.created_at).toLocaleString() : ''} ${b.notes ? '· ' + escH(b.notes) : ''}</div>
       </div>
       <span class="pill pill-blue">${escH(b.backend || 'db')}</span>
       <button class="btn-blue btn-sm" data-click="restoreBackup" data-args="${escH(JSON.stringify([b.name]))}">Restore</button>
@@ -220,12 +221,12 @@ function filterCommands() {
     cats[cat].push(c);
   });
   document.getElementById('cmd-list').innerHTML = Object.entries(cats).sort().map(([cat, cmds]) => `
-    <div style="margin-bottom:16px">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.4);margin-bottom:6px">${escH(cat)}</div>
+    <div class="u-margin-bottom-16px">
+      <div class="u-font-size-fcfd14">${escH(cat)}</div>
       ${cmds.map(c => `
-        <div class="row" style="padding:8px 10px">
-          <span class="mono" style="font-size:12px;color:#f4a56a;min-width:200px">${escH(c.command || c.name)}</span>
-          <span class="muted" style="font-size:12px">${escH(c.description || '')}</span>
+        <div class="row u-padding-8px-10px">
+          <span class="mono u-font-size-7be361">${escH(c.command || c.name)}</span>
+          <span class="muted u-font-size-12px">${escH(c.description || '')}</span>
         </div>
       `).join('')}
     </div>
@@ -237,8 +238,8 @@ async function aggregateLogs() {
   const lines = parseInt(document.getElementById('log-lines').value) || 100;
   const res = document.getElementById('log-result');
   const out = document.getElementById('log-out');
-  if (!names) { res.innerHTML = '<span style="color:#fca5a5">Service names required</span>'; return; }
-  res.innerHTML = '<span style="color:rgba(255,255,255,0.4)">Fetching logs…</span>';
+  if (!names) { res.innerHTML = '<span class="u-color-fca5a5">Service names required</span>'; return; }
+  res.innerHTML = '<span class="u-color-rgba-255-255-255-0-4">Fetching logs…</span>';
   out.style.display = 'none';
   try {
     const nameList = names.split(',').map(s => s.trim()).filter(Boolean);
@@ -246,20 +247,20 @@ async function aggregateLogs() {
     const text = data.logs || data.output || JSON.stringify(data, null, 2);
     out.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
     out.style.display = 'block';
-    res.innerHTML = `<span style="color:#86efac">✓ Fetched logs for ${escH(nameList.join(', '))}</span>`;
-  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${escH(e.message)}</span>`; }
+    res.innerHTML = `<span class="u-color-86efac">✓ Fetched logs for ${escH(nameList.join(', '))}</span>`;
+  } catch (e) { res.innerHTML = `<span class="u-color-fca5a5">${escH(e.message)}</span>`; }
 }
 
 async function applyTemplate() {
   const service = document.getElementById('tpl-service').value.trim();
   const template = document.getElementById('tpl-body').value.trim();
   const res = document.getElementById('tpl-result');
-  if (!service || !template) { res.innerHTML = '<span style="color:#fca5a5">Service name and template required</span>'; return; }
-  res.innerHTML = '<span style="color:rgba(255,255,255,0.4)">Applying…</span>';
+  if (!service || !template) { res.innerHTML = '<span class="u-color-fca5a5">Service name and template required</span>'; return; }
+  res.innerHTML = '<span class="u-color-rgba-255-255-255-0-4">Applying…</span>';
   try {
     const data = await cmd('CONFIG.TEMPLATE', { service_name: service, template });
-    res.innerHTML = '<span style="color:#86efac">✓ Template applied.</span>';
-  } catch (e) { res.innerHTML = `<span style="color:#fca5a5">${escH(e.message)}</span>`; }
+    res.innerHTML = '<span class="u-color-86efac">✓ Template applied.</span>';
+  } catch (e) { res.innerHTML = `<span class="u-color-fca5a5">${escH(e.message)}</span>`; }
 }
 
 async function refreshAll() {

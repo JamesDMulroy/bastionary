@@ -22,10 +22,10 @@ function daysUntil(dateStr) {
 
 function certStatus(expiresAt) {
   const days = daysUntil(expiresAt);
-  if (days === null) return { cls: 'pill-type', label: 'unknown', barColor: '#e8702a', pct: 50 };
-  if (days < 0) return { cls: 'pill-expired', label: 'expired', barColor: '#ef4444', pct: 0 };
-  if (days < 30) return { cls: 'pill-expiring', label: `${days}d left`, barColor: '#eab308', pct: Math.max(5, (days/30)*100) };
-  return { cls: 'pill-valid', label: `${days}d left`, barColor: '#22c55e', pct: Math.min(100, (days/365)*100) };
+  if (days === null) return { cls: 'pill-type', label: 'unknown', bar: 'u-bar-unknown', pct: 50 };
+  if (days < 0) return { cls: 'pill-expired', label: 'expired', bar: 'u-bar-expired', pct: 0 };
+  if (days < 30) return { cls: 'pill-expiring', label: `${days}d left`, bar: 'u-bar-expiring', pct: Math.max(5, (days/30)*100) };
+  return { cls: 'pill-valid', label: `${days}d left`, bar: 'u-bar-valid', pct: Math.min(100, (days/365)*100) };
 }
 
 function fmtDate(d) {
@@ -57,10 +57,12 @@ async function loadCerts() {
             <button class="btn btn-ghost text-xs py-1.5" data-click="renewCert" data-args="${escH(JSON.stringify([c.id]))}">Renew</button>
           </div>
           <div class="cert-bar">
-            <div class="cert-bar-fill" style="width:${s.pct.toFixed(0)}%;background:${escH(s.barColor)}"></div>
+            <div class="cert-bar-fill ${s.bar}" data-pct="${s.pct.toFixed(0)}"></div>
           </div>
         </div>`;
     }).join('');
+    // Widths are set through the CSSOM: style-src has no 'unsafe-inline'.
+    list.querySelectorAll('[data-pct]').forEach(el => { el.style.width = el.dataset.pct + '%'; });
   } catch (e) { list.innerHTML = `<div class="text-red-300 text-sm">${escH(e.message)}</div>`; }
 }
 

@@ -16,7 +16,9 @@ function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 function debounceLoad() { clearTimeout(debTimer); debTimer = setTimeout(loadConnections, 600); }
 
 function selectType(t) {
+  document.getElementById('saml-config').classList.remove('u-display-none');
   document.getElementById('saml-config').style.display = t === 'saml' ? '' : 'none';
+  document.getElementById('oidc-config').classList.remove('u-display-none');
   document.getElementById('oidc-config').style.display = t === 'oidc' ? '' : 'none';
 }
 
@@ -36,8 +38,8 @@ async function loadConnections() {
 
   if (!items.length) {
     document.getElementById('conn-list').innerHTML = `
-      <div style="padding:40px 0;text-align:center">
-        <div class="muted" style="font-size:13px;margin-bottom:12px">No connections configured for this organization</div>
+      <div class="u-padding-c08317">
+        <div class="muted u-font-size-8bf00c">No connections configured for this organization</div>
         <button class="btn-primary" data-click="addFirstConnection">Add First Connection</button>
       </div>`;
     return;
@@ -49,8 +51,8 @@ async function loadConnections() {
         <div class="flex items-center gap-3">
           <div class="provider-icon ${c.type === 'saml' ? 'pi-saml' : 'pi-oidc'}">${c.type === 'saml' ? 'S' : 'O'}</div>
           <div>
-            <div style="font-size:14px;font-weight:600">${escH(c.name)}</div>
-            <div class="muted mono" style="font-size:11px">${escH(c.connection_id || c.id)}</div>
+            <div class="u-font-size-fe496b">${escH(c.name)}</div>
+            <div class="muted mono u-font-size-11px">${escH(c.connection_id || c.id)}</div>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -61,7 +63,7 @@ async function loadConnections() {
           <button class="btn-danger btn-sm" data-click="deleteConn" data-args="${escH(JSON.stringify([c.connection_id || c.id, c.name]))}">Delete</button>
         </div>
       </div>
-      ${c.config ? `<div class="mt-3"><pre class="json-view" style="max-height:80px">${escH(JSON.stringify(c.config, null, 2))}</pre></div>` : ''}
+      ${c.config ? `<div class="mt-3"><pre class="json-view u-max-height-80px">${escH(JSON.stringify(c.config, null, 2))}</pre></div>` : ''}
     </div>
   `).join('');
 }

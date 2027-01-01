@@ -5,75 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Bastionary — auth and mail. All of it. None of the BS.</title>
 <meta name="description" content="The free, open source auth platform you host yourself. 6 SMS providers, 6 email providers, adaptive risk, SAML, SCIM, WebAuthn, FGA, all in one binary." />
-<link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 
-<style>
-  * { font-family: 'Inter', system-ui, sans-serif; }
-  code, pre { font-family: 'JetBrains Mono', monospace; }
-  html { scroll-behavior: smooth; }
-  body { background: #0f0c0a; color: #fafafa; overflow-x: hidden; }
-  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.20), transparent 60%),
-      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.15), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(236,72,153,0.25), transparent 60%);
-    filter: blur(80px); animation: drift 20s ease-in-out infinite alternate;
-  }
-  @keyframes drift {
-    0% { transform: translate(0,0) scale(1); }
-    50% { transform: translate(-2%, 1%) scale(1.04); }
-    100% { transform: translate(2%, -1%) scale(0.98); }
-  }
-  .grid-bg { position: fixed; inset: 0; z-index: 0;
-    background-image:
-      linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
-  }
-  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
-  .gradient-text {
-    background: linear-gradient(135deg, #fff 0%, #f5f0ec 50%, #f4a56a 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .accent-text {
-    background: linear-gradient(135deg, #e8702a, #f4a56a);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  .btn-primary { padding: 14px 28px; border-radius: 12px; font-weight: 600;
-    background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
-    box-shadow: 0 12px 40px -12px rgba(232,112,42,0.6); transition: all .2s; display: inline-block; }
-  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 50px -12px rgba(232,112,42,0.7); }
-  .btn-ghost { padding: 14px 28px; border-radius: 12px; font-weight: 500;
-    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
-    transition: all .2s; display: inline-block; }
-  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); }
-  .feature-card { padding: 28px; border-radius: 18px; transition: all .3s; }
-  .feature-card:hover { transform: translateY(-4px); border-color: rgba(232,112,42,0.25); }
-  .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: rgba(232,112,42,0.08); color: #f5f0ec; border: 1px solid rgba(232,112,42,0.15); }
-  .stat { font-size: 48px; font-weight: 800; line-height: 1; }
-  .logo-mark { width: 44px; height: 44px; border-radius: 12px;
-    background: linear-gradient(135deg, #e8702a, #f4a56a);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 800; color: white;
-    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
-  .code-block { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 14px; padding: 24px; font-size: 13px; line-height: 1.7;
-    overflow-x: auto; }
-  .code-block .k { color: #f4a56a; }
-  .code-block .s { color: #86efac; }
-  .code-block .c { color: #64748b; font-style: italic; }
-  .vs-table th, .vs-table td { padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; }
-  .vs-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(255,255,255,0.5); }
-  .check { color: #4ade80; }
-  .x { color: #f87171; }
-  .fade-in { animation: fadeIn .8s ease both; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-</style>
+<link rel="stylesheet" href="/static/hosted/landing.css">
+<link rel="stylesheet" href="/static/hosted/utilities.css">
 </head>
 <body>
 <div class="aurora"></div>

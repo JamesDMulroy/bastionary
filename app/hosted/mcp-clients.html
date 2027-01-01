@@ -4,129 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MCP Clients — Bastionary</title>
-<link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 
-<style>
-  * { font-family: 'Inter', system-ui, sans-serif; }
-  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
-  body { background: #0f0c0a; color: #fafafa; }
-  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
-      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16,185,129,0.18), transparent 60%);
-    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate;
-  }
-  @keyframes drift {
-    0% { transform: translate(0,0) scale(1); }
-    50% { transform: translate(-2%, 1%) scale(1.04); }
-    100% { transform: translate(2%, -1%) scale(0.98); }
-  }
-  .grid-bg { position: fixed; inset: 0; z-index: 0;
-    background-image:
-      linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent);
-  }
-  .glass { background: rgba(26, 21, 18, 0.6); backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
-  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-
-  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px;
-    background: linear-gradient(135deg,#e8702a,#f4a56a); color: white;
-    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s;
-    display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
-  .btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
-  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
-    background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08);
-    transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  .btn-ghost:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.18); }
-  .btn-danger { padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 12px;
-    background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3);
-    cursor: pointer; transition: all .2s; }
-  .btn-danger:hover { background: rgba(239,68,68,0.2); color: #fecaca; }
-  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
-
-  .logo-mark { width: 40px; height: 40px; border-radius: 11px;
-    background: linear-gradient(135deg,#e8702a,#f4a56a);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 20px; font-weight: 800; color: white;
-    box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
-
-  .card { padding: 22px; border-radius: 16px; }
-  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  .h-lg { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-  .h-md { font-size: 14px; font-weight: 600; }
-  .muted { color: rgba(255,255,255,0.55); }
-  .section-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-
-  .stat { padding: 16px 20px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); }
-  .stat .v { font-size: 30px; font-weight: 800; line-height: 1; background: linear-gradient(135deg,#e8702a,#f4a56a); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.55); margin-top: 6px; font-weight: 600; }
-
-  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-    font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
-  .pill-green  { background: rgba(34,197,94,0.12);  color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
-  .pill-red    { background: rgba(239,68,68,0.12);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.3); }
-  .pill-purple { background: rgba(232,112,42,0.08); color: #f4a56a; border: 1px solid rgba(232,112,42,0.25); }
-  .pill-blue   { background: rgba(56,189,248,0.12); color: #7dd3fc; border: 1px solid rgba(244,165,106,0.15); }
-  .pill-teal   { background: rgba(20,184,166,0.12); color: #5eead4; border: 1px solid rgba(20,184,166,0.3); }
-  .pill-gray   { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.1); }
-
-  table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-  table.tbl th, table.tbl td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; vertical-align: middle; }
-  table.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.55); font-weight: 700; }
-  table.tbl td.mono { font-family: 'JetBrains Mono', monospace; color: #e9d5ff; font-size: 12px; }
-  table.tbl tr:last-child td { border-bottom: 0; }
-  table.tbl tr:hover td { background: rgba(255,255,255,0.02); }
-
-  .alert { padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-top: 12px; }
-  .alert-ok   { background: rgba(34,197,94,0.10);  color: #bbf7d0; border: 1px solid rgba(34,197,94,0.25); }
-  .alert-err  { background: rgba(239,68,68,0.10);  color: #fecaca; border: 1px solid rgba(239,68,68,0.25); }
-  .alert-info { background: rgba(56,189,248,0.10); color: #bae6fd; border: 1px solid rgba(244,165,106,0.12); }
-  .alert-warn { background: rgba(251,191,36,0.10); color: #fde68a; border: 1px solid rgba(251,191,36,0.25); }
-
-  .field label { display: block; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-  .field input, .field select, .field textarea {
-    width: 100%; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.1);
-    border-radius: 10px; padding: 10px 14px; color: #fafafa; font-size: 14px;
-    outline: none; transition: border-color .15s;
-  }
-  .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(232,112,42,0.4); }
-  .field textarea { font-family: 'JetBrains Mono', monospace; font-size: 12px; resize: vertical; min-height: 80px; }
-
-  .scope-chip { padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-    color: rgba(255,255,255,0.75); cursor: pointer; transition: all .15s; user-select: none; }
-  .scope-chip:hover { border-color: rgba(255,255,255,0.25); }
-  .scope-chip.on { background: linear-gradient(135deg, rgba(232,112,42,0.25), rgba(244,165,106,0.15));
-    border-color: rgba(232,112,42,0.5); color: white; }
-
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
-    z-index: 50; display: none; align-items: center; justify-content: center; padding: 20px; }
-  .modal-bg.open { display: flex; }
-  .modal { max-width: 520px; width: 100%; }
-  .modal-wide { max-width: 660px; }
-
-  .divider { height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0; }
-  .secret-reveal { font-family: 'JetBrains Mono', monospace; font-size: 12px;
-    background: rgba(0,0,0,0.5); border: 1px solid rgba(16,185,129,0.4); border-radius: 10px;
-    padding: 14px 16px; color: #6ee7b7; word-break: break-all; user-select: all; }
-
-  .empty-state { text-align: center; padding: 48px 24px; color: rgba(255,255,255,0.35); }
-  .empty-state svg { margin: 0 auto 16px; opacity: .4; }
-  .hide { display: none !important; }
-
-  .cap-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .cap-row input { flex: 1; }
-  .cap-row button { padding: 8px 12px; border-radius: 8px; background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); cursor: pointer; font-size: 12px; white-space: nowrap; }
-</style>
+<link rel="stylesheet" href="/static/hosted/mcp-clients.css">
+<link rel="stylesheet" href="/static/hosted/utilities.css">
 </head>
 <body>
 <div class="aurora"></div>
@@ -215,7 +96,7 @@
     <div class="glass card">
       <div class="h-md mb-3">Quick Start</div>
       <div class="muted text-xs leading-relaxed mb-3">Use client credentials grant to get a short-lived token:</div>
-      <pre class="secret-reveal text-xs leading-relaxed overflow-x-auto" style="border-color:rgba(232,112,42,0.25);color:#ddd6fe;">POST /api/v1/execute
+      <pre class="secret-reveal text-xs leading-relaxed overflow-x-auto u-border-color-a59ba3">POST /api/v1/execute
 {
   "command": "MCP.TOKEN.ISSUE",
   "params": {
@@ -235,7 +116,7 @@
 
 <!-- Token Issue modal (per client) -->
 <div class="modal-bg" id="modal-issue">
-  <div class="glass card rounded-2xl modal" style="padding:28px">
+  <div class="glass card rounded-2xl modal u-padding-28px">
     <div class="section-h mb-4">
       <div class="h-lg">Issue Token</div>
       <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-issue">&times;</button>
@@ -261,7 +142,7 @@
 
 <!-- Register modal -->
 <div class="modal-bg" id="modal-register">
-  <div class="glass card rounded-2xl modal modal-wide" style="padding:28px;max-height:90vh;overflow-y:auto">
+  <div class="glass card rounded-2xl modal modal-wide u-padding-7c47a2">
     <div class="section-h mb-4">
       <div class="h-lg">Register MCP Client</div>
       <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-register">&times;</button>
@@ -308,7 +189,7 @@
 
 <!-- Secret reveal modal -->
 <div class="modal-bg" id="modal-secret">
-  <div class="glass card rounded-2xl modal" style="padding:28px">
+  <div class="glass card rounded-2xl modal u-padding-28px">
     <div class="section-h mb-4">
       <div class="h-lg">Client Registered!</div>
       <button class="muted hover:text-white text-xl leading-none" data-close-modal="modal-secret">&times;</button>
@@ -316,7 +197,7 @@
     <div class="alert alert-warn mb-4">⚠ Save your client secret — it won't be shown again. Use it with MCP.TOKEN.ISSUE to authenticate.</div>
     <div class="mb-3">
       <div class="text-xs text-white/50 mb-1 uppercase tracking-widest font-semibold">Client ID</div>
-      <div class="secret-reveal" id="secret-client-id" style="border-color:rgba(56,189,248,0.4);color:#7dd3fc;"></div>
+      <div class="secret-reveal u-border-color-4e2c66" id="secret-client-id"></div>
     </div>
     <div class="mb-4">
       <div class="text-xs text-white/50 mb-1 uppercase tracking-widest font-semibold">Client Secret</div>

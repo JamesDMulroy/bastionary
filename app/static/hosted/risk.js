@@ -20,6 +20,7 @@ function resetForm() {
   document.getElementById('r-verified').checked = true;
   document.getElementById('r-attempts').value = '0';
   document.getElementById('result-panel').style.display = 'none';
+  document.getElementById('result-empty').classList.remove('u-display-none');
   document.getElementById('result-empty').style.display = '';
 }
 
@@ -58,6 +59,7 @@ async function assessRisk() {
   const d = r.data || {};
 
   document.getElementById('result-empty').style.display = 'none';
+  document.getElementById('result-panel').classList.remove('u-display-none');
   document.getElementById('result-panel').style.display = '';
 
   const score = d.risk_score ?? d.score ?? 0;
@@ -81,12 +83,12 @@ async function assessRisk() {
 
   const factors = d.factors || d.signals || d.risk_factors || [];
   document.getElementById('factors-list').innerHTML = factors.length ? `
-    <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:8px">Risk Factors</div>
+    <div class="u-font-size-a9231e">Risk Factors</div>
     ${factors.map(f => `
-      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)">
-        <span style="color:#ef4444;font-size:12px">▲</span>
-        <span style="font-size:12px">${escH(typeof f === 'object' ? (f.factor || f.name || JSON.stringify(f)) : f)}</span>
-        ${typeof f === 'object' && f.weight ? `<span class="pill pill-red" style="margin-left:auto">+${escH(f.weight)}</span>` : ''}
+      <div class="u-display-db767d">
+        <span class="u-color-f3dd70">▲</span>
+        <span class="u-font-size-12px">${escH(typeof f === 'object' ? (f.factor || f.name || JSON.stringify(f)) : f)}</span>
+        ${typeof f === 'object' && f.weight ? `<span class="pill pill-red u-margin-left-auto">+${escH(f.weight)}</span>` : ''}
       </div>`).join('')}
   ` : '';
 
@@ -98,17 +100,17 @@ async function assessRisk() {
 function renderHistory() {
   const el = document.getElementById('history-list');
   const empty = document.getElementById('history-empty');
-  if (!history.length) { empty.style.display = ''; el.innerHTML = ''; return; }
+  if (!history.length) { empty.classList.remove('u-display-none'); empty.style.display = ''; el.innerHTML = ''; return; }
   empty.style.display = 'none';
   el.innerHTML = history.slice(0, 20).map(h => {
-    const color = riskColor(h.score);
+    const tone = h.score < 30 ? 'low' : h.score < 60 ? 'medium' : 'high';
     const dec = DECISIONS[h.decision] || { icon: '❓', text: h.decision };
     return `
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);margin-bottom:6px">
-        <span style="font-size:18px">${escH(dec.icon)}</span>
-        <div style="flex:1">
-          <div style="font-size:12px;font-weight:600">${escH(dec.text)} — Score ${escH(h.score)} <span style="color:${color};font-weight:700">(${escH(h.label)})</span></div>
-          <div class="muted" style="font-size:11px">${escH(h.ts)} · ${escH(Object.entries(h.params).filter(([,v]) => v === true).map(([k]) => k.replace(/_/g,' ')).join(', ') || 'baseline')}</div>
+      <div class="u-display-a5a01b">
+        <span class="u-font-size-18px">${escH(dec.icon)}</span>
+        <div class="u-flex-1">
+          <div class="u-font-size-eb5cb5">${escH(dec.text)} — Score ${escH(h.score)} <span class="u-risk-${tone}">(${escH(h.label)})</span></div>
+          <div class="muted u-font-size-11px">${escH(h.ts)} · ${escH(Object.entries(h.params).filter(([,v]) => v === true).map(([k]) => k.replace(/_/g,' ')).join(', ') || 'baseline')}</div>
         </div>
       </div>`;
   }).join('');

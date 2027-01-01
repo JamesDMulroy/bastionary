@@ -17,9 +17,9 @@ def _csp(path, content_type):
     return resp.headers["content-security-policy"]
 
 
-def test_html_pages_get_relaxed_csp():
+def test_html_pages_get_strict_csp():
     assert _csp("/login", "text/html; charset=utf-8") == _HTML_CSP
-    assert "unsafe-inline" in _csp("/admin", "text/html")
+    assert "unsafe-inline" not in _csp("/admin", "text/html")
 
 
 def test_json_api_gets_strict_csp():
@@ -33,7 +33,7 @@ def test_docs_paths_get_docs_csp():
 
 def test_html_csp_is_same_origin_only():
     # Fonts and styles are bundled under /static, so hosted pages need no outside origin.
-    assert "unsafe-inline" in _HTML_CSP
+    assert "unsafe-inline" not in _HTML_CSP
     for tok in ("https:", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.tailwindcss.com"):
         assert tok not in _HTML_CSP
 

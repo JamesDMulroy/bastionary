@@ -12,6 +12,7 @@ async function cmd(command, params = {}) {
 
 function switchTab(name) {
   ['email','sms'].forEach(t => {
+    document.getElementById('tab-' + t).classList.remove('u-display-none');
     document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
   });
   document.querySelectorAll('.tab').forEach((b, i) => {
@@ -29,13 +30,13 @@ const PROV_COLORS = {
 function provCard(p) {
   const name = p.name || p.provider || p;
   const isDefault = p.is_default || p.default;
-  const color = PROV_COLORS[name] || '#e8702a';
+  const prov = Object.prototype.hasOwnProperty.call(PROV_COLORS, name) ? name : 'default';
   return `
     <div class="provider-row flex items-center gap-3">
-      <div class="prov-icon" style="background:${color}18;border:1px solid ${color}40;color:${color}">${escH(String(name).substring(0,2).toUpperCase())}</div>
-      <div style="flex:1">
-        <div style="font-size:13px;font-weight:600">${escH(name)}</div>
-        ${p.configured !== undefined ? `<div class="muted" style="font-size:11px">${p.configured ? 'Configured' : 'Not configured'}</div>` : ''}
+      <div class="prov-icon u-prov-${prov}">${escH(String(name).substring(0,2).toUpperCase())}</div>
+      <div class="u-flex-1">
+        <div class="u-font-size-eb673e">${escH(name)}</div>
+        ${p.configured !== undefined ? `<div class="muted u-font-size-11px">${p.configured ? 'Configured' : 'Not configured'}</div>` : ''}
       </div>
       ${isDefault ? '<span class="pill pill-green">Default</span>' : ''}
     </div>`;
@@ -46,7 +47,7 @@ async function loadEmailProviders() {
   const items = r.data?.providers || r.data || [];
   document.getElementById('email-providers').innerHTML = items.length
     ? items.map(p => provCard(p)).join('')
-    : '<div class="muted" style="font-size:13px">No providers configured</div>';
+    : '<div class="muted u-font-size-13px">No providers configured</div>';
 }
 
 async function setEmailDefault() {
@@ -82,7 +83,7 @@ async function loadSmsProviders() {
   const items = r.data?.providers || r.data || [];
   document.getElementById('sms-providers').innerHTML = items.length
     ? items.map(p => provCard(p)).join('')
-    : '<div class="muted" style="font-size:13px">No SMS providers configured</div>';
+    : '<div class="muted u-font-size-13px">No SMS providers configured</div>';
 }
 
 async function setSmsDefault() {

@@ -4,74 +4,31 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Risk Assessment — Bastionary</title>
-<link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
 
-<style>
-  * { font-family: 'Inter', system-ui, sans-serif; }
-  code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
-  body { background: #0f0c0a; color: #fafafa; }
-  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 40% at 15% 0%, rgba(232,112,42,0.18), transparent 60%),
-      radial-gradient(ellipse 60% 50% at 85% 30%, rgba(244,165,106,0.12), transparent 60%),
-      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(239,68,68,0.10), transparent 60%);
-    filter: blur(80px); animation: drift 22s ease-in-out infinite alternate; }
-  @keyframes drift { 0%{transform:translate(0,0)scale(1)} 50%{transform:translate(-2%,1%)scale(1.04)} 100%{transform:translate(2%,-1%)scale(.98)} }
-  .grid-bg { position: fixed; inset: 0; z-index: 0;
-    background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-    background-size: 64px 64px; mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, black, transparent); }
-  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
-  .gradient-text { background: linear-gradient(135deg,#fff 0%,#f5f0ec 50%,#f4a56a 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  .btn-primary { padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; background: linear-gradient(135deg,#e8702a,#f4a56a); color: white; box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px -10px rgba(232,112,42,0.7); }
-  .btn-ghost { padding: 10px 18px; border-radius: 10px; font-weight: 500; font-size: 14px; background: rgba(255,255,255,0.04); color: #fafafa; border: 1px solid rgba(255,255,255,0.08); transition: all .2s; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
-  .logo-mark { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg,#e8702a,#f4a56a); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: white; box-shadow: 0 8px 24px -6px rgba(232,112,42,0.5); }
-  .card { padding: 22px; border-radius: 16px; }
-  .h-xl { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
-  .h-lg { font-size: 20px; font-weight: 700; }
-  .h-md { font-size: 14px; font-weight: 600; }
-  .muted { color: rgba(255,255,255,0.55); }
-  .inp { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fafafa; font-size: 13px; outline: none; transition: border-color .15s; }
-  .inp:focus { border-color: rgba(232,112,42,0.5); }
-  .inp::placeholder { color: rgba(255,255,255,0.3); }
-  label.fld { display: block; font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 6px; letter-spacing: 0.03em; }
-  .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
-  .pill-green  { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
-  .pill-red    { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-  .pill-amber  { background: rgba(251,191,36,0.10); color: #fcd34d; border: 1px solid rgba(251,191,36,0.25); }
-  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 8px; }
-  .toggle-row label { font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; }
-  .toggle-row input[type=checkbox] { width: 18px; height: 18px; accent-color: #e8702a; cursor: pointer; }
-  .risk-meter { height: 12px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; margin: 8px 0; }
-  .risk-fill { height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.4,1); }
-  pre.json-view { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 16px; font-size: 12px; overflow: auto; max-height: 300px; color: #f4a56a; }
-  .score-ring { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-direction: column; border: 4px solid transparent; transition: border-color .4s; }
-  .score-ring .big { font-size: 36px; font-weight: 800; line-height: 1; }
-  .score-ring .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-top: 4px; }
-</style>
+<link rel="stylesheet" href="/static/hosted/risk.css">
+<link rel="stylesheet" href="/static/hosted/utilities.css">
 </head>
 <body class="min-h-screen">
 <div class="aurora"></div>
 <div class="grid-bg"></div>
 
-<nav class="relative z-50 px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.06)">
+<nav class="relative z-50 px-6 py-4 u-border-bottom-1px-solid-rgba-255-255-2">
   <div class="max-w-7xl mx-auto flex items-center justify-between">
     <div class="flex items-center gap-3">
       <div class="logo-mark">B</div>
-      <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">Bastionary</span>
+      <span class="u-font-size-b19737">Bastionary</span>
     </div>
     <div class="hidden md:flex items-center gap-5" id="nav-links"></div>
     <div></div>
   </div>
 </nav>
 
-<main class="relative z-10 max-w-5xl mx-auto px-6 py-10" style="padding-bottom:80px">
+<main class="relative z-10 max-w-5xl mx-auto px-6 py-10 u-padding-bottom-80px">
 
   <div class="mb-10">
     <h1 class="h-xl gradient-text mb-2">Risk Assessment</h1>
-    <p class="muted" style="font-size:15px">Evaluate authentication risk signals for a login event. Used by the platform to decide whether to step up authentication.</p>
+    <p class="muted u-font-size-15px">Evaluate authentication risk signals for a login event. Used by the platform to decide whether to step up authentication.</p>
   </div>
 
   <div class="grid md:grid-cols-2 gap-6">
@@ -111,37 +68,37 @@
         <input id="r-attempts" class="inp" type="number" min="0" value="0" />
       </div>
 
-      <button class="btn-primary mt-4 w-full" style="justify-content:center" data-click="assessRisk">
+      <button class="btn-primary mt-4 w-full u-justify-content-center" data-click="assessRisk">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         Assess Risk
       </button>
-      <button class="btn-ghost mt-2 w-full" style="justify-content:center" data-click="resetForm">Reset</button>
+      <button class="btn-ghost mt-2 w-full u-justify-content-center" data-click="resetForm">Reset</button>
     </div>
 
     <!-- RESULT -->
     <div class="glass card">
       <div class="h-md mb-4">Assessment Result</div>
-      <div id="result-empty" class="muted" style="font-size:13px;padding:30px 0;text-align:center">Configure signals and click Assess Risk</div>
+      <div id="result-empty" class="muted u-font-size-a61dfc">Configure signals and click Assess Risk</div>
 
-      <div id="result-panel" style="display:none">
+      <div class="u-display-none" id="result-panel">
         <div class="flex items-center justify-center mb-6">
-          <div id="score-ring" class="score-ring" style="border-color: #e8702a">
-            <div class="big" id="score-num" style="background:linear-gradient(135deg,#e8702a,#f4a56a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">—</div>
+          <div id="score-ring" class="score-ring u-border-color-e8702a">
+            <div class="big u-background-26e14c" id="score-num">—</div>
             <div class="label muted" id="score-label">—</div>
           </div>
         </div>
 
         <div class="mb-4">
-          <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:rgba(255,255,255,0.4);margin-bottom:8px">Risk Score</div>
-          <div class="risk-meter"><div id="risk-bar" class="risk-fill" style="width:0%;background:#e8702a"></div></div>
-          <div class="flex justify-between" style="font-size:11px;color:rgba(255,255,255,0.4);margin-top:4px"><span>Low</span><span>High</span></div>
+          <div class="u-font-size-a9231e">Risk Score</div>
+          <div class="risk-meter"><div id="risk-bar" class="risk-fill u-width-ff2142"></div></div>
+          <div class="flex justify-between u-font-size-521554"><span>Low</span><span>High</span></div>
         </div>
 
-        <div id="decision-badge" class="flex items-center gap-3 p-4 rounded-xl mb-4" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08)">
-          <div id="decision-icon" style="font-size:24px">—</div>
+        <div id="decision-badge" class="flex items-center gap-3 p-4 rounded-xl mb-4 u-background-ca284b">
+          <div class="u-font-size-24px" id="decision-icon">—</div>
           <div>
-            <div id="decision-text" style="font-size:14px;font-weight:700">—</div>
-            <div id="decision-sub" class="muted" style="font-size:12px">—</div>
+            <div class="u-font-size-a1b26d" id="decision-text">—</div>
+            <div id="decision-sub" class="muted u-font-size-12px">—</div>
           </div>
         </div>
 
@@ -153,8 +110,8 @@
   <!-- HISTORY -->
   <div class="glass card mt-6">
     <div class="h-md mb-3">Assessment History</div>
-    <div id="history-list" style="max-height:300px;overflow:auto"></div>
-    <div id="history-empty" class="muted" style="font-size:13px;padding:16px 0;text-align:center">No assessments run yet</div>
+    <div class="u-max-height-b3d67f" id="history-list"></div>
+    <div id="history-empty" class="muted u-font-size-3d260b">No assessments run yet</div>
   </div>
 
 </main>

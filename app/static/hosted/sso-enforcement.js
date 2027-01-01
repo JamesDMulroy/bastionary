@@ -22,6 +22,7 @@ async function loadOrgStatus() {
   if (!org_id) return;
   const r = await cmd('SSO.ORG_STATUS', { org_id });
   const d = r.data || {};
+  document.getElementById('status-section').classList.remove('u-display-none');
   document.getElementById('status-section').style.display = '';
 
   currentEnforced = d.require_sso || d.sso_required || false;
@@ -75,9 +76,9 @@ async function loadGlobalStatus() {
   el.innerHTML = `
     <div class="grid md:grid-cols-2 gap-4 mt-2">
       ${Object.entries(d).map(([k, v]) => `
-        <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06)">
-          <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">${escH(k)}</div>
-          <div style="font-size:13px">${typeof v === 'boolean' ? (v ? '<span class="pill pill-green">Yes</span>' : '<span class="pill pill-red">No</span>') : escH(String(v))}</div>
+        <div class="u-padding-0ebbfe">
+          <div class="muted u-font-size-311a60">${escH(k)}</div>
+          <div class="u-font-size-13px">${typeof v === 'boolean' ? (v ? '<span class="pill pill-green">Yes</span>' : '<span class="pill pill-red">No</span>') : escH(String(v))}</div>
         </div>`).join('')}
     </div>`;
 }

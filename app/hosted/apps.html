@@ -4,42 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>App Registration — Bastionary</title>
-<link rel="stylesheet" href="/static/tailwind.css">
 <link rel="stylesheet" href="/static/fonts/fonts.css">
-<style>
-  * { font-family: 'Inter', system-ui, sans-serif; }
-  body { min-height: 100vh; background: #0f0c0a; color: #fafafa; }
-  .aurora { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-    background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(232,112,42,0.15), transparent 60%),
-                radial-gradient(ellipse 50% 30% at 80% 100%, rgba(244,165,106,0.10), transparent 60%);
-    filter: blur(60px); }
-  .glass { background: rgba(20,20,30,0.55); backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 30px 80px -20px rgba(0,0,0,0.7); }
-  .btn { padding: 10px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
-  .btn-primary { background: linear-gradient(135deg, #e8702a, #f4a56a); color: white;
-    box-shadow: 0 10px 30px -10px rgba(232,112,42,0.5); }
-  .btn-primary:hover { transform: translateY(-1px); }
-  .btn-ghost { background: rgba(255,255,255,0.04); color: white; border: 1px solid rgba(255,255,255,0.08); }
-  .btn-ghost:hover { background: rgba(255,255,255,0.08); }
-  .btn-danger { background: rgba(239,68,68,0.12); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
-  .btn-danger:hover { background: rgba(239,68,68,0.22); }
-  .input { width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; color: #fafafa; font-size: 14px; }
-  .input:focus { outline: none; border-color: rgba(232,112,42,0.5); }
-  textarea.input { resize: vertical; }
-  .logo { width: 40px; height: 40px; border-radius: 10px;
-    background: linear-gradient(135deg,#e8702a,#f4a56a);
-    display:flex; align-items:center; justify-content:center; font-weight:800; }
-  .mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
-  pre.result-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 10px; padding: 14px; font-size: 12px;
-    font-family: 'JetBrains Mono', monospace; color: #a5f3fc; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50;
-    display: flex; align-items: center; justify-content: center; }
-  .modal { background: rgba(20,20,30,0.95); backdrop-filter: blur(24px);
-    border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 28px; width: 480px; max-width: 95vw; }
-</style>
+<link rel="stylesheet" href="/static/hosted/apps.css">
+<link rel="stylesheet" href="/static/hosted/utilities.css">
 </head>
 <body>
 <div class="aurora"></div>
@@ -92,7 +59,7 @@
 </main>
 
 <!-- Register Modal -->
-<div id="register-modal" class="modal-bg" style="display:none">
+<div id="register-modal" class="modal-bg u-display-none">
   <div class="modal">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-lg font-semibold">Register Application</h2>
@@ -125,7 +92,7 @@
 </div>
 
 <!-- Update Modal -->
-<div id="update-modal" class="modal-bg" style="display:none">
+<div id="update-modal" class="modal-bg u-display-none">
   <div class="modal">
     <div class="flex items-center justify-between mb-6">
       <h2 class="text-lg font-semibold">Update Application</h2>

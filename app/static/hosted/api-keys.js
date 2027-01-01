@@ -28,7 +28,7 @@ function renderKeys() {
   $('keys-body').innerHTML = keys.map(k => {
     const scopePills = (k.scopes || []).map(s => `<span class="pill pill-purple mr-1">${esc(s)}</span>`).join('');
     const expires = k.expires_at ? fmtDate(k.expires_at) : '<span class="muted">never</span>';
-    return `<tr><td><div class="font-semibold">${esc(k.name)}</div><div class="muted text-xs mono mt-0.5">${esc(k.id.slice(0,8))}.</div></td><td class="mono">${esc(k.key_prefix)}.</td><td>${scopePills || '<span class="muted text-xs">none</span>'}</td><td class="muted text-xs">${fmtRel(k.last_used_at)}</td><td class="text-xs">${expires}</td><td style="text-align:right"><button class="btn-danger" data-revoke="${esc(k.id)}" data-name="${esc(k.name)}" data-click="revokeKey" data-with="el">Revoke</button></td></tr>`;
+    return `<tr><td><div class="font-semibold">${esc(k.name)}</div><div class="muted text-xs mono mt-0.5">${esc(k.id.slice(0,8))}.</div></td><td class="mono">${esc(k.key_prefix)}.</td><td>${scopePills || '<span class="muted text-xs">none</span>'}</td><td class="muted text-xs">${fmtRel(k.last_used_at)}</td><td class="text-xs">${expires}</td><td class="u-text-align-right"><button class="btn-danger" data-revoke="${esc(k.id)}" data-name="${esc(k.name)}" data-click="revokeKey" data-with="el">Revoke</button></td></tr>`;
   }).join('');
 }
 async function loadKeys() { try { const d = await exec('KEY.LIST', {}); STATE.keys = d.items || []; renderKeys(); } catch (e) { $('auth-warn').innerHTML = `<div class="alert alert-err">${esc(e.message)}</div>`; } }

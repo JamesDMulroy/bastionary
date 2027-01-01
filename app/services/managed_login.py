@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import re
 import uuid
 from datetime import datetime
 from html import escape
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from database import Base
+from hosted_csp import STRICT_CSP
 from models.app import App
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -346,6 +350,23 @@ def _sanitize_css_token(value: str | None, fallback: str) -> str:
         return fallback
     clean = ''.join(spelling for _, spelling, _ in units).strip()
     return clean or fallback
+
+
+# Only a bare <style> is hashed. Any other spelling stays unhashed and is blocked: that fails closed on purpose.
+_STYLE_BLOCK = re.compile(r"<style>(.*?)</style>", re.DOTALL)
+
+
+def login_csp(html: str) -> str:
+    """STRICT_CSP that also allows this page's own <style> blocks, by hash, and nothing else."""
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(block.encode("utf-8")).digest()).decode("ascii") + "'"
+        for block in _STYLE_BLOCK.findall(html)
+    )
+    if not hashes:
+        return STRICT_CSP
+    if "style-src 'self';" not in STRICT_CSP:
+        raise RuntimeError("STRICT_CSP has no plain style-src 'self' directive to extend")
+    return STRICT_CSP.replace("style-src 'self';", f"style-src 'self' {hashes};")
 
 
 def render_login_html(app: App, page: ManagedLoginPage, redirect_uri: str = "", state: str = "", error: str = "") -> str:

@@ -15,6 +15,7 @@ function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
 function switchTab(name) {
   ['releases','rollout','delta'].forEach(t => {
+    document.getElementById('tab-' + t).classList.remove('u-display-none');
     document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
   });
   document.querySelectorAll('.tab').forEach((b, i) => {
@@ -35,10 +36,10 @@ async function checkUpdate() {
     if (d.update_available) {
       el.innerHTML = `
         <div class="notice notice-amber">
-          <div style="font-weight:700;margin-bottom:4px">Update available: v${escH(d.latest_version)}</div>
+          <div class="u-font-weight-a84866">Update available: v${escH(d.latest_version)}</div>
           <div>${escH(d.release_notes || '')}</div>
-          ${d.critical ? '<div style="margin-top:4px;color:#ef4444;font-weight:700">⚠ Critical update</div>' : ''}
-          ${/^https?:\/\//i.test(String(d.download_url || '')) ? `<div class="mt-2"><a href="${escH(d.download_url)}" target="_blank" rel="noopener noreferrer" style="color:#7dd3fc;text-decoration:underline">Download</a></div>` : ''}
+          ${d.critical ? '<div class="u-margin-top-2c4ed7">⚠ Critical update</div>' : ''}
+          ${/^https?:\/\//i.test(String(d.download_url || '')) ? `<div class="mt-2"><a class="u-color-854b99" href="${escH(d.download_url)}" target="_blank" rel="noopener noreferrer">Download</a></div>` : ''}
         </div>`;
     } else {
       el.innerHTML = '<div class="notice notice-green">Up to date. No new version available.</div>';
@@ -51,9 +52,9 @@ async function checkUpdate() {
 async function loadReleases() {
   // There's no LIST endpoint in the spec — use CHECK as a proxy or show empty state
   document.getElementById('releases-list').innerHTML = `
-    <div style="padding:30px 0;text-align:center">
-      <div class="muted" style="font-size:13px;margin-bottom:12px">Use "Check Update" above to query version state for a specific app+platform.</div>
-      <div class="muted" style="font-size:12px">Publishing new releases via the Publish Release button will appear here after a page reload once an UPDATE.LIST command is available.</div>
+    <div class="u-padding-8de89a">
+      <div class="muted u-font-size-8bf00c">Use "Check Update" above to query version state for a specific app+platform.</div>
+      <div class="muted u-font-size-12px">Publishing new releases via the Publish Release button will appear here after a page reload once an UPDATE.LIST command is available.</div>
     </div>`;
 }
 

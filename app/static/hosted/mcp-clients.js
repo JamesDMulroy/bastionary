@@ -26,7 +26,7 @@ function pill(text, cls) {
 
 function scopePills(scopes) {
   const colors = ['purple','blue','teal','amber'];
-  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]}" style="font-size:9px">${escH(s)}</span>`).join(' ');
+  return (scopes || []).map((s,i) => `<span class="pill pill-${colors[i%colors.length]} u-font-size-9px">${escH(s)}</span>`).join(' ');
 }
 
 // ── Auth guard ──────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ function renderClients() {
     wrap.innerHTML = `<div class="empty-state">
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
       <div>No clients registered yet</div>
-      <div style="font-size:12px;margin-top:4px">Register your first MCP client to get started</div>
+      <div class="u-font-size-70179e">Register your first MCP client to get started</div>
     </div>`;
     return;
   }
@@ -80,7 +80,7 @@ function renderClients() {
       </td>
     </tr>
   `).join('');
-  wrap.innerHTML = `<div style="overflow-x:auto">
+  wrap.innerHTML = `<div class="u-overflow-x-auto">
     <table class="tbl">
       <thead><tr>
         <th>Name</th><th>Client ID</th><th>Scopes</th><th>Status</th><th>Created</th><th></th>
@@ -115,7 +115,7 @@ async function loadTokens() {
           <div class="mono text-xs text-purple-300">${escH(String(t.token || t.id || '').slice(0,20))}…</div>
           <div class="muted text-xs mt-0.5">${t.client_id ? escH(String(t.client_id).slice(0,16))+'…' : ''} · ${relTime(t.created_at)}</div>
         </div>
-        ${t.id ? `<button class="btn-danger" style="padding:4px 8px;font-size:11px" data-click="revokeToken" data-args="${escH(JSON.stringify([t.id]))}">Revoke</button>` : ''}
+        ${t.id ? `<button class="btn-danger u-padding-16dc5a" data-click="revokeToken" data-args="${escH(JSON.stringify([t.id]))}">Revoke</button>` : ''}
       </div>
     `).join('') + (tokens.length > 8 ? `<div class="muted text-xs mt-2">+${tokens.length-8} more</div>` : '');
   } catch(e) {
@@ -229,8 +229,8 @@ function addCapRow(key='', val='') {
   const div = document.createElement('div');
   div.className = 'cap-row';
   div.innerHTML = `
-    <input type="text" placeholder="capability key (e.g. tools)" value="${escH(key)}" style="flex:1;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
-    <input type="text" placeholder="values (comma-separated)" value="${escH(val)}" style="flex:2;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:8px 12px;color:#fafafa;font-size:13px;outline:none">
+    <input class="u-flex-da4bb7" type="text" placeholder="capability key (e.g. tools)" value="${escH(key)}">
+    <input class="u-flex-f871ef" type="text" placeholder="values (comma-separated)" value="${escH(val)}">
     <button data-click="removeCapRow" data-with="el">Remove</button>
   `;
   document.getElementById('cap-rows').appendChild(div);

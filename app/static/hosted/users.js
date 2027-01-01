@@ -15,6 +15,9 @@ function initials(name) {
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return (parts[0] || '?').slice(0, 2).toUpperCase();
 }
+function avatarIndex(id) {
+  return (id || '').charCodeAt(0) % 5 || 0;
+}
 function avatarColor(id) {
   const colors = ['#e8702a,#f4a56a','#ec4899,#e8702a','#f4a56a,#22c55e','#f59e0b,#ef4444','#e8702a,#ec4899'];
   const i = (id || '').charCodeAt(0) % colors.length;
@@ -51,7 +54,6 @@ function renderUsers() {
 
   $('users-body').innerHTML = users.map(u => {
     const name = u.display_name || u.username || u.email || '?';
-    const col = avatarColor(u.id);
     const statusPill = u.is_active
       ? '<span class="pill pill-green">active</span>'
       : '<span class="pill pill-red">inactive</span>';
@@ -61,11 +63,11 @@ function renderUsers() {
       <tr data-uid="${esc(u.id)}" class="${selected ? 'selected' : ''}">
         <td>
           <div class="flex items-center gap-2">
-            <div class="avatar" style="background:linear-gradient(135deg,${col});width:32px;height:32px;font-size:11px">${esc(initials(name))}</div>
+            <div class="avatar u-avatar-sm u-user-avatar-${avatarIndex(u.id)}">${esc(initials(name))}</div>
             <div class="font-semibold text-sm">${esc(name)}</div>
           </div>
         </td>
-        <td class="mono text-xs" style="color:rgba(255,255,255,0.75)">${esc(u.email || '—')}</td>
+        <td class="mono text-xs u-color-rgba-255-255-255-0-75">${esc(u.email || '—')}</td>
         <td>${statusPill}${superPill}</td>
         <td>${u.mfa_enabled ? '<span class="pill pill-purple">on</span>' : '<span class="pill pill-gray">off</span>'}</td>
         <td class="muted text-xs">${fmtDate(u.created_at)}</td>

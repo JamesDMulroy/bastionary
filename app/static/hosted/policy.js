@@ -116,21 +116,21 @@ function addRule(rule = null) {
   div.className = 'rule-chip';
   div.id = id;
   div.innerHTML = `
-    <select style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px">
+    <select class="u-background-1df3fb">
       <option value="allow" ${effect === 'allow' ? 'selected' : ''}>allow</option>
       <option value="deny" ${effect === 'deny' ? 'selected' : ''}>deny</option>
     </select>
     <span class="text-white/40 text-xs">if</span>
-    <input placeholder="user.roles" value="${escH(field)}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px;width:130px" />
-    <select style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px">
+    <input class="u-background-6c20a2" placeholder="user.roles" value="${escH(field)}" />
+    <select class="u-background-1df3fb">
       <option value="$eq" ${op === '$eq' ? 'selected' : ''}>=</option>
       <option value="$neq" ${op === '$neq' ? 'selected' : ''}>≠</option>
       <option value="$contains" ${op === '$contains' ? 'selected' : ''}>contains</option>
       <option value="$in" ${op === '$in' ? 'selected' : ''}>in</option>
       <option value="$exists" ${op === '$exists' ? 'selected' : ''}>exists</option>
     </select>
-    <input placeholder="admin" value="${escH(val)}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#fafafa;padding:4px 8px;font-size:12px;width:120px" />
-    <button data-click="removeRule" data-args="${escH(JSON.stringify([id]))}" style="background:none;border:none;color:rgba(239,68,68,0.7);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;">&times;</button>
+    <input class="u-background-5b447c" placeholder="admin" value="${escH(val)}" />
+    <button class="u-background-977d14" data-click="removeRule" data-args="${escH(JSON.stringify([id]))}">&times;</button>
   `;
   document.getElementById('rules-container').appendChild(div);
 }
