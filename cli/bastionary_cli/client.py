@@ -42,6 +42,19 @@ class Client:
             raise BastionaryError(str(err))
         return data
 
+    def list_commands(self) -> dict:
+        """The server's command manifest: GET /api/v1/commands."""
+        url = f"{self.base}/api/v1/commands"
+        try:
+            resp = httpx.get(url, headers=self._headers(), timeout=30.0)
+        except httpx.RequestError as e:
+            raise BastionaryError(f"network error: {e}") from e
+        if resp.status_code == 401:
+            raise BastionaryError("unauthorized — run `bastionary login`")
+        if resp.status_code >= 400:
+            raise BastionaryError(f"status {resp.status_code}: {resp.text[:200]}")
+        return resp.json()
+
     def login(self, email: str, password: str) -> dict:
         url = f"{self.base}/api/auth/login"
         try:

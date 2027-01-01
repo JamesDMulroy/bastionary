@@ -146,7 +146,7 @@ def exec_cmd(
 def commands(prefix: str | None = typer.Argument(None, help="Optional prefix filter (e.g. EMAIL.)")):
     """List every command exposed by the server."""
     try:
-        result = _client().execute("META.LIST_COMMANDS", {})
+        result = _client().list_commands()
     except BastionaryError as e:
         console.print(f"[red]✗[/] {e}")
         raise typer.Exit(1)
@@ -154,7 +154,7 @@ def commands(prefix: str | None = typer.Argument(None, help="Optional prefix fil
     if isinstance(cmds, dict):
         names = sorted(cmds.keys())
     else:
-        names = sorted(c if isinstance(c, str) else c.get("name", "") for c in cmds)
+        names = sorted(c if isinstance(c, str) else c.get("code", "") for c in cmds)
     if prefix:
         names = [n for n in names if n.startswith(prefix)]
     table = Table(title=f"Commands ({len(names)})", border_style="cyan")
@@ -231,7 +231,7 @@ def providers_set_default(
 def whoami():
     """Show current user info from the server."""
     try:
-        _print_result(_client().execute("USER.WHOAMI", {}))
+        _print_result(_client().execute("USER.ME", {}))
     except BastionaryError as e:
         console.print(f"[red]✗[/] {e}")
         raise typer.Exit(1)

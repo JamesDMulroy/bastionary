@@ -12,6 +12,8 @@ dependency. The sign-in SDK for web pages is separate, in `sdk/js`.
 
 Other languages can use the standard AuthZEN interface at `/api/access/v1`
 with any HTTP client; see `docs/AUTHZEN.md`.
+The full command list, and the manifest that describes it, is in
+`docs/COMMANDS.md`.
 
 ## Signing in
 
