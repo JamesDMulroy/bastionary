@@ -1,13 +1,14 @@
 """PAR — Pushed Authorization Requests (RFC 9126).
 
 POST /oauth/par — push authorization request, get back request_uri.
-GET  /oauth/par/stats — diagnostic stats.
+GET  /oauth/par/stats — diagnostic stats (superadmin only).
 """
 
 from typing import Any
 
 import services.par_service as par_svc
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
+from middleware.auth import require_superadmin
 from pydantic import BaseModel
 from utils.errors import error_response, internal_message, success_response
 
@@ -60,7 +61,7 @@ async def pushed_authorization_request(body: PARRequest, request: Request):
         return error_response("PAR.CREATE", "PAR_ERROR", internal_message("PAR.CREATE", exc))
 
 
-@router.get("/par/stats")
+@router.get("/par/stats", dependencies=[Depends(require_superadmin)])
 async def par_stats():
     """Return diagnostic stats for the PAR store."""
     return success_response("PAR.STATS", par_svc.get_par_stats())
