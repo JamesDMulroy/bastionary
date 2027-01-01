@@ -147,15 +147,15 @@ async def reset_database(
     admin: User = Depends(require_superadmin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Reset transient data (sessions, audit logs, OTP codes). Requires confirm=true.
+    """Reset transient data (sessions, OTP codes). Requires confirm=true.
 
     This is a soft reset — it does NOT drop tables or delete users or data.
-    It purges sessions, audit logs, and OTP/magic-link tokens.
+    It purges sessions and OTP/magic-link tokens. The audit log is kept.
     """
     if not confirm:
         return success_response("ADMIN.RESET", {
             "status": "planned",
-            "message": "Pass confirm=true to purge sessions, audit logs, and OTP tokens.",
+            "message": "Pass confirm=true to purge sessions and OTP tokens. The audit log is kept.",
         })
 
     try:
@@ -165,9 +165,8 @@ async def reset_database(
         r = await db.execute(text("DELETE FROM sessions"))
         results["sessions_deleted"] = r.rowcount
 
-        # Purge audit logs
-        r = await db.execute(text("DELETE FROM audit_logs"))
-        results["audit_logs_deleted"] = r.rowcount
+        # The audit trail is kept: it is append-only and only the retention
+        # job (AUDIT.PURGE / retention) removes entries past their age.
 
         # Purge magic link tokens if table exists
         try:

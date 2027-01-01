@@ -92,7 +92,7 @@ def test_single_alembic_head():
         for d in re.findall(r'^down_revision[^=]*=\s*(.+)$', text, re.MULTILINE):
             downs.update(re.findall(r'["\']([^"\']+)["\']', d))
     heads = revs - downs
-    assert heads == {"a916fa0a2026"}, f"expected one Alembic head, got {sorted(heads)}"
+    assert heads == {"a917fa0a2026"}, f"expected one Alembic head, got {sorted(heads)}"
 
 
 def test_audit_log_never_keeps_feedback_text():

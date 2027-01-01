@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from database import Base
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, func
+from sqlalchemy import DDL, JSON, Boolean, DateTime, ForeignKey, String, event, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 
@@ -21,6 +21,37 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), index=True)
     # SOC 2 CC7: hash chain for tamper-evidence. sha256(prev_hash + id + command + result + created_at)
     integrity_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Ties the entry to one HTTP request (X-Security-Request-ID) and names what it acted on.
+    correlation_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    target_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+
+
+# Append-only: an entry cannot change once its integrity_hash is set (the writer
+# inserts, then seals the row with its hash in one transaction). Deleting old rows
+# stays allowed for the retention and archive jobs; TRUNCATE is refused.
+# Keep in step with alembic revision a917fa0a2026.
+AUDIT_LOG_SQLITE_TRIGGER = (
+    "CREATE TRIGGER audit_log_sealed_no_update BEFORE UPDATE ON audit_log "
+    "WHEN OLD.integrity_hash IS NOT NULL "
+    "BEGIN SELECT RAISE(ABORT, 'audit log entries are immutable'); END"
+)
+AUDIT_LOG_PG_FUNCTION = (
+    "CREATE OR REPLACE FUNCTION audit_log_reject_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ "
+    "BEGIN IF TG_OP = 'TRUNCATE' THEN RAISE EXCEPTION 'audit log entries are immutable'; END IF; "
+    "IF OLD.integrity_hash IS NOT NULL THEN RAISE EXCEPTION 'audit log entries are immutable'; END IF; "
+    "RETURN NEW; END; $$"
+)
+AUDIT_LOG_PG_TRIGGERS = (
+    ("CREATE TRIGGER audit_log_sealed_no_update BEFORE UPDATE ON audit_log "
+    "FOR EACH ROW EXECUTE FUNCTION audit_log_reject_mutation()"),
+    ("CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON audit_log "
+    "FOR EACH STATEMENT EXECUTE FUNCTION audit_log_reject_mutation()"),
+)
+event.listen(AuditLog.__table__, "after_create", DDL(AUDIT_LOG_SQLITE_TRIGGER).execute_if(dialect="sqlite"))
+event.listen(AuditLog.__table__, "after_create", DDL(AUDIT_LOG_PG_FUNCTION).execute_if(dialect="postgresql"))
+for _ddl in AUDIT_LOG_PG_TRIGGERS:
+    event.listen(AuditLog.__table__, "after_create", DDL(_ddl).execute_if(dialect="postgresql"))
 
 
 class ApiKey(Base):

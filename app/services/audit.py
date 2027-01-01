@@ -91,16 +91,24 @@ async def log_command(db: AsyncSession, command: str, result: str,
                       user_id: str | None = None, team_id: str | None = None,
                       params: dict | None = None, error_message: str | None = None,
                       ip_address: str | None = None,
-                      user_agent: str | None = None) -> AuditLog:
+                      user_agent: str | None = None,
+                      target_type: str | None = None,
+                      target_id: str | None = None,
+                      correlation_id: str | None = None) -> AuditLog:
     safe_params = None
     if params:
         safe_params = redact_params(params, command or "")
 
+    if correlation_id is None:
+        from utils.request_id import current_request_id
+        correlation_id = current_request_id()
     prev_hash = await _get_previous_integrity_hash(db)
     entry = AuditLog(
         user_id=user_id, team_id=team_id, command=command, result=result,
         params=safe_params, error_message=error_message,
         ip_address=ip_address, user_agent=user_agent,
+        correlation_id=correlation_id,
+        target_type=target_type, target_id=None if target_id is None else str(target_id)[:64],
     )
     db.add(entry)
     await db.flush()
