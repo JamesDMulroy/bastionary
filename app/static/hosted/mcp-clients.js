@@ -138,6 +138,7 @@ async function revokeClient(clientId) {
 
 // ── Revoke token ──────────────────────────────────────────────────────────────
 async function revokeToken(tokenId) {
+  if (!confirm('Revoke this token? Clients using it will stop working.')) return;
   try {
     await exec('MCP.TOKEN.REVOKE', { token_id: tokenId });
     await loadTokens();

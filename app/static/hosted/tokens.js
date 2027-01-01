@@ -20,6 +20,7 @@ async function rotateToken() {
   const msg = document.getElementById('rot-msg');
   const result = document.getElementById('rot-result');
   if (!old) { msg.innerHTML = '<span class="text-red-300">Token required</span>'; return; }
+  if (!confirm('Rotate this token? The old token stops working at once.')) return;
   msg.innerHTML = '<span class="text-white/60">Rotating…</span>';
   result.classList.add('hidden');
   try {

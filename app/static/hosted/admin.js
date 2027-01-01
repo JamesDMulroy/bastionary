@@ -234,6 +234,7 @@ async function loadAll() {
 }
 
 async function revokeSession(id) {
+  if (!confirm('Revoke this session? The user will be signed out.')) return;
   try {
     await exec("SESSION.REVOKE", { session_id: id });
     await loadAll();

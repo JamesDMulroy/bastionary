@@ -29,6 +29,14 @@ pytest tests -q
 
 The test suite includes a lint gate, `tests/auto/test_ruff_clean.py`.
 
+The browser tests in `tests/ui` open every hosted page in a headless browser. They check that no page throws when the server fails, refuses or cannot be reached, that destructive actions ask first, and that an administrator can sign in and open the admin pages. CI skips them, because its memory cap is too small for a browser. Run them on your own machine before you change a hosted page:
+
+```sh
+pip install -r requirements-ui.txt
+python -m playwright install chromium   # not needed if Edge or Chrome is installed
+pytest tests/ui -q
+```
+
 When you change a command, run this check to keep the JavaScript SDK in step:
 
 ```sh

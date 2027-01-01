@@ -144,6 +144,7 @@ async function listSecrets() {
 }
 
 async function deleteSecret() {
+  if (!confirm('Delete this hook secret? Deliveries that rely on it will fail.')) return;
   const params = {
     hook_id: document.getElementById('secret-hook-id').value,
     key: document.getElementById('secret-key').value,

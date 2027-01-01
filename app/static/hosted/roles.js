@@ -170,6 +170,7 @@ async function removeRole() {
   const uid = $('a-uid').value.trim();
   const rid = $('a-role').value;
   if (!uid || !rid) { showAlert('assign-alert', 'err', 'User ID and role required'); return; }
+  if (!confirm('Remove this role from the user?')) return;
   try {
     await exec('PERM.REMOVE_ROLE', { user_id: uid, role_id: rid });
     showAlert('assign-alert', 'ok', 'Role removed.');

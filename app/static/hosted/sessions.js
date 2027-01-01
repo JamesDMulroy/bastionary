@@ -64,6 +64,7 @@ async function revokeSession() {
   const id = document.getElementById('revoke-id').value.trim();
   const msg = document.getElementById('revoke-msg');
   if (!id) { msg.innerHTML = '<span class="text-red-300">Session ID required</span>'; return; }
+  if (!confirm('Revoke this session? It will be signed out.')) return;
   msg.innerHTML = '<span class="text-white/60">Revoking…</span>';
   try {
     await cmd('SESSION.REVOKE', { session_id: id });
@@ -121,6 +122,7 @@ if (t) {
     const el = document.getElementById('nav-user');
     if (el) el.textContent = payload.sub || payload.email || '';
   } catch {}
+  loadSessions();
 }
 
 Actions.register({ loadSessions, quickRevoke, revokeSession, revokeAll, getLimit, setLimit });

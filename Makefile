@@ -4,7 +4,7 @@
 PY ?= python
 PORT ?= 8400
 
-.PHONY: help install dev test lint sdk-check check migrate seed db-reset test-users
+.PHONY: help install dev test test-ui lint sdk-check check migrate seed db-reset test-users
 
 help: ## show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "%-12s %s\n", $$1, $$2}'
@@ -17,6 +17,9 @@ dev: ## run the development server with reload enabled
 
 test: ## run the test suite
 	$(PY) -m pytest -q
+
+test-ui: ## run the browser tests (needs requirements-ui.txt and Edge, Chrome or Playwright's Chromium)
+	$(PY) -m pytest -q tests/ui
 
 lint: ## run Ruff checks
 	ruff check .

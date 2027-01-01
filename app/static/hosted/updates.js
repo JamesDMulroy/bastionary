@@ -1,13 +1,26 @@
 const API = '/api/v1/execute';
 let token = sessionStorage.getItem('bastionary_token');
 
+// Never throws: returns { ok, data } or { ok: false, error: '<readable text>', code }.
 async function cmd(command, params = {}) {
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-    body: JSON.stringify({ command, params })
-  });
-  return r.json();
+  let r;
+  try {
+    r = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ command, params })
+    });
+  } catch {
+    return { ok: false, error: 'Cannot reach the server. Check your connection and try again.', code: 'OFFLINE' };
+  }
+  const body = await r.json().catch(() => ({}));
+  if (body.ok) return body;
+  const err = body.error || {};
+  const fallback = r.status === 403 ? 'You do not have permission to do this.'
+    : r.status === 401 ? 'Your session has ended. Sign in again.'
+    : `Request failed (status ${r.status}).`;
+  return { ...body, ok: false, code: err.code || `HTTP_${r.status}`,
+           error: (typeof err === 'string' ? err : err.message) || body.detail || fallback };
 }
 
 function openModal(id) { document.getElementById(id).style.display = 'flex'; }

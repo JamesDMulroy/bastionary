@@ -180,6 +180,7 @@ async function meshDisable() {
   const svc = document.getElementById('mesh-svc').value.trim();
   const msg = document.getElementById('mesh-msg');
   if (!svc) { msg.innerHTML = '<span class="text-red-300">Service name required</span>'; return; }
+  if (!confirm(`Disable the mesh for "${svc}"?`)) return;
   try { await cmd('SERVICE.MESH.DISABLE', { service_name: svc }); msg.innerHTML = '<span class="text-green-300">✓ Mesh disabled.</span>'; }
   catch (e) { msg.innerHTML = `<span class="text-red-300">✗ ${escH(e.message)}</span>`; }
 }

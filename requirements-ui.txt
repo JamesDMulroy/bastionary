@@ -1,0 +1,3 @@
+# Browser tests in tests/ui. Install on a workstation, then: python -m playwright install chromium
+# CI does not install this file, so tests/ui skips there.
+playwright==1.57.0
