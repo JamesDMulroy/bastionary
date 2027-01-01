@@ -2,8 +2,17 @@ import { AUTH_COOKIE_NAMES } from "@/lib/auth/server-session";
 import { type NextRequest, NextResponse } from "next/server";
 import { bastionaryOrigin, publicOrigin } from "@/lib/config/site";
 import { contentSecurityPolicy, requestIsHttps } from "@/lib/config/csp";
+import { refuseCrossSite } from "@/lib/http/same-origin";
 
 export async function middleware(request: NextRequest) {
+  // API routes check their own session; here they only get the cross-site guard.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    if (refuseCrossSite(request, request.nextUrl.pathname)) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+    return NextResponse.next();
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
   const https = requestIsHttps(request.headers.get("x-forwarded-proto"), request.nextUrl.protocol);
@@ -38,5 +47,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/inbox/:path*", "/mail/:path*", "/calendar/:path*"],
+  matcher: ["/inbox/:path*", "/mail/:path*", "/calendar/:path*", "/settings/:path*", "/api/:path*"],
 };

@@ -1,4 +1,5 @@
 import { getJmapSessionUrl, getServerSession } from "@/lib/auth/server-session";
+import { isSameOrigin } from "@/lib/http/same-origin";
 import { type NextRequest, NextResponse } from "next/server";
 
 // App passwords live on the mail server (/account/app-passwords). These
@@ -10,21 +11,8 @@ export function mailServerOrigin(): string {
   return new URL(getJmapSessionUrl()).origin;
 }
 
-// Lax cookies already block cross-site posts; this also refuses another
-// site that shares our registrable domain.
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return request.method === "GET";
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function proxyAppPasswords(request: NextRequest, path: string, body?: string): Promise<Response> {
-  if (!sameOrigin(request)) {
+  if (!isSameOrigin(request)) {
     return NextResponse.json({ error: "forbidden" }, { status: 403, headers: NO_STORE });
   }
   const session = await getServerSession(request);
