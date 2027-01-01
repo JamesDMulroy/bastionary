@@ -20,7 +20,9 @@ the base64 part of the endpoint's "whsec_..." signing secret, over
 svix-signature header as space-separated "v1,<sig>" entries. Set
 BASTION_RESEND_WEBHOOK_SECRET; with no secret every POST is refused. A
 timestamp more than five minutes from now is refused, so a captured delivery
-cannot be replayed later.
+cannot be replayed later. Inside that window, an inbound message is stored
+under an id derived from its svix-id, so a replayed or retried delivery is
+stored once.
 
 Bounces and complaints are logged with the recipient. Bastionary keeps no
 suppression list yet: if ``services.email_suppressions`` is installed, its
@@ -33,9 +35,13 @@ import hashlib
 import hmac
 import logging
 import time
-from datetime import UTC
+import uuid
+from datetime import UTC, datetime
 
+import database
 from fastapi import APIRouter, Request
+from models.contact import ContactMessageDB
+from sqlalchemy import select
 from utils.errors import AuthError, ValidationError, success_response
 
 from config import get_settings
@@ -75,6 +81,11 @@ def _verify_signature(
         if version == "v1" and hmac.compare_digest(sig, expected):
             return True
     return False
+
+
+def inbound_row_id(svix_id: str) -> str:
+    """The stored row id for one delivery: the same svix-id gives the same row."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "resend-inbound:" + svix_id))
 
 
 async def _signed_json(request: Request) -> dict:
@@ -158,6 +169,7 @@ async def resend_inbound(request: Request):
     POSTs from the dashboard succeed; real routing happens after upgrade.
     """
     payload = await _signed_json(request)
+    row_id = inbound_row_id(request.headers["svix-id"])
 
     data = payload.get("data", {}) or {}
     sender = data.get("from", "")
@@ -173,23 +185,19 @@ async def resend_inbound(request: Request):
     # Persist into the existing contact_messages table so support@ replies
     # show up in the same admin queue as contact-form submissions.
     try:
-        import uuid
-        from datetime import datetime
-
-        from database import get_db_session
-        from sqlalchemy import insert
-        async with get_db_session() as db:
-            # Lazy-import to avoid circular reference at module load.
-            from routers.contact import ContactMessageDB
-            stmt = insert(ContactMessageDB).values(
-                id=str(uuid.uuid4()),
-                name=sender or "(unknown sender)",
-                email=sender or "noreply@example.com",
-                subject=subject or "(inbound email)",
+        async with database.async_session() as db:
+            seen = await db.execute(select(ContactMessageDB.id).where(ContactMessageDB.id == row_id))
+            if seen.first() is not None:
+                logger.info("resend_inbound_duplicate id=%s", row_id)
+                return success_response("RESEND.INBOUND", {"received": True, "duplicate": True})
+            db.add(ContactMessageDB(
+                id=row_id,
+                name=(sender or "(unknown sender)")[:128],
+                email=(sender or "noreply@example.com")[:255],
+                subject=(subject or "(inbound email)")[:255],
                 message=text_body[:4000] or "(empty body)",
                 created_at=datetime.now(UTC).replace(tzinfo=None),
-            )
-            await db.execute(stmt)
+            ))
             await db.commit()
         logger.info("resend_inbound_stored from=%s subject=%r", sender, subject)
     except Exception:
