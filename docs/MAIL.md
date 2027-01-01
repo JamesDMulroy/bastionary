@@ -27,6 +27,8 @@ This guide uses these names; replace them with yours:
   see "Send through a relay" below.
 - pnpm 10, on the machine that builds the web client.
 - A reverse proxy with TLS, such as Caddy or nginx.
+  Put the web client behind it: the sign-in rate limit counts the last
+  `X-Forwarded-For` address, the one your proxy adds.
 
 ## 1. Register the clients
 

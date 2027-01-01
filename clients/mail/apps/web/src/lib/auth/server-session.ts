@@ -22,9 +22,14 @@ interface OidcConfiguration {
 
 type RequestLike = NextRequest | Request;
 
+// In production the session cookies carry the __Host- prefix, so the browser accepts them only
+// from this exact host over HTTPS, and a sibling subdomain cannot plant its own session.
+// Browsers refuse __Host- cookies without Secure, so local development keeps the plain names.
+const HOST_PREFIX = process.env.NODE_ENV === "production" ? "__Host-" : "";
+
 export const AUTH_COOKIE_NAMES = {
-  accessToken: "bm_access_token",
-  refreshToken: "bm_refresh_token",
+  accessToken: `${HOST_PREFIX}bm_access_token`,
+  refreshToken: `${HOST_PREFIX}bm_refresh_token`,
   pkceVerifier: "bm_pkce_verifier",
   oauthState: "bm_oauth_state",
   oauthNonce: "bm_oauth_nonce",
@@ -233,7 +238,9 @@ function isExpiredTokenError(error: unknown): boolean {
 }
 
 function isJwtVerificationError(error: unknown): boolean {
-  return error instanceof joseErrors.JOSEError || error instanceof Error;
+  // Only a token problem means "try the refresh token". Other errors, such as the sign-in
+  // server being unreachable, are passed up instead of silently signing the person out.
+  return error instanceof joseErrors.JOSEError;
 }
 
 function expiresAtFromToken(accessToken: string, fallbackExpiresIn?: number): string {
