@@ -66,10 +66,7 @@ def _bump(cmd: str, outcome: str) -> None:
 # are re-exported here so existing call sites + tests resolve them via this module.
 # ---------------------------------------------------------------------------
 
-from services.idempotency_store import (
-    idempotency_get,
-    idempotency_store,
-)
+from services.idempotency_store import idempotency_get, idempotency_key_from, idempotency_store
 
 # Command-code prefixes that are read-only (GET/LIST/VALIDATE/etc.). Replaying
 # these has no side effect, so idempotency caching is skipped for them even when
@@ -219,7 +216,7 @@ async def execute_command(
     # protects against double-charges / double-creates on client retry. The replay
     # check runs AFTER auth/permission/validation so a cached success can never be
     # served to an unauthorized caller. (Audit: execute-idempotency)
-    idem_key = request.headers.get("idempotency-key") or request.headers.get("Idempotency-Key")
+    idem_key = idempotency_key_from(request.headers)
     idem_scope = None
     if idem_key and _is_mutating_command(body.command):
         idem_scope = str(user.id) if user is not None else ("ip:" + (get_client_ip(request, default=None) or "unknown"))
