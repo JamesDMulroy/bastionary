@@ -27,7 +27,7 @@ file app/authz_engine/persistence.py 547
 file app/authz_engine/rebac.py 444
 file app/authz_engine/store.py 346
 file app/commands/definitions.py 4001
-file app/main.py 944
+file app/main.py 940
 file app/middleware/auth.py 380
 file app/middleware/rate_limiter.py 436
 file app/routers/admin.py 384

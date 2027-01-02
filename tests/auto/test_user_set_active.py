@@ -9,8 +9,8 @@ from datetime import UTC, datetime, timedelta
 
 import models  # noqa: F401
 import pytest
-from commands.user_status import user_set_active
 from commands.registry import registry
+from commands.user_status import user_set_active
 from database import Base
 from fastapi import HTTPException
 from middleware.auth import require_user

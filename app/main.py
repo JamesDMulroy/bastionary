@@ -12,18 +12,14 @@ Self-hosted identity platform:
 import hmac  # noqa: I001 - sentry_init must run before the app imports below
 import logging
 import sys
-# Recursion-limit bump removed (C10, finish/2026-06-02): the elevated 5000 limit
-# was added when 380+/1100-include router chains risked exceeding the default
-# depth on startup. The R1 prune cut ~320 canned stub routers (now 238 routers /
-# 880 routes); `import main` + lifespan + request routing all verified working at
-# the interpreter default (1000). Restored to default to avoid masking genuine
-# unbounded recursion.
+# The default recursion limit (1000) is enough for the router chain.
 from sentry_init import init_sentry; init_sentry()
 from contextlib import asynccontextmanager
 
 # Import all routers (auth, OIDC, SAML, SCIM, admin, mail, updates)
 import commands.definitions  # registers the command handlers
-from commands import feedback, user_status  # noqa: F401 — FEEDBACK.SUBMIT/LIST, USER.SET_ACTIVE
+import commands.feedback  # noqa: F401 — FEEDBACK.SUBMIT and FEEDBACK.LIST
+import commands.user_status  # noqa: F401 — USER.SET_ACTIVE
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
