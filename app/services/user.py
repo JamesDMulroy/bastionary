@@ -188,6 +188,7 @@ async def set_user_active(db: AsyncSession, actor: User, user_id: str, active: b
         from services.trusted_devices import revoke_all_devices
         await revoke_all_sessions(db, target.id)
         await revoke_all_devices(db, target.id)
+    await db.refresh(target)
     logger.info("user_set_active actor=%s target=%s active=%s", actor.id, target.id, active)
     return target
 

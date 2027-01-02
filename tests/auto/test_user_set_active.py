@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 import commands.definitions  # noqa: F401 -- register the real command handlers
 import models  # noqa: F401
 import pytest
+from commands.definitions import user_set_active
 from commands.registry import registry
 from database import Base
 from fastapi import HTTPException
@@ -44,7 +45,7 @@ async def _user(db, name, superadmin=False):
 
 
 async def _live_sessions(db, user_id):
-    rows = await db.execute(select(Session).where(Session.user_id == user_id, Session.revoked == False))  # noqa: E712
+    rows = await db.execute(select(Session).where(Session.user_id == user_id, Session.revoked.is_(False)))
     return len(rows.scalars().all())
 
 
@@ -71,6 +72,16 @@ async def test_disable_ends_sessions_and_blocks_then_enable_restores(db):
     out = await user_svc.set_user_active(db, admin, target.id, True)
     assert out.is_active is True
     assert await require_user(target) is target
+
+
+async def test_command_answers_with_the_changed_user(db):
+    admin = await _user(db, "admin", superadmin=True)
+    target = await _user(db, "target")
+    out = await user_set_active(db, admin, user_id=target.id, active=False)
+    assert out["id"] == target.id and out["is_active"] is False
+    assert out["updated_at"] is not None
+    out = await user_set_active(db, admin, user_id=target.id, active=True)
+    assert out["is_active"] is True
 
 
 async def test_nobody_disables_themselves(db):
