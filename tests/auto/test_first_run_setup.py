@@ -64,7 +64,7 @@ async def test_placeholder_password_never_becomes_an_administrator(empty_db, mon
 
     stats = await seed.first_run_setup()
 
-    assert stats["superadmin_skipped"] is True
+    assert stats["superadmin_skipped"] == "password"
     assert await _count(empty_db, User) == 0
     assert await _count(empty_db, Role) > 0
 
@@ -75,8 +75,32 @@ async def test_empty_or_short_password_never_becomes_an_administrator(empty_db, 
 
     stats = await seed.first_run_setup()
 
-    assert stats["superadmin_skipped"] is True
+    assert stats["superadmin_skipped"] == "password"
     assert await _count(empty_db, User) == 0
+
+
+@pytest.mark.parametrize("email", ["admin@site.test", "admin@localhost", "not-an-address", ""])
+async def test_an_address_sign_in_refuses_never_becomes_an_administrator(empty_db, monkeypatch, email):
+    real = seed.get_settings()
+    fake = real.model_copy(update={"superadmin_password": "a-password-the-operator-chose-1", "superadmin_email": email})
+    monkeypatch.setattr(seed, "get_settings", lambda: fake)
+
+    stats = await seed.first_run_setup()
+
+    assert stats["superadmin_skipped"] == "email"
+    assert await _count(empty_db, User) == 0
+
+
+def test_the_admin_address_check_matches_sign_in():
+    from schemas.auth import LoginParams
+
+    for email in ("admin@example.com", "ops@company.io", "admin@site.test", "admin@localhost"):
+        try:
+            LoginParams(email=email, password="x")
+            accepted = True
+        except Exception:
+            accepted = False
+        assert seed.usable_admin_email(email) is accepted, email
 
 
 def test_production_refuses_an_empty_administrator_password():

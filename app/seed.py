@@ -22,11 +22,27 @@ def usable_admin_password(password) -> bool:
     password = password or ""
     return password != PLACEHOLDER_PASSWORD and len(password.strip()) >= MIN_ADMIN_PASSWORD_LENGTH
 
+
+def usable_admin_email(email) -> bool:
+    """True when sign-in would accept the configured address (the login form's own check).
+
+    An address such as admin@site.test or admin@localhost is refused at sign-in, so an
+    administrator created with it could never sign in.
+    """
+    try:
+        _EMAIL.validate_python(email or "")
+    except ValidationError:
+        return False
+    return True
+
 from database import async_session, init_db
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from models.permission import Permission, Role, RolePermission, UserRole
 from models.user import User
 from sqlalchemy import select
 from utils.security import hash_password
+
+_EMAIL = TypeAdapter(EmailStr)
 
 from config import get_settings
 
@@ -139,10 +155,17 @@ async def seed_data(db=None):
         )
         admin = result.scalar_one_or_none()
         if not admin and not usable_admin_password(settings.superadmin_password):
-            stats["superadmin_skipped"] = True
+            stats["superadmin_skipped"] = "password"
             print(
                 "  ! No administrator created: set BASTION_SUPERADMIN_PASSWORD "
                 f"({MIN_ADMIN_PASSWORD_LENGTH} or more characters), then start again"
+            )
+        elif not admin and not usable_admin_email(settings.superadmin_email):
+            stats["superadmin_skipped"] = "email"
+            print(
+                "  ! No administrator created: BASTION_SUPERADMIN_EMAIL is not an address "
+                "sign-in accepts (reserved names such as .test or localhost are refused); "
+                "set a real address, then start again"
             )
         elif not admin:
             admin = User(
@@ -202,7 +225,13 @@ async def first_run_setup() -> dict | None:
     except Exception:
         logger.exception("First-run setup failed; run scripts/seed.py by hand")
         return None
-    if stats.get("superadmin_skipped"):
+    if stats.get("superadmin_skipped") == "email":
+        logger.warning(
+            "No administrator account exists. BASTION_SUPERADMIN_EMAIL is not an address "
+            "sign-in accepts (reserved names such as .test or localhost are refused). "
+            "Set a real address and restart to create one."
+        )
+    elif stats.get("superadmin_skipped"):
         logger.warning(
             "No administrator account exists. Set BASTION_SUPERADMIN_PASSWORD "
             "(12 or more characters) and restart to create one."
