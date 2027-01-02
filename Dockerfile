@@ -1,7 +1,7 @@
 # Two stages: build the Python environment, then copy it into a slim runtime
 # image that has no compiler and runs as an unprivileged user.
 
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
@@ -9,7 +9,7 @@ COPY app/requirements.txt /tmp/requirements.txt
 RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH \
