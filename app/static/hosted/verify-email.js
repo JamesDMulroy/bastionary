@@ -31,12 +31,12 @@
   }
 
   try {
-    const res = await fetch('/api/auth/verify-email', {
+    const res = await bxFetch('/api/auth/verify-email', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({token})
     });
-    const data = await res.json();
+    const data = await bxJson(res);
     if (data.ok) {
       show('✅', 'Email verified!', 'Your account is now active. You can sign in.', 'Sign in →', '/login');
     } else {

@@ -8,7 +8,7 @@
   };
 
   async function api(method, path, body) {
-    const r = await fetch(path, {
+    const r = await bxFetch(path, {
       method: method,
       headers: {
         'Authorization': 'Bearer ' + TOKEN,
@@ -17,7 +17,7 @@
       body: body ? JSON.stringify(body) : undefined
     });
     let j;
-    try { j = await r.json(); } catch (e) { j = {}; }
+    try { j = await bxJson(r); } catch (e) { j = {}; }
     if (!r.ok || !j.ok) {
       const detail = Array.isArray(j.detail) ? j.detail[0] : j.detail;
       const message = detail && typeof detail === 'object' ? detail.msg : detail;

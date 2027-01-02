@@ -26,7 +26,7 @@
       }
       setBusy('rp-submit', 'rp-text', true, 'Update password');
       try {
-        const resp = await fetch(`${API}/api/auth/reset-password`, {
+        const resp = await bxFetch(`${API}/api/auth/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: RESET_TOKEN, new_password: pw }),
@@ -36,7 +36,7 @@
           document.getElementById('rp-submit').disabled = true;
         } else {
           let j = null;
-          try { j = await resp.json(); } catch (parseErr) { j = null; }
+          try { j = await bxJson(resp); } catch (parseErr) { j = null; }
           document.getElementById('rp-msg').innerHTML = alertHTML('error', (j && escT(typeof (j.detail || j.error) === 'string' ? (j.detail || j.error) : '')) || 'Reset failed - the link may have expired. <a class="underline" href="/forgot-password">Request a new one</a>.');
         }
       } catch (err) {

@@ -31,12 +31,12 @@ function mailOrigin(raw) {
 async function register(body) {
   const t = token();
   if (!t) throw new Error('Sign in as a superadmin first.');
-  const r = await fetch(`${API}/api/oidc/register`, {
+  const r = await bxFetch(`${API}/api/oidc/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
     body: JSON.stringify(body),
   });
-  const d = await r.json().catch(() => ({}));
+  const d = await bxJson(r).catch(() => ({}));
   if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || `HTTP ${r.status}`);
   return d.data || d;
 }

@@ -5,12 +5,12 @@ function token() {
 async function cmd(command, params = {}) {
   const t = token();
   if (!t) throw new Error('Not signed in');
-  const r = await fetch(`${API}/api/v1/execute`, {
+  const r = await bxFetch(`${API}/api/v1/execute`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${t}` },
     body: JSON.stringify({ command, params }),
   });
-  const d = await r.json();
+  const d = await bxJson(r);
   if (!r.ok || d.ok === false) throw new Error((d.error && d.error.message) || d.detail || 'API error');
   return d.data || d;
 }

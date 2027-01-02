@@ -26,12 +26,12 @@ function avatarColor(id) {
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(API, {
+  const r = await bxFetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
     body: JSON.stringify({ command, params }),
   });
-  const body = await r.json();
+  const body = await bxJson(r);
   if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
   return body.data;
 }

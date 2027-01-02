@@ -8,8 +8,8 @@ function fmtDate(s) { if (!s) return '-'; const d = new Date(s); return d.toLoca
 function fmtRel(s) { if (!s) return 'never'; const d = new Date(s), now = new Date(); const diff = Math.floor((now - d) / 1000); if (diff < 60) return 'just now'; if (diff < 3600) return Math.floor(diff / 60) + 'm ago'; if (diff < 86400) return Math.floor(diff / 3600) + 'h ago'; if (diff < 604800) return Math.floor(diff / 86400) + 'd ago'; return fmtDate(s); }
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN }, body: JSON.stringify({ command, params }) });
-  const body = await r.json();
+  const r = await bxFetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN }, body: JSON.stringify({ command, params }) });
+  const body = await bxJson(r);
   if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
   return body.data;
 }

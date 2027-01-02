@@ -9,7 +9,7 @@
       const email = document.getElementById('fp-email').value;
       setBusy('fp-submit', 'fp-text', true, 'Send reset link');
       try {
-        await fetch(`${API}/api/auth/forgot-password`, {
+        await bxFetch(`${API}/api/auth/forgot-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),

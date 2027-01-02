@@ -34,13 +34,13 @@
   async function tick() {
     try {
       const t0 = performance.now();
-      const r = await fetch('/metrics', { cache: 'no-store' });
+      const r = await bxFetch('/metrics', { cache: 'no-store' });
       if (r.status === 403 || r.status === 401) {
         degradeRestricted();
         return;
       }
       const dt = performance.now() - t0;
-      const j = await r.json();
+      const j = await bxJson(r);
       const [u, unit] = fmtUptime(j.uptime_seconds || 0);
       set('uptime', u);
       document.getElementById('uptime-unit').textContent = unit;

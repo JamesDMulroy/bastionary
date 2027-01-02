@@ -4,7 +4,7 @@ let TOKEN = sessionStorage.getItem('bastionary_token') || '';
 async function bastionaryLogout(e) {
   if (e) e.preventDefault();
   if (TOKEN) {
-    try { await fetch(`${API}/api/auth/logout`, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN } }); } catch(err) {}
+    try { await bxFetch(`${API}/api/auth/logout`, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN } }); } catch(err) {}
   }
   localStorage.removeItem('bastionary_token');
   sessionStorage.removeItem('bastionary_token');
@@ -21,12 +21,12 @@ let state = {
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error("Not signed in. Go to /login first.");
-  const r = await fetch(`${API}/api/v1/execute`, {
+  const r = await bxFetch(`${API}/api/v1/execute`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
     body: JSON.stringify({ command, params }),
   });
-  const data = await r.json();
+  const data = await bxJson(r);
   if (!r.ok || data.ok === false) {
     const msg = (data.error && (data.error.message || data.error)) || data.detail || "Command failed";
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));

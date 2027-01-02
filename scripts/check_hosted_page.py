@@ -18,6 +18,8 @@ import hosted_csp
 _ACTION = re.compile(r"""data-(?:click|submit|input|change)=["\\]*([A-Za-z_$][\w$]*)""")
 _REGISTER = re.compile(r"Actions\.register\(\s*\{(.*?)\}\s*\)", re.DOTALL)
 _KEY = re.compile(r"(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?=[,:]|$)")
+_BARE_FETCH = re.compile(r"(?<![\w.$])fetch\s*\(")
+_NET = re.compile(r"\bbx(?:Fetch|Json|Command)\s*\(")
 _UNSAFE = re.compile(r"\beval\s*\(|new\s+Function\s*\(|set(?:Timeout|Interval)\s*\(\s*['\"`]")
 
 
@@ -34,6 +36,13 @@ def check(stem: str) -> list[str]:
         found.append(f"data action '{name}' is not in Actions.register(...)")
     if _ACTION.search(html + js) and '/static/actions.js' not in html:
         found.append("page uses data actions but does not load /static/actions.js")
+    if _BARE_FETCH.search(js):
+        found.append("page script calls fetch() directly; use bxFetch() from /static/net.js")
+    if _NET.search(js):
+        net_at = html.find('/static/net.js')
+        page_at = html.find(f'/static/hosted/{stem}.js')
+        if net_at < 0 or (page_at >= 0 and net_at > page_at):
+            found.append("page script uses bxFetch/bxJson/bxCommand but /static/net.js is not loaded before it")
     if _UNSAFE.search(js):
         found.append("eval, new Function or a string timer in the page script")
     node = shutil.which("node")

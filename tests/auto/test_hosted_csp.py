@@ -35,10 +35,17 @@ def test_no_page_carries_an_inline_script_block():
 
 
 def test_shared_scripts_build_no_inline_handlers():
-    for name in ("nav.js", "esc.js", "actions.js"):
+    for name in ("nav.js", "esc.js", "actions.js", "net.js"):
         text = (ROOT / "app" / "static" / name).read_text(encoding="utf-8")
         assert hosted_csp.problems(f'<script src="/static/{name}"></script>') == [], name
         assert "eval(" not in text and "new Function" not in text, name
+
+
+def test_no_page_script_keeps_its_own_offline_text():
+    for js in (ROOT / "app" / "static" / "hosted").glob("*.js"):
+        text = js.read_text(encoding="utf-8")
+        assert "Cannot reach the server" not in text, js.name
+        assert "Failed to fetch" not in text, js.name
 
 
 def test_checker_finds_handlers_in_template_strings():

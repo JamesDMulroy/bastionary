@@ -6,6 +6,9 @@ address space, where headless Chromium cannot start, so these skip there.
 Set up once with `pip install -r requirements-ui.txt`; an installed Edge or
 Chrome is used, or run `python -m playwright install chromium`.
 Run: `BASTION_DEBUG=true python -m pytest -q tests/ui`.
+To run the sign-in flow against a Bastionary that is already running (for example
+one on Postgres), set BASTION_UI_BASE_URL, BASTION_UI_ADMIN_EMAIL and
+BASTION_UI_ADMIN_PASSWORD; the test then starts no server of its own.
 """
 
 import json
@@ -44,7 +47,7 @@ STATES = {
 SHOWN = {
     "error": re.compile("Server fell over"),
     "denied": re.compile("You do not have permission"),
-    "offline": re.compile("Cannot reach the server|Failed to fetch"),
+    "offline": re.compile("Cannot reach the server"),
 }
 # Pages that fetch their data as soon as they open (the rest are forms).
 LOADS_ON_OPEN = ["/flows", "/channels", "/system", "/sessions"]
@@ -104,7 +107,9 @@ def test_no_uncaught_errors(browser, path, state):
     ctx, page, errors, _ = _open(browser, path, STATES[state])
     try:
         assert not errors, f"{path} ({state}): {errors}"
-        assert "[object Object]" not in page.inner_text("body")
+        text = page.inner_text("body")
+        assert "[object Object]" not in text
+        assert "Failed to fetch" not in text, f"{path} ({state}) shows the browser's bare error"
     finally:
         ctx.close()
 
@@ -139,14 +144,18 @@ def test_revoking_a_session_asks_first(browser):
 
 # ---- click-flow against the real app ------------------------------------------------
 
-ADMIN_EMAIL = "admin@example.com"
-ADMIN_PASSWORD = "Synthetic-ui-flow-" + "x" * 8  # throwaway database, never a real credential
+ADMIN_EMAIL = os.environ.get("BASTION_UI_ADMIN_EMAIL", "admin@example.com")
+# Throwaway database, never a real credential.
+ADMIN_PASSWORD = os.environ.get("BASTION_UI_ADMIN_PASSWORD", "Synthetic-ui-flow-" + "x" * 8)
 ADMIN_PAGES = ["/admin", "/users-ui", "/sessions", "/audit", "/roles", "/flows",
                "/channels", "/system", "/api-keys", "/apps", "/webhooks", "/teams"]
 
 
 @pytest.fixture(scope="module")
 def server():
+    if os.environ.get("BASTION_UI_BASE_URL"):
+        yield os.environ["BASTION_UI_BASE_URL"].rstrip("/")
+        return
     folder = tempfile.mkdtemp(prefix="bastionary-ui-")
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -197,6 +206,13 @@ def test_sign_in_and_click_through_admin_pages(browser, server):
             assert "/login" not in page.url, f"{path} sent a signed-in admin to sign in"
             assert "[object Object]" not in text, path
             assert "You do not have permission" not in text, path
+            assert "Failed to fetch" not in text, path
+        for path in [p for p, _ in PAGES if p not in ADMIN_PAGES and p not in ("/logout",)]:
+            page.goto(server + path, wait_until="domcontentloaded")
+            page.wait_for_load_state("networkidle", timeout=10000)
+            text = page.inner_text("body")
+            assert "[object Object]" not in text, path
+            assert "Failed to fetch" not in text, path
         assert not errors, errors
         assert not failures, failures
     finally:

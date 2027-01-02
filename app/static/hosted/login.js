@@ -64,11 +64,11 @@ async function handleMfa(e) {
   const code = document.getElementById('li-mfa-code').value.trim();
   setBusy('mfa-submit', 'mfa-text', true);
   try {
-    const r = await fetch(`${API}/api/auth/mfa/validate`, {
+    const r = await bxFetch(`${API}/api/auth/mfa/validate`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mfa_token: mfaToken, code: code }),
     });
-    const data = await r.json();
+    const data = await bxJson(r);
     const d = data.data || data;
     if (!r.ok || data.ok === false || !d.access_token) {
       const err = (data.error && data.error.message) || 'That code did not work. Try again.';
@@ -108,11 +108,11 @@ async function handleLogin(e) {
   const email = document.getElementById('li-email').value.trim();
   const password = document.getElementById('li-password').value;
   try {
-    const r = await fetch(`${API}/api/auth/login`, {
+    const r = await bxFetch(`${API}/api/auth/login`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
-    const data = await r.json();
+    const data = await bxJson(r);
     if (!r.ok || data.ok === false) {
       const err = (data.error && data.error.message) || data.detail || 'Login failed';
       document.getElementById('li-msg').innerHTML = alertHTML('error', escT(typeof err === 'string' ? err : 'Request failed'));
@@ -149,11 +149,11 @@ async function handleRegister(e) {
   const email = document.getElementById('re-email').value.trim();
   const password = document.getElementById('re-password').value;
   try {
-    const r = await fetch(`${API}/api/auth/register`, {
+    const r = await bxFetch(`${API}/api/auth/register`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: name, email, password }),
     });
-    const data = await r.json();
+    const data = await bxJson(r);
     if (!r.ok || data.ok === false) {
       const err = (data.error && data.error.message) || data.detail || 'Registration failed';
       document.getElementById('re-msg').innerHTML = alertHTML('error', escT(typeof err === 'string' ? err : 'Request failed'));
@@ -170,8 +170,8 @@ async function handleRegister(e) {
 
 
 async function execNoAuth(command, params) {
-  const r = await fetch(API + '/api/v1/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: command, params: params }) });
-  const body = await r.json();
+  const r = await bxFetch(API + '/api/v1/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: command, params: params }) });
+  const body = await bxJson(r);
   if (!r.ok || body.ok === false) throw new Error((body.error && (body.error.message || body.error)) || body.detail || 'Command failed');
   return body.data || {};
 }
@@ -232,7 +232,7 @@ async function webauthnLogin() {
 Actions.register({ handleLogin, handleMfa, handleRegister, webauthnLogin });
 
 // Hide "Create account" when this server has public sign-up switched off.
-fetch(`${API}/api/auth/login-options`).then(function(r) { return r.ok ? r.json() : null; }).then(function(o) {
+bxFetch(`${API}/api/auth/login-options`).then(function(r) { return r.ok ? bxJson(r) : null; }).then(function(o) {
   if (o && o.registration === false) {
     var t = document.getElementById('register-tab');
     if (t) {

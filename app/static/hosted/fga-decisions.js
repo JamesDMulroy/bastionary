@@ -70,7 +70,7 @@
     try {
       var query = params();
       query.set('format', fmt);
-      var response = await fetch('/api/fga/decisions/export?' + query.toString(), {
+      var response = await bxFetch('/api/fga/decisions/export?' + query.toString(), {
         headers: { Authorization: 'Bearer ' + FgaApi.TOKEN }
       });
       if (!response.ok) throw new Error(await response.text());

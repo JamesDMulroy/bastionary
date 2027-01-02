@@ -1,12 +1,12 @@
 const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function api(command, params = {}) {
-  const r = await fetch('/api/v1/execute', {
+  const r = await bxFetch('/api/v1/execute', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
     body: JSON.stringify({ command, params })
   });
-  const d = await r.json();
+  const d = await bxJson(r);
   if (!d.ok && d.error) throw new Error(d.error.message || JSON.stringify(d.error));
   return d.data ?? d;
 }

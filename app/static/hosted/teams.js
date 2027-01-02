@@ -20,12 +20,12 @@ function relTime(iso) {
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(`${API}/api/v1/execute`, {
+  const r = await bxFetch(`${API}/api/v1/execute`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
     body: JSON.stringify({ command, params }),
   });
-  const body = await r.json();
+  const body = await bxJson(r);
   if (!r.ok || body.ok === false) {
     const msg = (body.error && (body.error.message || body.error)) || body.detail || 'Command failed';
     throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg));

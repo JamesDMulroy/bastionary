@@ -1,12 +1,12 @@
 const TOKEN = sessionStorage.getItem('bastionary_token');
 
 async function exec(command, params = {}) {
-  const r = await fetch('/api/v1/execute', {
+  const r = await bxFetch('/api/v1/execute', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
     body: JSON.stringify({ command, params })
   });
-  const body = await r.json();
+  const body = await bxJson(r);
   if (!body.ok) throw new Error(body.error?.message || 'Command failed');
   return body.data;
 }
@@ -276,7 +276,7 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
   // Finish the authorization request with the tab's token. The server answers
   // with the app's redirect (code issued) or says consent is still needed.
   async function continueAuthorize() {
-    const r = await fetch('/api/oidc/authorize', {
+    const r = await bxFetch('/api/oidc/authorize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
       body: JSON.stringify({ client_id: clientId, redirect_uri: redirectUri, scope,
@@ -288,7 +288,7 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
       location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
       return new Promise(() => {});
     }
-    const body = await r.json().catch(() => ({}));
+    const body = await bxJson(r).catch(() => ({}));
     if (!body.ok) throw new Error(body.error?.message || 'Authorization failed');
     return body.data;
   }
@@ -342,12 +342,12 @@ document.getElementById('btn-refresh-mine').addEventListener('click', loadMyCons
     btn.disabled = true; btn.textContent = 'Authorizing…';
     document.getElementById('oidc-alert').innerHTML = '';
     try {
-      const r = await fetch('/api/oidc/consent', {
+      const r = await bxFetch('/api/oidc/consent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
         body: JSON.stringify({ client_id: clientId, scope })
       });
-      const body = await r.json();
+      const body = await bxJson(r);
       if (!body.ok && !r.ok) throw new Error(body.error?.message || 'Failed to grant consent');
 
       // The grant is stored: finish the authorization request.

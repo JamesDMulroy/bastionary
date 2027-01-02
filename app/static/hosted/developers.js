@@ -38,9 +38,9 @@ document.querySelectorAll('.copy-btn[data-copy-group]').forEach(btn => {
   let commands = [];
 
   try {
-    const r = await fetch('/api/v1/commands');
+    const r = await bxFetch('/api/v1/commands');
     if (r.ok) {
-      const body = await r.json();
+      const body = await bxJson(r);
       commands = body.commands || body.data || body || [];
       if (!Array.isArray(commands)) commands = Object.keys(commands);
     }
@@ -48,9 +48,9 @@ document.querySelectorAll('.copy-btn[data-copy-group]').forEach(btn => {
 
   if (!commands.length) {
     try {
-      const r = await fetch('/api/openapi.json');
+      const r = await bxFetch('/api/openapi.json');
       if (r.ok) {
-        const spec = await r.json();
+        const spec = await bxJson(r);
         const bag = new Set();
         Object.values(spec.paths || {}).forEach(methods => {
           Object.values(methods).forEach(op => {

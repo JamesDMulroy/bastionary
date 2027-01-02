@@ -16,20 +16,20 @@ function fmtTime(s) {
 
 async function exec(command, params = {}) {
   if (!TOKEN) throw new Error('Not signed in');
-  const r = await fetch(API, {
+  const r = await bxFetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN },
     body: JSON.stringify({ command, params }),
   });
-  const body = await r.json();
+  const body = await bxJson(r);
   if (!body.ok) throw new Error(body.error?.message || body.detail || 'Command failed');
   return body.data;
 }
 
 async function loadCommandList() {
   try {
-    const r = await fetch('/api/v1/commands', { headers: TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {} });
-    const body = await r.json();
+    const r = await bxFetch('/api/v1/commands', { headers: TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {} });
+    const body = await bxJson(r);
     const cmds = (body.commands || body.data || body || []).map(c =>
       typeof c === 'string' ? c : (c.code || c.name || c.command || '')
     ).filter(Boolean).sort();
