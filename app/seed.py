@@ -36,9 +36,9 @@ def usable_admin_email(email) -> bool:
     return True
 
 from database import async_session, init_db
-from pydantic import EmailStr, TypeAdapter, ValidationError
 from models.permission import Permission, Role, RolePermission, UserRole
 from models.user import User
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 from utils.security import hash_password
 
@@ -84,6 +84,23 @@ DEFAULT_ROLES = [
     ("member", "Standard team member", ["user.read", "team.create", "product.view"]),
     ("viewer", "Read-only access", ["user.read", "product.view"]),
 ]
+
+
+_SKIP_ADVICE = {
+    "password": "set BASTION_SUPERADMIN_PASSWORD "
+                f"({MIN_ADMIN_PASSWORD_LENGTH} or more characters), then start again",
+    "email": "BASTION_SUPERADMIN_EMAIL is not an address sign-in accepts (reserved names "
+             "such as .test or localhost are refused); set a real address, then start again",
+}
+
+
+def admin_skip_reason(settings):
+    """Why the first administrator cannot be created: "password", "email" or None."""
+    if not usable_admin_password(settings.superadmin_password):
+        return "password"
+    if not usable_admin_email(settings.superadmin_email):
+        return "email"
+    return None
 
 
 async def seed_data(db=None):
@@ -154,19 +171,10 @@ async def seed_data(db=None):
             select(User).where((User.email == settings.superadmin_email) | (User.username == "admin"))
         )
         admin = result.scalar_one_or_none()
-        if not admin and not usable_admin_password(settings.superadmin_password):
-            stats["superadmin_skipped"] = "password"
-            print(
-                "  ! No administrator created: set BASTION_SUPERADMIN_PASSWORD "
-                f"({MIN_ADMIN_PASSWORD_LENGTH} or more characters), then start again"
-            )
-        elif not admin and not usable_admin_email(settings.superadmin_email):
-            stats["superadmin_skipped"] = "email"
-            print(
-                "  ! No administrator created: BASTION_SUPERADMIN_EMAIL is not an address "
-                "sign-in accepts (reserved names such as .test or localhost are refused); "
-                "set a real address, then start again"
-            )
+        skip = None if admin else admin_skip_reason(settings)
+        if skip:
+            stats["superadmin_skipped"] = skip
+            print("  ! No administrator created: " + _SKIP_ADVICE[skip])
         elif not admin:
             admin = User(
                 email=settings.superadmin_email,
