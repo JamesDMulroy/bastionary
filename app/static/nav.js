@@ -155,11 +155,9 @@
         window.location.href = '/login';
       });
 
-      // Remove any login-link buttons from the right side of the nav
+      // Remove the sign-in links from the right side of the nav; keep the rest (#nav-user shows who is signed in).
       const rightDiv = linksDiv.nextElementSibling;
-      if (rightDiv && rightDiv.querySelector('a[href="/login"]')) {
-        rightDiv.innerHTML = '';
-      }
+      if (rightDiv) rightDiv.querySelectorAll('a[href="/login"]').forEach(a => a.remove());
     } else {
       // Not logged in (public path): minimal nav
       linksDiv.innerHTML =

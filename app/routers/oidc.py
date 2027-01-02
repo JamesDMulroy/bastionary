@@ -134,15 +134,13 @@ async def authorize(
     consent page then finishes the request with POST /authorize.
     """
     if response_type != "code":
-        return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE",
-                              "Only response_type=code is supported")
+        return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE", "Only response_type=code is supported")
     params = {
         "client_id": client_id, "redirect_uri": redirect_uri, "scope": scope,
         "state": state, "nonce": nonce, "code_challenge": code_challenge,
         "code_challenge_method": code_challenge_method, "response_type": response_type,
     }
-    if user is not None and not user.is_active:
-        return error_response("OIDC.AUTHORIZE", "ACCOUNT_DISABLED", "Account disabled")
+    if user and not user.is_active: return error_response("OIDC.AUTHORIZE", "ACCOUNT_DISABLED", "Account disabled")
     if user is None:
         nxt = quote(f"/consent?{_consent_query(params)}", safe="")
         return RedirectResponse(url=f"/login?next={nxt}", status_code=302)
@@ -170,8 +168,7 @@ async def authorize_continue(
         "code_challenge", "code_challenge_method", "response_type")}
     params["scope"] = params["scope"] or "openid"
     if (params["response_type"] or "code") != "code":
-        return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE",
-                              "Only response_type=code is supported")
+        return error_response("OIDC.AUTHORIZE", "UNSUPPORTED_RESPONSE_TYPE", "Only response_type=code is supported")
     if not params["client_id"] or not params["redirect_uri"]:
         return error_response("OIDC.AUTHORIZE", "INVALID_REQUEST",
                               "client_id and redirect_uri are required")

@@ -99,7 +99,6 @@ from schemas.user import (
     UserGetParams,
     UserOut,
     UserSearchParams,
-    UserSetActiveParams,
     UserUpdateParams,
 )
 from schemas.webauthn import (
@@ -207,10 +206,6 @@ async def user_list(db, user, **params):
 async def user_delete(db, user, **params):
     await user_svc.delete_user(db, params["user_id"])
     return {"deleted": True}
-
-async def user_set_active(db, user, **params):
-    u = await user_svc.set_user_active(db, user, params["user_id"], params["active"])
-    return _user_dict(u)
 
 async def user_search(db, user, **params):
     result = await user_svc.search_users(db, **params)
@@ -812,7 +807,6 @@ def register_all_commands():
     registry.register("USER.CHANGE_PASSWORD", user_change_password, ChangePasswordParams, auth_required=True, description="Change password", category="USER")
     registry.register("USER.LIST", user_list, PaginationParams, auth_required=True, permissions=["user.list"], description="List all users (paginated)", category="USER")
     registry.register("USER.DELETE", user_delete, UserDeleteParams, auth_required=True, permissions=["user.delete"], description="Delete a user account", category="USER")
-    registry.register("USER.SET_ACTIVE", user_set_active, UserSetActiveParams, auth_required=True, permissions=["user.manage"], description="Disable or re-enable a user account", category="USER")
     registry.register("USER.SEARCH", user_search, UserSearchParams, auth_required=True, description="Search users by name/email", category="USER")
 
     # TEAM

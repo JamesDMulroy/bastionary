@@ -34,7 +34,7 @@ file app/routers/admin.py 384
 file app/routers/auth.py 339
 file app/routers/execute.py 318
 file app/routers/keep_realtime.py 397
-file app/routers/oidc.py 810
+file app/routers/oidc.py 809
 file app/routers/service.py 924
 file app/routers/social_auth.py 524
 file app/routers/webhooks.py 354

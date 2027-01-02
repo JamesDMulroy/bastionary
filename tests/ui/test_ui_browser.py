@@ -69,11 +69,12 @@ def browser():
         b.close()
 
 
-def _open(browser, path, api):
+def _open(browser, path, api, signed_in=True):
     """Open a hosted page served from the source tree, with /api/ answered by `api`."""
     filename = dict(PAGES)[path]
     ctx = browser.new_context()
-    ctx.add_init_script("try { sessionStorage.setItem('bastionary_token','ui.test.token'); } catch {}")
+    if signed_in:
+        ctx.add_init_script("try { sessionStorage.setItem('bastionary_token','ui.test.token'); } catch {}")
     sent = []
 
     def handle(route):
@@ -152,7 +153,8 @@ def _ok(data):
 def test_page_keeps_its_own_ids(browser, path):
     """Shared scripts must never rename an element the page's CSS and script look up."""
     ids = set(re.findall(r'\bid="([^"]+)"', (APP / "hosted" / dict(PAGES)[path]).read_text(encoding="utf-8")))
-    ctx, page, _, _ = _open(browser, path, _ok({}))
+    # Signed in, the landing page moves on to /admin, so it is checked signed out.
+    ctx, page, _, _ = _open(browser, path, _ok({}), signed_in=path != "/")
     try:
         missing = page.evaluate("ids => ids.filter(i => !document.getElementById(i))", sorted(ids))
         assert not missing, f"{path} lost ids {missing}"

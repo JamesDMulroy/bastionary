@@ -7,10 +7,9 @@ disabled account, and enabling it restores sign-in.
 """
 from datetime import UTC, datetime, timedelta
 
-import commands.definitions  # noqa: F401 -- register the real command handlers
 import models  # noqa: F401
 import pytest
-from commands.definitions import user_set_active
+from commands.user_status import user_set_active
 from commands.registry import registry
 from database import Base
 from fastapi import HTTPException
