@@ -18,7 +18,7 @@ from contextlib import asynccontextmanager
 
 # Import all routers (auth, OIDC, SAML, SCIM, admin, mail, updates)
 import commands.definitions  # registers the command handlers
-import commands.feedback  # noqa: F401 — FEEDBACK.SUBMIT and FEEDBACK.LIST
+import commands.feedback  # FEEDBACK.SUBMIT and FEEDBACK.LIST
 import commands.user_status  # noqa: F401 — USER.SET_ACTIVE
 import uvicorn
 from fastapi import FastAPI, Request
