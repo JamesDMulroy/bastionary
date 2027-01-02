@@ -186,12 +186,37 @@ def server():
     shutil.rmtree(folder, ignore_errors=True)
 
 
+def _settle(page, inflight, quiet=0.5, limit=30.0):
+    """Wait until the page has loaded and its own requests have finished.
+
+    Playwright's "networkidle" needs 500 ms with no connection at all and
+    times out on a busy machine even when every request has answered; this
+    waits only for the requests the page itself started.
+    """
+    page.wait_for_load_state("load", timeout=int(limit * 1000))
+    deadline, calm = time.time() + limit, None
+    while time.time() < deadline:
+        if inflight:
+            calm = None
+        elif calm is None:
+            calm = time.time()
+        elif time.time() - calm >= quiet:
+            return
+        page.wait_for_timeout(100)
+    raise AssertionError(f"{page.url}: requests still open after {limit:.0f}s: "
+                         f"{sorted(r.url for r in inflight)[:5]}")
+
+
 def test_sign_in_and_click_through_admin_pages(browser, server):
     ctx = browser.new_context()
     page = ctx.new_page()
     errors, failures = [], []
     page.on("pageerror", lambda e: errors.append(f"{page.url}: {str(e)[:160]}"))
     page.on("response", lambda r: r.status >= 500 and failures.append(f"{r.status} {r.url}"))
+    inflight = set()
+    page.on("request", lambda r: inflight.add(r))
+    page.on("requestfinished", lambda r: inflight.discard(r))
+    page.on("requestfailed", lambda r: inflight.discard(r))
     try:
         page.goto(server + "/login", wait_until="domcontentloaded")
         page.fill("#li-email", ADMIN_EMAIL)
@@ -201,7 +226,7 @@ def test_sign_in_and_click_through_admin_pages(browser, server):
         page.wait_for_url(lambda u: "/login" not in u, timeout=10000)
         for path in ADMIN_PAGES:
             page.goto(server + path, wait_until="domcontentloaded")
-            page.wait_for_load_state("networkidle", timeout=10000)
+            _settle(page, inflight)
             text = page.inner_text("body")
             assert "/login" not in page.url, f"{path} sent a signed-in admin to sign in"
             assert "[object Object]" not in text, path
@@ -209,7 +234,7 @@ def test_sign_in_and_click_through_admin_pages(browser, server):
             assert "Failed to fetch" not in text, path
         for path in [p for p, _ in PAGES if p not in ADMIN_PAGES and p not in ("/logout",)]:
             page.goto(server + path, wait_until="domcontentloaded")
-            page.wait_for_load_state("networkidle", timeout=10000)
+            _settle(page, inflight)
             text = page.inner_text("body")
             assert "[object Object]" not in text, path
             assert "Failed to fetch" not in text, path

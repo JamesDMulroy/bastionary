@@ -3,7 +3,11 @@ import { getReadPanePageData } from "@/lib/mail/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function EmailPage(props: PageProps<"/inbox/[mailboxId]/[emailId]">) {
+type EmailPageProps = {
+  params: Promise<{ mailboxId: string; emailId: string }>;
+};
+
+export default async function EmailPage(props: EmailPageProps) {
   const { mailboxId, emailId } = await props.params;
   const { accountId, mailboxes, messages, nextPosition, total, email } = await getReadPanePageData(
     mailboxId,

@@ -3,7 +3,12 @@ import { getMailboxMessagesPageData } from "@/lib/mail/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function MailboxPage(props: PageProps<"/inbox/[mailboxId]">) {
+type MailboxPageProps = {
+  params: Promise<{ mailboxId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function MailboxPage(props: MailboxPageProps) {
   const { mailboxId } = await props.params;
   const query = await props.searchParams;
   const positionParam = query.cursor;
