@@ -133,6 +133,9 @@
   .search-input::placeholder { color: rgba(255,255,255,0.6); }
 
   /* ── Table ─────────────────────────────────────────────────────── */
+  /* A wide table scrolls inside its panel instead of widening the page on a phone. */
+  .grid > *, .panel { min-width: 0; }
+  #users-body, #sessions-body { overflow-x: auto; }
   table.tbl {
     width: 100%;
     border-collapse: collapse;

@@ -142,6 +142,58 @@ def test_revoking_a_session_asks_first(browser):
         ctx.close()
 
 
+
+def _ok(data):
+    body = json.dumps({"ok": True, "data": data})
+    return lambda route: route.fulfill(status=200, content_type="application/json", body=body)
+
+
+@pytest.mark.parametrize("path", [p for p, _ in PAGES if p not in ("/signup", "/docs-site")])
+def test_page_keeps_its_own_ids(browser, path):
+    """Shared scripts must never rename an element the page's CSS and script look up."""
+    ids = set(re.findall(r'id="([^"]+)"', (APP / "hosted" / dict(PAGES)[path]).read_text(encoding="utf-8")))
+    ctx, page, _, _ = _open(browser, path, _ok({}))
+    try:
+        missing = page.evaluate("ids => ids.filter(i => !document.getElementById(i))", sorted(ids))
+        assert not missing, f"{path} lost ids {missing}"
+    finally:
+        ctx.close()
+
+
+def test_consent_without_a_request_hides_the_approval_box(browser):
+    ctx, page, _, _ = _open(browser, "/consent", _ok({"consents": [], "types": []}))
+    try:
+        assert not page.is_visible("#oidc-overlay")
+        assert not page.is_visible("#oidc-app-name")
+    finally:
+        ctx.close()
+
+
+def test_fga_offline_leaves_nothing_loading(browser):
+    ctx, page, _, _ = _open(browser, "/fga", STATES["offline"])
+    try:
+        page.wait_for_timeout(800)
+        stuck = page.evaluate("""() => [...document.querySelectorAll('body *')]
+            .filter(e => !e.children.length && e.offsetParent !== null && /^Loading/.test(e.textContent.trim()))
+            .map(e => e.parentElement.id + ': ' + e.textContent.trim())""")
+        assert not stuck, stuck
+    finally:
+        ctx.close()
+
+
+def test_admin_tables_fit_a_phone(browser):
+    user = {"id": "u1", "email": "someone.with.a.long.address@example.com", "display_name": "Someone Long-Named",
+            "is_active": True, "mfa_enabled": True, "created_at": "2026-01-01T00:00:00Z"}
+    ctx, page, _, _ = _open(browser, "/admin", _ok({"items": [user] * 3, "sessions": [], "flows": []}))
+    try:
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.wait_for_timeout(300)
+        assert page.is_visible("table.tbl")
+        width = page.evaluate("() => document.documentElement.scrollWidth")
+        assert width <= 390, f"/admin is {width}px wide on a 390px phone"
+    finally:
+        ctx.close()
+
 # ---- click-flow against the real app ------------------------------------------------
 
 ADMIN_EMAIL = os.environ.get("BASTION_UI_ADMIN_EMAIL", "admin@example.com")

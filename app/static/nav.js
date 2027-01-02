@@ -295,6 +295,9 @@
     var nav = document.querySelector("nav");
     var header = nav && nav.closest("header");
     var cand = (header && header.nextElementSibling) || (nav && nav.nextElementSibling) || null;
+    // Step past anything hidden (an overlay shown only for one flow, say):
+    // the landmark is the content a reader actually sees.
+    while (cand && getComputedStyle(cand).display === "none") cand = cand.nextElementSibling;
     // Only treat a real block container as the main region — never a heading,
     // inline node, or a single nested .panel fragment. If there's no clean
     // wrapper (legacy <header><nav></header> pages), skip the landmark entirely
@@ -308,23 +311,26 @@
   function ensureMainLandmark() {
     var target;
     var skipLink;
+    var mainId = "main";
 
     if (!document.querySelector("main")) {
       target = document.getElementById("main") || findMainTarget();
       if (target) {
         target.setAttribute("role", "main");
-        target.id = "main";
+        // Never rename an element: the page's own CSS and script find it by its id.
+        if (!target.id) target.id = "main";
+        mainId = target.id;
       }
     }
 
-    if (!document.getElementById("main")) return;
+    if (!document.getElementById(mainId)) return;
 
-    skipLink = document.querySelector('a[href="#main"].skip-link');
+    skipLink = document.querySelector('a[href="#' + mainId + '"].skip-link');
     if (skipLink) return;
 
     skipLink = document.createElement("a");
     skipLink.className = "skip-link";
-    skipLink.href = "#main";
+    skipLink.href = "#" + mainId;
     skipLink.textContent = "Skip to main content";
     document.body.insertBefore(skipLink, document.body.firstChild);
   }

@@ -68,7 +68,10 @@
           ' <span>' + esc(v.notes) + '</span> <button type="button" data-act="view" data-seq="' + esc(v.seq) + '">View</button>' +
           ' <button type="button" data-act="rollback" data-seq="' + esc(v.seq) + '">Roll back</button></div>';
       }).join('');
-    } catch (e) { errorMessage(e); }
+    } catch (e) {
+      $('m-versions').innerHTML = '<div class="empty-state">' + esc(e.message || e) + '</div>';
+      errorMessage(e);
+    }
   }
 
   async function validate() {
