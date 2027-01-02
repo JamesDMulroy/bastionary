@@ -151,7 +151,7 @@ def _ok(data):
 @pytest.mark.parametrize("path", [p for p, _ in PAGES if p not in ("/signup", "/docs-site")])
 def test_page_keeps_its_own_ids(browser, path):
     """Shared scripts must never rename an element the page's CSS and script look up."""
-    ids = set(re.findall(r'id="([^"]+)"', (APP / "hosted" / dict(PAGES)[path]).read_text(encoding="utf-8")))
+    ids = set(re.findall(r'\bid="([^"]+)"', (APP / "hosted" / dict(PAGES)[path]).read_text(encoding="utf-8")))
     ctx, page, _, _ = _open(browser, path, _ok({}))
     try:
         missing = page.evaluate("ids => ids.filter(i => !document.getElementById(i))", sorted(ids))
