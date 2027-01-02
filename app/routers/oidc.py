@@ -141,6 +141,8 @@ async def authorize(
         "state": state, "nonce": nonce, "code_challenge": code_challenge,
         "code_challenge_method": code_challenge_method, "response_type": response_type,
     }
+    if user is not None and not user.is_active:
+        return error_response("OIDC.AUTHORIZE", "ACCOUNT_DISABLED", "Account disabled")
     if user is None:
         nxt = quote(f"/consent?{_consent_query(params)}", safe="")
         return RedirectResponse(url=f"/login?next={nxt}", status_code=302)

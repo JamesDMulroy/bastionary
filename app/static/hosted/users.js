@@ -169,6 +169,7 @@ async function openDetail(user) {
   $('dp-mfa').innerHTML = user.mfa_enabled ? '<span class="pill pill-purple">enabled</span>' : '<span class="pill pill-gray">off</span>';
   $('dp-active').innerHTML = user.is_active ? '<span class="pill pill-green">active</span>' : '<span class="pill pill-red">inactive</span>';
   $('dp-joined').textContent = fmtDate(user.created_at);
+  $('dp-set-active').textContent = user.is_active ? 'Disable account' : 'Enable account';
 
   // Load roles
   try {
@@ -241,6 +242,18 @@ $('dp-impersonate').onclick = async () => {
       sessionStorage.setItem('bastionary_token', tok);
       alert('Impersonation active. Token set in session storage. Navigate to any page to act as this user. Sign out and back in to end.');
     }
+  } catch (e) { showAlert('dp-action-alert', 'err', e.message); }
+};
+
+$('dp-set-active').onclick = async () => {
+  if (!STATE.selected) return;
+  const who = STATE.selected.email || STATE.selected.id;
+  const active = !STATE.selected.is_active;
+  if (!confirm((active ? 'Enable ' : 'Disable ') + who + '?' + (active ? '' : ' They are signed out everywhere and cannot sign in until enabled again.'))) return;
+  try {
+    const u = await exec('USER.SET_ACTIVE', { user_id: STATE.selected.id, active });
+    await load();
+    await openDetail(u);
   } catch (e) { showAlert('dp-action-alert', 'err', e.message); }
 };
 

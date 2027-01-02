@@ -45,3 +45,8 @@ class UserGetParams(BaseModel):
 
 class UserDeleteParams(BaseModel):
     user_id: str
+
+
+class UserSetActiveParams(BaseModel):
+    user_id: str
+    active: bool

@@ -6,7 +6,7 @@ from models.user import User
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from utils.errors import AuthError, ConflictError, NotFoundError, ValidationError
+from utils.errors import AuthError, ConflictError, ForbiddenError, NotFoundError, ValidationError
 from utils.security import hash_password, verify_password
 
 logger = logging.getLogger("bastion.user")
@@ -166,6 +166,30 @@ async def search_users(db: AsyncSession, query: str,
     )
     users = result.scalars().all()
     return {"items": users, "total": total, "page": page, "per_page": per_page}
+
+
+async def set_user_active(db: AsyncSession, actor: User, user_id: str, active: bool) -> User:
+    """Disable or re-enable an account. Disabling ends every session and trusted device.
+
+    Sign-in, token refresh, the OIDC code exchange and require_user already refuse
+    a disabled account; ending its sessions makes the lock take effect at once.
+    Nobody disables themselves (no lock-out), and only a superadmin may change
+    a superadmin's account.
+    """
+    target = await get_user(db, user_id)
+    if target.id == actor.id and not active:
+        raise ForbiddenError("You cannot disable your own account")
+    if target.is_superadmin and not actor.is_superadmin:
+        raise ForbiddenError("Only a superadmin can change an administrator's account")
+    target.is_active = active
+    await db.flush()
+    if not active:
+        from services.session_service import revoke_all_sessions
+        from services.trusted_devices import revoke_all_devices
+        await revoke_all_sessions(db, target.id)
+        await revoke_all_devices(db, target.id)
+    logger.info("user_set_active actor=%s target=%s active=%s", actor.id, target.id, active)
+    return target
 
 
 async def delete_user(db: AsyncSession, user_id: str) -> None:
