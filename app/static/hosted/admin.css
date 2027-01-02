@@ -136,6 +136,7 @@
   /* A wide table scrolls inside its panel instead of widening the page on a phone. */
   .grid > *, .panel { min-width: 0; }
   #users-body, #sessions-body { overflow-x: auto; }
+#health-panel { min-width: 0; overflow-wrap: anywhere; }
   table.tbl {
     width: 100%;
     border-collapse: collapse;
